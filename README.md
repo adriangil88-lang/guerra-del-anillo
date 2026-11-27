@@ -1,3 +1,5 @@
+**Jugar online:** https://adriangil88-lang.github.io/guerra-del-anillo/ (abre `app/`)
+
 # La Guerra del Anillo — versión digital (prototipo jugable)
 
 PWA (instalable en el móvil) en `app/`. Servir con cualquier servidor estático (`cd app && python3 -m http.server`) y abrir en el navegador; "Añadir a pantalla de inicio" en iPhone.
