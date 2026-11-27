@@ -1,0 +1,45 @@
+# tile origins (x0,y0) ; coords local px of tile at scale .78
+T={'00':(700,0),'01':(2300,0),'02':(3800,0),'10':(700,1900),'11':(2300,1900),'12':(3800,1900)}
+S={ # name: [(tile,px,py),...]
+'Angmar':[('00',1090,200)],'Monte Gram':[('00',1390,150)],'Arnor':[('00',905,230)],'Landas de Etten':[('00',1320,345)],
+'Ered Luin del Norte':[('00',565,330)],'Evendim':[('00',790,390)],'Quebradas del Norte':[('00',1050,430)],
+'Colinas del Viento':[('00',1360,530)],'Bree':[('00',1160,560)],'Ered Luin':[('00',510,590)],'Forlindon':[('00',240,600)],
+'Los Gamos':[('00',1020,650)],'La Comarca':[('00',830,720)],'Puertos Grises':[('00',330,670),('00',450,880)],
+'Colinas de la Torre':[('00',640,830)],'Harlindon':[('00',240,960)],'Bosque Viejo':[('00',1065,880)],
+'Quebradas del Sur':[('00',1350,880)],'Ered Luin del Sur':[('00',700,1050)],'Cardolan':[('00',1105,1060)],
+'Minhiriath':[('00',840,1300)],'Tharbad':[('00',1205,1330)],
+'Monte Gundabad':[('01',350,250)],'Nido de Águilas':[('01',675,380)],'Rivendel':[('01',450,540)],
+'Bosque de los Trolls':[('01',260,610)],'Paso Alto':[('01',490,640)],'Puerta de los Trasgos':[('01',660,590)],
+'Vados del Bruinen':[('01',370,725)],'Antiguo Vado':[('01',780,685)],'Campos Gladios':[('01',755,800)],
+'Moria':[('01',535,955)],'Valle Sombrío':[('01',760,945)],'Acebeda':[('01',305,980)],'Lórien':[('01',670,1165)],
+'Carroca':[('01',890,500)],'Bosque Negro Septentrional':[('01',1025,300)],'Brezal Marchito':[('01',1240,305)],
+'Bosque Negro Occidental':[('01',1045,510)],'Reino del Bosque':[('01',1235,640)],'Rhosgobel':[('01',945,725)],
+'Viejo Camino del Bosque':[('01',1210,735)],'Estrechos del Bosque':[('01',1135,830)],'Bosque Negro Oriental':[('01',1280,885)],
+'Valle Septentrional del Anduin':[('01',965,920)],'Valle Meridional del Anduin':[('01',915,1110)],
+'Dol Guldur':[('01',1100,1200)],'Bosque Negro Meridional':[('01',1290,1115)],'Rhovanion Septentrional':[('01',1430,870)],
+'Parth Celebrant':[('01',750,1310)],'Tierras Pardas Occidentales':[('01',1110,1350)],'Tierras Pardas Orientales':[('01',1355,1330)],
+'Fangorn':[('01',575,1425)],'Estemnet':[('01',875,1545)],'Tierras Brunas del Norte':[('01',250,1235)],
+'Tierras Brunas del Sur':[('01',210,1425)],'Emyn Muil Orientales':[('01',1410,1520)],
+'Erebor':[('02',320,430)],'Colinas de Hierro':[('02',580,400)],'Valle':[('02',330,690)],'Valle del Carnen':[('02',530,740)],
+'Valle del Celduin':[('02',515,900)],'Dorwinion Septentrional':[('02',625,1050)],'Rhovanion Meridional':[('02',375,1110)],
+'Rhûn del Norte':[('02',800,880)],'Rhûn del Este':[('02',1075,800)],'Dorwinion Meridional':[('02',620,1310)],
+'Tierras de Nadie':[('02',420,1380)],'Rhûn del Sur':[('02',1030,1475)],
+'Enedwaith':[('10',1055,140)],'Quebrada de Rohan':[('10',1300,170)],'Drúwaith Iaur':[('10',1110,420)],
+'Andrast':[('10',975,745)],'Anfalas':[('10',1390,720)],
+'Orthanc':[('11',250,170)],'Vados del Isen':[('11',480,270)],'Abismo de Helm':[('11',430,420)],'Erech':[('11',480,620)],
+'Oestemnet':[('11',705,280)],'Edoras':[('11',770,430)],'Folde':[('11',900,360)],'Emyn Muil Occidentales':[('11',1140,110)],
+'Ciénaga de los Muertos':[('11',1265,285)],'Bosque de Druadan':[('11',1070,390)],'Minas Tirith':[('11',1130,700)],
+'Osgiliath':[('11',1300,650)],'Ithilien del Norte':[('11',1400,430)],'Ithilien del Sur':[('11',1400,830)],
+'Lamedon':[('11',790,730)],'Lossarnach':[('11',1015,820)],'Dol Amroth':[('11',600,935)],'Pelargir':[('11',935,1040)],
+'Harondor del Oeste':[('11',1150,1210)],'Harondor del Este':[('11',1340,1145)],'Umbar':[('11',745,1520)],
+'Cercano Harad':[('11',1290,1520)],
+'Dagorlad':[('12',490,160)],'Montañas de Ceniza':[('12',730,140)],'Morannon':[('12',490,330)],'Barad-Dûr':[('12',840,360)],
+'Minas Morgul':[('12',450,650)],'Gorgoroth':[('12',650,780),('12',1000,600)],'Nurn':[('12',640,975)],'Khand':[('12',635,1130)],
+'Lejano Harad':[('12',610,1300)],
+}
+# non-region seeds in native coords
+V=[(900,1500),(1500,3000),(1000,2500),(1100,3300),(4864,1564),(4954,2964),(4980,449),(5377,449),(3580,173),
+ (250,500),(250,1000),(250,1900),(250,2700),(250,365),(680,365),(1264,180),(440,3480),(1610,3680),(4990,3500),(5415,3500),(4390,3750),
+ (5480,1410),(5480,1964),(5480,2195),(5480,2450),(5480,1700),(2100,3700),(3200,3550)]
+def native(t,px,py):
+    x0,y0=T[t]; return (int(x0+px/0.78),int(y0+py/0.78))

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#14110d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Guerra del Anillo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>La Guerra del Anillo</title>
+</head><body>
+<div id="menu" class="screen">
+  <div class="menu-card">
+    <div class="ring">◯</div>
+    <h1>La Guerra del Anillo</h1><p class="sub">Segunda edición · versión digital</p>
+    <h3>Modo de juego</h3>
+    <div class="seg" id="modeSeg"><button data-v="ai" class="on">Contra la IA</button><button data-v="hot">Dos jugadores</button><button data-v="net">Online</button></div>
+    <div id="aiOpts">
+      <h3>Tu bando</h3>
+      <div class="seg" id="sideSeg"><button data-v="FP" class="on">Pueblos Libres</button><button data-v="SH">Sombra</button></div>
+      <div id="lvlBox"><h3>Dificultad</h3>
+      <div class="seg" id="lvlSeg"><button data-v="easy">Fácil</button><button data-v="medium" class="on">Media</button><button data-v="hard">Difícil</button></div><button id="aiBtn" class="ghost">IA: aprendizaje y entrenamiento</button></div>
+    </div>
+    <button id="altBtn" class="ghost">Jugar con reglas alternativas ▾</button>
+    <div id="altPanel" hidden>
+      <p class="fine" style="margin:8px 0">Contenido que NO es del juego original. Por defecto se juega con las reglas originales.</p>
+      <div class="seg alt"><button id="lordsBtn">Personajes y Misiones (Lords of Middle-earth)</button></div>
+      <div class="seg alt"><button id="altEvBtn">Eventos alternativos (48 cartas nuevas)</button></div>
+      <div class="seg alt"><button id="rivBtn">Consejo de Rivendel: compañeros alternativos fuera de la Comunidad + fichas de acción de la Sombra</button></div>
+      <div class="seg alt"><button id="rivStrBtn">Consejo de Rivendel: Trancos alternativo (Dúnadan)</button></div>
+      <div class="seg alt"><button id="naryaBtn">LoME: Gandalf Guardián de Narya como Guía (dado Narya en el turno 1)</button></div>
+      <div class="seg alt"><button id="lomeBtn">Lords of Middle-earth oficial (dados especiales, Anillos con poderes)</button></div>
+      <div class="seg alt"><button id="womeBtn">Guerreros de la Tierra Media (WoME: 6 facciones)</button></div>
+      <div class="seg alt"><button id="huntBtn">Cartas de Caza en lugar de losetas</button></div>
+      <details class="faq"><summary>FAQ · ¿Qué cambia?</summary>
+        <div class="faqb">
+          <h4>Personajes y Misiones (Lords)</h4>
+          <ul>
+            <li>Se añaden personajes extra de los Pueblos Libres: Théoden, Thranduil, Bárbol, Elessar, Elrond, Dáin II, Galadriel y las versiones Capitán/Guerrero/Príncipe de Aragorn, Gimli, Boromir y Legolas. Entran con un dado de Reclutar (o Voluntad del Oeste) si se cumple la condición de su carta.</li>
+            <li><b>Misiones:</b> cada personaje (y los Servidores Saruman y Boca de Sauron) tiene una Misión; al cumplirla ganas <b>+1 dado de Acción</b> una sola vez.</li>
+            <li><b>As del combate:</b> Aragorn, Gimli, Boromir y Legolas suman +1 a la Fuerza de tu ejército en batalla.</li>
+            <li><b>Luz de los Istari:</b> Gandalf el Blanco añade un dado de combate en la 1ª ronda.</li>
+          </ul>
+          <h4>Eventos alternativos</h4>
+          <ul>
+            <li>Se mezclan en tus mazos 62 cartas de evento nuevas (hay persistentes —Arwen, Voluntad del Anillo, Palantír…— y cartas que manipulan las losetas de Caza: Lembas, Capas élficas, Redoma, Sting, Antorchas; «Voluntad del Anillo» se aplica como +2 dados máx. en la Caza), entre ellas Capitanes de los PL, Poder de Minas Morgul, Vigía del Agua, Shelob, No sigáis las luces, Puerta Negra, Cota de Mithril, Bill el poni, Éxodo a Valinor, Núrn, Defensas supervisadas, Quemad el bosque, Mûmakil, Olog-Hai, Wargos): curaciones (Athelas, Pipe-Weed, Miruvor…), refuerzos (Haldir, Éomer, Imrahil, Guardia del Rey, Arnor, Trolls, Haradrim…), puntos de Caza (Jinetes Negros, Uruk-Hai) y golpes a la corrupción (Gollum, Fascinados por el Anillo).</li>
+            <li>Solo se incluyen las que tienen efecto completo; cada una sin su carta de combate alternativa. Incluye cartas que traen personajes nuevos (Glorfindel, Radagast, Magos Azules, Merry y Pippin mejorados) y desbloquean los héroes mejorados.</li>
+          </ul>
+          <h4>Cartas de Caza</h4>
+          <ul>
+            <li>Se usa un mazo de 36 cartas de Caza (Lobos, Trolls, Nazgûl, Lembas, Capa élfica…) en lugar de las losetas de Búsqueda. Algunas curan corrupción, otras revelan la Comunidad o la hacen retroceder.</li>
+            <li>Simplificaciones: «Nazgûl cazando» = Nazgûl en el mapa; algunos textos especiales aún no tienen efecto.</li>
+          </ul>
+          <p class="fine">Es experimental y puede desequilibrar la partida. La IA juega igual con estas reglas.</p>
+        </div>
+      </details>
+    </div>
+    <button id="startBtn" class="primary">Empezar partida</button>
+    <button id="resumeBtn" class="ghost" hidden>Continuar partida guardada</button>
+    <p class="fine">Versión de prueba · reglas en desarrollo</p>
+  </div>
+</div>
+<div id="game" hidden>
+  <header id="top">
+    <div id="turnInfo"></div><div id="vpInfo"></div>
+    <div class="topbtns"><button id="btnTog" title="Mesa 3D / Plano">3D</button><button id="btnView" title="Vista 2D / 3D">◩</button><button id="btnHand" title="Mano de cartas">🂠</button><button id="btnState" title="Estado">☰</button><button id="btnRules" title="Reglas de batalla">📖</button><button id="btnLog" title="Registro">✎</button><span id="netBadge" hidden style="font-size:12px;align-self:center"></span><button id="btnMenu" title="Menú">⋯</button></div>
+  </header>
+  <div id="stageWrap"><div id="tilt"><svg id="stage" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg><div id="units3d"></div></div>
+    <div id="hint"></div></div>
+  <section id="dock">
+    <div id="phaseMsg"></div>
+    <div id="dice"></div>
+    <div id="actions"></div>
+  </section>
+</div>
+<div id="modal" class="screen" hidden><div class="sheet"><div class="sheet-h"><b id="modalT"></b><button id="modalX">✕</button></div><div id="modalB"></div></div></div>
+<div id="handoff" class="screen" hidden><div class="menu-card"><h2 id="handT"></h2><p>Pasa el dispositivo al otro jugador y pulsa para continuar.</p><button class="primary" id="handBtn">Continuar</button></div></div>
+<script type="module" src="app.js"></script>
+</body></html>

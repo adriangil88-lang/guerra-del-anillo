@@ -1,0 +1,732 @@
+{
+ "Angmar": [
+  "Arnor",
+  "Landas de Etten",
+  "Monte Gram"
+ ],
+ "Monte Gram": [
+  "Angmar",
+  "Landas de Etten",
+  "Monte Gundabad"
+ ],
+ "Arnor": [
+  "Angmar",
+  "Evendim",
+  "Landas de Etten",
+  "Quebradas del Norte"
+ ],
+ "Landas de Etten": [
+  "Angmar",
+  "Arnor",
+  "Bosque de los Trolls",
+  "Colinas del Viento",
+  "Monte Gram",
+  "Monte Gundabad",
+  "Quebradas del Norte"
+ ],
+ "Ered Luin del Norte": [
+  "Ered Luin",
+  "Evendim"
+ ],
+ "Evendim": [
+  "Arnor",
+  "Colinas de la Torre",
+  "Ered Luin",
+  "Ered Luin del Norte",
+  "La Comarca",
+  "Los Gamos",
+  "Quebradas del Norte"
+ ],
+ "Quebradas del Norte": [
+  "Arnor",
+  "Bree",
+  "Colinas del Viento",
+  "Evendim",
+  "Landas de Etten",
+  "Los Gamos"
+ ],
+ "Colinas del Viento": [
+  "Bosque de los Trolls",
+  "Bree",
+  "Landas de Etten",
+  "Quebradas del Norte",
+  "Quebradas del Sur"
+ ],
+ "Bree": [
+  "Colinas del Viento",
+  "Los Gamos",
+  "Quebradas del Norte",
+  "Quebradas del Sur"
+ ],
+ "Ered Luin": [
+  "Colinas de la Torre",
+  "Ered Luin del Norte",
+  "Evendim",
+  "Forlindon",
+  "Puertos Grises"
+ ],
+ "Forlindon": [
+  "Ered Luin",
+  "Puertos Grises"
+ ],
+ "Los Gamos": [
+  "Bosque Viejo",
+  "Bree",
+  "Evendim",
+  "La Comarca",
+  "Quebradas del Norte",
+  "Quebradas del Sur"
+ ],
+ "La Comarca": [
+  "Bosque Viejo",
+  "Colinas de la Torre",
+  "Ered Luin del Sur",
+  "Evendim",
+  "Los Gamos"
+ ],
+ "Puertos Grises": [
+  "Colinas de la Torre",
+  "Ered Luin",
+  "Forlindon",
+  "Harlindon"
+ ],
+ "Colinas de la Torre": [
+  "Ered Luin",
+  "Ered Luin del Sur",
+  "Evendim",
+  "Harlindon",
+  "La Comarca",
+  "Puertos Grises"
+ ],
+ "Harlindon": [
+  "Colinas de la Torre",
+  "Ered Luin del Sur",
+  "Puertos Grises"
+ ],
+ "Bosque Viejo": [
+  "Cardolan",
+  "Ered Luin del Sur",
+  "La Comarca",
+  "Los Gamos",
+  "Quebradas del Sur"
+ ],
+ "Quebradas del Sur": [
+  "Acebeda",
+  "Bosque Viejo",
+  "Bosque de los Trolls",
+  "Bree",
+  "Cardolan",
+  "Colinas del Viento",
+  "Los Gamos",
+  "Vados del Bruinen"
+ ],
+ "Ered Luin del Sur": [
+  "Bosque Viejo",
+  "Cardolan",
+  "Colinas de la Torre",
+  "Harlindon",
+  "La Comarca",
+  "Minhiriath"
+ ],
+ "Cardolan": [
+  "Acebeda",
+  "Bosque Viejo",
+  "Ered Luin del Sur",
+  "Minhiriath",
+  "Quebradas del Sur",
+  "Tharbad"
+ ],
+ "Minhiriath": [
+  "Cardolan",
+  "Enedwaith",
+  "Ered Luin del Sur",
+  "Tharbad"
+ ],
+ "Tharbad": [
+  "Cardolan",
+  "Enedwaith",
+  "Minhiriath",
+  "Tierras Brunas del Norte",
+  "Tierras Brunas del Sur"
+ ],
+ "Monte Gundabad": [
+  "Bosque de los Trolls",
+  "Landas de Etten",
+  "Monte Gram",
+  "Nido de Águilas",
+  "Rivendel"
+ ],
+ "Nido de Águilas": [
+  "Antiguo Vado",
+  "Carroca",
+  "Monte Gundabad",
+  "Puerta de los Trasgos",
+  "Rivendel"
+ ],
+ "Rivendel": [
+  "Bosque de los Trolls",
+  "Monte Gundabad",
+  "Nido de Águilas",
+  "Paso Alto",
+  "Puerta de los Trasgos",
+  "Vados del Bruinen"
+ ],
+ "Bosque de los Trolls": [
+  "Colinas del Viento",
+  "Landas de Etten",
+  "Monte Gundabad",
+  "Quebradas del Sur",
+  "Rivendel",
+  "Vados del Bruinen"
+ ],
+ "Paso Alto": [
+  "Moria",
+  "Puerta de los Trasgos",
+  "Rivendel",
+  "Vados del Bruinen"
+ ],
+ "Puerta de los Trasgos": [
+  "Antiguo Vado",
+  "Nido de Águilas",
+  "Paso Alto",
+  "Rivendel"
+ ],
+ "Vados del Bruinen": [
+  "Acebeda",
+  "Bosque de los Trolls",
+  "Moria",
+  "Paso Alto",
+  "Quebradas del Sur",
+  "Rivendel"
+ ],
+ "Antiguo Vado": [
+  "Campos Gladios",
+  "Carroca",
+  "Nido de Águilas",
+  "Puerta de los Trasgos",
+  "Rhosgobel"
+ ],
+ "Campos Gladios": [
+  "Antiguo Vado",
+  "Moria",
+  "Rhosgobel",
+  "Valle Sombrío"
+ ],
+ "Moria": [
+  "Acebeda",
+  "Campos Gladios",
+  "Lórien",
+  "Paso Alto",
+  "Vados del Bruinen",
+  "Valle Sombrío"
+ ],
+ "Valle Sombrío": [
+  "Campos Gladios",
+  "Lórien",
+  "Moria",
+  "Rhosgobel",
+  "Valle Meridional del Anduin",
+  "Valle Septentrional del Anduin"
+ ],
+ "Acebeda": [
+  "Cardolan",
+  "Lórien",
+  "Moria",
+  "Quebradas del Sur",
+  "Tierras Brunas del Norte",
+  "Vados del Bruinen"
+ ],
+ "Lórien": [
+  "Acebeda",
+  "Fangorn",
+  "Moria",
+  "Parth Celebrant",
+  "Tierras Brunas del Norte",
+  "Valle Meridional del Anduin",
+  "Valle Sombrío"
+ ],
+ "Carroca": [
+  "Antiguo Vado",
+  "Bosque Negro Occidental",
+  "Bosque Negro Septentrional",
+  "Nido de Águilas",
+  "Rhosgobel",
+  "Viejo Camino del Bosque"
+ ],
+ "Bosque Negro Septentrional": [
+  "Bosque Negro Occidental",
+  "Brezal Marchito",
+  "Carroca"
+ ],
+ "Brezal Marchito": [
+  "Bosque Negro Occidental",
+  "Bosque Negro Septentrional",
+  "Erebor",
+  "Reino del Bosque",
+  "Valle"
+ ],
+ "Bosque Negro Occidental": [
+  "Bosque Negro Septentrional",
+  "Brezal Marchito",
+  "Carroca",
+  "Reino del Bosque",
+  "Viejo Camino del Bosque"
+ ],
+ "Reino del Bosque": [
+  "Bosque Negro Occidental",
+  "Brezal Marchito",
+  "Valle",
+  "Viejo Camino del Bosque"
+ ],
+ "Rhosgobel": [
+  "Antiguo Vado",
+  "Campos Gladios",
+  "Carroca",
+  "Estrechos del Bosque",
+  "Valle Septentrional del Anduin",
+  "Valle Sombrío",
+  "Viejo Camino del Bosque"
+ ],
+ "Viejo Camino del Bosque": [
+  "Bosque Negro Occidental",
+  "Bosque Negro Oriental",
+  "Carroca",
+  "Estrechos del Bosque",
+  "Reino del Bosque",
+  "Rhosgobel",
+  "Valle"
+ ],
+ "Estrechos del Bosque": [
+  "Bosque Negro Oriental",
+  "Dol Guldur",
+  "Rhosgobel",
+  "Valle Septentrional del Anduin",
+  "Viejo Camino del Bosque"
+ ],
+ "Bosque Negro Oriental": [
+  "Bosque Negro Meridional",
+  "Dol Guldur",
+  "Estrechos del Bosque",
+  "Rhovanion Septentrional",
+  "Viejo Camino del Bosque"
+ ],
+ "Valle Septentrional del Anduin": [
+  "Dol Guldur",
+  "Estrechos del Bosque",
+  "Rhosgobel",
+  "Valle Meridional del Anduin",
+  "Valle Sombrío"
+ ],
+ "Valle Meridional del Anduin": [
+  "Dol Guldur",
+  "Lórien",
+  "Parth Celebrant",
+  "Valle Septentrional del Anduin",
+  "Valle Sombrío"
+ ],
+ "Dol Guldur": [
+  "Bosque Negro Meridional",
+  "Bosque Negro Oriental",
+  "Estrechos del Bosque",
+  "Parth Celebrant",
+  "Tierras Pardas Occidentales",
+  "Tierras Pardas Orientales",
+  "Valle Meridional del Anduin",
+  "Valle Septentrional del Anduin"
+ ],
+ "Bosque Negro Meridional": [
+  "Bosque Negro Oriental",
+  "Dol Guldur",
+  "Rhovanion Meridional",
+  "Rhovanion Septentrional",
+  "Tierras Pardas Orientales"
+ ],
+ "Rhovanion Septentrional": [
+  "Bosque Negro Meridional",
+  "Bosque Negro Oriental",
+  "Rhovanion Meridional",
+  "Valle del Carnen",
+  "Valle del Celduin"
+ ],
+ "Parth Celebrant": [
+  "Dol Guldur",
+  "Estemnet",
+  "Fangorn",
+  "Lórien",
+  "Tierras Pardas Occidentales",
+  "Valle Meridional del Anduin"
+ ],
+ "Tierras Pardas Occidentales": [
+  "Dol Guldur",
+  "Emyn Muil Occidentales",
+  "Estemnet",
+  "Parth Celebrant",
+  "Tierras Pardas Orientales"
+ ],
+ "Tierras Pardas Orientales": [
+  "Bosque Negro Meridional",
+  "Dol Guldur",
+  "Emyn Muil Orientales",
+  "Rhovanion Meridional",
+  "Tierras Pardas Occidentales",
+  "Tierras de Nadie"
+ ],
+ "Fangorn": [
+  "Estemnet",
+  "Lórien",
+  "Oestemnet",
+  "Orthanc",
+  "Parth Celebrant",
+  "Tierras Brunas del Norte",
+  "Tierras Brunas del Sur"
+ ],
+ "Estemnet": [
+  "Emyn Muil Occidentales",
+  "Fangorn",
+  "Folde",
+  "Oestemnet",
+  "Parth Celebrant",
+  "Tierras Pardas Occidentales"
+ ],
+ "Tierras Brunas del Norte": [
+  "Acebeda",
+  "Fangorn",
+  "Lórien",
+  "Tharbad",
+  "Tierras Brunas del Sur"
+ ],
+ "Tierras Brunas del Sur": [
+  "Enedwaith",
+  "Fangorn",
+  "Orthanc",
+  "Quebrada de Rohan",
+  "Tharbad",
+  "Tierras Brunas del Norte"
+ ],
+ "Emyn Muil Orientales": [
+  "Dagorlad",
+  "Emyn Muil Occidentales",
+  "Ithilien del Norte",
+  "Tierras Pardas Orientales",
+  "Tierras de Nadie"
+ ],
+ "Erebor": [
+  "Brezal Marchito",
+  "Colinas de Hierro",
+  "Valle"
+ ],
+ "Colinas de Hierro": [
+  "Erebor",
+  "Rhûn del Este",
+  "Valle",
+  "Valle del Carnen"
+ ],
+ "Valle": [
+  "Brezal Marchito",
+  "Colinas de Hierro",
+  "Erebor",
+  "Reino del Bosque",
+  "Valle del Carnen",
+  "Viejo Camino del Bosque"
+ ],
+ "Valle del Carnen": [
+  "Colinas de Hierro",
+  "Rhovanion Septentrional",
+  "Rhûn del Este",
+  "Rhûn del Norte",
+  "Valle",
+  "Valle del Celduin"
+ ],
+ "Valle del Celduin": [
+  "Dorwinion Septentrional",
+  "Rhovanion Meridional",
+  "Rhovanion Septentrional",
+  "Rhûn del Norte",
+  "Valle del Carnen"
+ ],
+ "Dorwinion Septentrional": [
+  "Dorwinion Meridional",
+  "Rhovanion Meridional",
+  "Rhûn del Norte",
+  "Rhûn del Sur",
+  "Valle del Celduin"
+ ],
+ "Rhovanion Meridional": [
+  "Bosque Negro Meridional",
+  "Dorwinion Meridional",
+  "Dorwinion Septentrional",
+  "Rhovanion Septentrional",
+  "Tierras Pardas Orientales",
+  "Valle del Celduin"
+ ],
+ "Rhûn del Norte": [
+  "Dorwinion Septentrional",
+  "Rhûn del Este",
+  "Valle del Carnen",
+  "Valle del Celduin"
+ ],
+ "Rhûn del Este": [
+  "Colinas de Hierro",
+  "Rhûn del Norte",
+  "Rhûn del Sur",
+  "Valle del Carnen"
+ ],
+ "Dorwinion Meridional": [
+  "Dorwinion Septentrional",
+  "Montañas de Ceniza",
+  "Rhovanion Meridional",
+  "Rhûn del Sur",
+  "Tierras de Nadie"
+ ],
+ "Tierras de Nadie": [
+  "Dagorlad",
+  "Dorwinion Meridional",
+  "Emyn Muil Orientales",
+  "Montañas de Ceniza",
+  "Tierras Pardas Orientales"
+ ],
+ "Rhûn del Sur": [
+  "Dorwinion Meridional",
+  "Dorwinion Septentrional",
+  "Montañas de Ceniza",
+  "Rhûn del Este"
+ ],
+ "Enedwaith": [
+  "Drúwaith Iaur",
+  "Minhiriath",
+  "Quebrada de Rohan",
+  "Tharbad",
+  "Tierras Brunas del Sur"
+ ],
+ "Quebrada de Rohan": [
+  "Abismo de Helm",
+  "Enedwaith",
+  "Orthanc",
+  "Tierras Brunas del Sur"
+ ],
+ "Drúwaith Iaur": [
+  "Abismo de Helm",
+  "Andrast",
+  "Anfalas",
+  "Enedwaith"
+ ],
+ "Andrast": [
+  "Anfalas",
+  "Drúwaith Iaur"
+ ],
+ "Anfalas": [
+  "Abismo de Helm",
+  "Andrast",
+  "Dol Amroth",
+  "Drúwaith Iaur",
+  "Erech"
+ ],
+ "Orthanc": [
+  "Fangorn",
+  "Quebrada de Rohan",
+  "Tierras Brunas del Sur",
+  "Vados del Isen"
+ ],
+ "Vados del Isen": [
+  "Abismo de Helm",
+  "Oestemnet",
+  "Orthanc"
+ ],
+ "Abismo de Helm": [
+  "Anfalas",
+  "Drúwaith Iaur",
+  "Edoras",
+  "Erech",
+  "Oestemnet",
+  "Quebrada de Rohan",
+  "Vados del Isen"
+ ],
+ "Erech": [
+  "Abismo de Helm",
+  "Anfalas",
+  "Dol Amroth",
+  "Edoras",
+  "Lamedon"
+ ],
+ "Oestemnet": [
+  "Abismo de Helm",
+  "Edoras",
+  "Estemnet",
+  "Fangorn",
+  "Folde",
+  "Vados del Isen"
+ ],
+ "Edoras": [
+  "Abismo de Helm",
+  "Erech",
+  "Folde",
+  "Lamedon",
+  "Oestemnet"
+ ],
+ "Folde": [
+  "Bosque de Druadan",
+  "Edoras",
+  "Emyn Muil Occidentales",
+  "Estemnet",
+  "Lamedon",
+  "Oestemnet"
+ ],
+ "Emyn Muil Occidentales": [
+  "Bosque de Druadan",
+  "Ciénaga de los Muertos",
+  "Emyn Muil Orientales",
+  "Estemnet",
+  "Folde",
+  "Ithilien del Norte",
+  "Tierras Pardas Occidentales"
+ ],
+ "Ciénaga de los Muertos": [
+  "Bosque de Druadan",
+  "Emyn Muil Occidentales",
+  "Ithilien del Norte",
+  "Osgiliath"
+ ],
+ "Bosque de Druadan": [
+  "Ciénaga de los Muertos",
+  "Emyn Muil Occidentales",
+  "Folde",
+  "Lamedon",
+  "Minas Tirith"
+ ],
+ "Minas Tirith": [
+  "Bosque de Druadan",
+  "Lossarnach",
+  "Osgiliath"
+ ],
+ "Osgiliath": [
+  "Ciénaga de los Muertos",
+  "Ithilien del Norte",
+  "Ithilien del Sur",
+  "Minas Tirith",
+  "Pelargir"
+ ],
+ "Ithilien del Norte": [
+  "Ciénaga de los Muertos",
+  "Dagorlad",
+  "Emyn Muil Occidentales",
+  "Emyn Muil Orientales",
+  "Ithilien del Sur",
+  "Minas Morgul",
+  "Morannon",
+  "Osgiliath"
+ ],
+ "Ithilien del Sur": [
+  "Harondor del Este",
+  "Harondor del Oeste",
+  "Ithilien del Norte",
+  "Minas Morgul",
+  "Nurn",
+  "Osgiliath"
+ ],
+ "Lamedon": [
+  "Bosque de Druadan",
+  "Dol Amroth",
+  "Edoras",
+  "Erech",
+  "Folde",
+  "Lossarnach",
+  "Pelargir"
+ ],
+ "Lossarnach": [
+  "Lamedon",
+  "Minas Tirith",
+  "Pelargir"
+ ],
+ "Dol Amroth": [
+  "Anfalas",
+  "Erech",
+  "Lamedon"
+ ],
+ "Pelargir": [
+  "Harondor del Oeste",
+  "Lamedon",
+  "Lossarnach",
+  "Osgiliath"
+ ],
+ "Harondor del Oeste": [
+  "Cercano Harad",
+  "Harondor del Este",
+  "Ithilien del Sur",
+  "Pelargir",
+  "Umbar"
+ ],
+ "Harondor del Este": [
+  "Cercano Harad",
+  "Harondor del Oeste",
+  "Ithilien del Sur",
+  "Khand",
+  "Nurn"
+ ],
+ "Umbar": [
+  "Cercano Harad",
+  "Harondor del Oeste"
+ ],
+ "Cercano Harad": [
+  "Harondor del Este",
+  "Harondor del Oeste",
+  "Khand",
+  "Lejano Harad",
+  "Umbar"
+ ],
+ "Dagorlad": [
+  "Emyn Muil Orientales",
+  "Ithilien del Norte",
+  "Montañas de Ceniza",
+  "Morannon",
+  "Tierras de Nadie"
+ ],
+ "Montañas de Ceniza": [
+  "Barad-Dûr",
+  "Dagorlad",
+  "Dorwinion Meridional",
+  "Rhûn del Sur",
+  "Tierras de Nadie"
+ ],
+ "Morannon": [
+  "Barad-Dûr",
+  "Dagorlad",
+  "Gorgoroth",
+  "Ithilien del Norte",
+  "Minas Morgul"
+ ],
+ "Barad-Dûr": [
+  "Gorgoroth",
+  "Montañas de Ceniza",
+  "Morannon"
+ ],
+ "Minas Morgul": [
+  "Gorgoroth",
+  "Ithilien del Norte",
+  "Ithilien del Sur",
+  "Morannon",
+  "Nurn"
+ ],
+ "Gorgoroth": [
+  "Barad-Dûr",
+  "Minas Morgul",
+  "Morannon",
+  "Nurn"
+ ],
+ "Nurn": [
+  "Gorgoroth",
+  "Harondor del Este",
+  "Ithilien del Sur",
+  "Khand",
+  "Minas Morgul"
+ ],
+ "Khand": [
+  "Cercano Harad",
+  "Harondor del Este",
+  "Lejano Harad",
+  "Nurn"
+ ],
+ "Lejano Harad": [
+  "Cercano Harad",
+  "Khand"
+ ]
+}

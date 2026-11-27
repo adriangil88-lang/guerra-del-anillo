@@ -1,0 +1,312 @@
+lords of middle-earth
+SETUP
+Either Strider or Gandalf the Grey (either version) may be chosen
+as the starting Guide of the Fellowship. If Gandalf the Grey,
+Keeper of Narya is the Guide, add his NARYA die to the FP’s action
+die pool in turn one. If Gandalf is not the Guide, do not reveal
+which version you have chosen to the SP.
+Replace the Elven Ring counters with the new counters. Replace
+the Balrog of Moria card with the A Balrog is Come! card. Add the
+remaining 12 new cards to the appropriate decks. Place 2 of the 4
+Sméagol tiles in the hunt pool.
+Unconquered indicates a settlement controlled by the player who
+controlled it at the start of the game. A settlement recaptured by
+its original owner is unconquered again. A stronghold under siege
+is unconquered if the besieged army belongs to the original owner.
+Companions and minions can be recruited in an unconquered
+stronghold, as noted on their cards.
+Non-flying minions (The Balrog, Gothmog, and the Mouth of Sauron)
+move, without an army, a number of regions up to their level, and
+are unaffected by enemy armies. They cannot cross impassable
+terrain, or enter or leave a region containing a stronghold besieged
+by an enemy army. Without an army, they cannot be moved into a
+FP-controlled stronghold, unless it is besieged by a SP army.
+
+If Gandalf the White is in play when recovering action dice, eliminate
+the previous turn’s chosen KEEPER die if its result has a
+symbol.
+
+SP LESSER MINION DICE
+When either The Balrog or Gothmog is in play, that character’s die
+is added to the SP’s dice pool at the start of the turn after either
+character enters play.
+During the Recover Action Dice phase, both used and unused
+LESSER MINION dice in play are recovered.
+If the Witch-King (any version) is in play when recovering action
+dice, eliminate the previous turn’s chosen LESSER MINION die if its
+symbol.
+result has a
+
+THE ELVEN RINGS
+Each Elven Ring can be used as in the standard rules (choose a
+specific token as that Ring’s special ability will not be available
+later), or to activate an individual special Ring ability.
+The use of a Ring is available whether the depicted character is in
+play or not. Its special ability is only available when its associated
+character is in play. The use of a Ring to activate its special ability
+is in addition to the limit of 1 normal Ring use per turn. When
+used, it is flipped over and given to the SP.
+
+SPECIAL DICE
+
+An Elven Ring cannot be used to change the result of a KEEPER die
+or a LESSER MINION die.
+
+Special dice are rolled with the standard action dice. If you roll
+multiple special dice you must choose one of the rolled results and
+discard the others for this turn. The selected die is used as normal
+and is counted as part of the action dice pool for the purposes of
+deciding which player has more dice.
+
+If the FP player plays a Three Rings for the Elven-Kings event
+card, they may recover a Ring of their choice they used previously;
+first choosing from among Rings out of the game, then from Rings
+owned by the SP. If the depicted character is still in play, the
+Ring’s special ability becomes available again.
+
+If both players have to choose, the player who rolled the highest
+total number of dice chooses first (on a tie, the FP chooses first).
+
+CHARACTER NOTES
+
+If 1 or more of the results is an EYE, the choice must be an EYE.
+If more than 1 is rolled, you may choose which EYE die to use.
+
+SMÉAGOL
+
+Dice not chosen are recovered during the Recover Action Dice
+phase of the following turn, together with the unused dice.
+A special action die is removed in this phase if the character
+associated with it was eliminated in the previous turn.
+Card draw
+You may draw 1 event card from either
+one of your event decks.
+Remove symbol ( )
+Under the appropriate conditions, the die is
+permanently removed from the game after use.
+
+FP KEEPER DICE
+When either Lord Elrond or Lady Galadriel is in play, that
+character’s die is added to the FP’s dice pool at the start of the
+turn after either character enters play.
+Gandalf the Grey, Keeper of Narya’s die is added to the FP’s dice
+pool if, during the Recover Action Dice phase, he is the Guide, and
+the FP recovered at least 1 FP action die from the hunt box (ie, the
+Fellowship moved at least once using a character result last turn).
+During the Recover Action Dice phase, both used and unused
+KEEPER dice in play are recovered. Rules that apply to the recovery
+of FP dice from the hunt box do not apply if the die is a KEEPER’S
+die that rolled an EYE result.
+
+When a Sméagol tile is drawn from the hunt pool,
+the hunt damage is 0 and Sméagol immediately
+enters play as a special companion, always as the
+Guide. Remove the drawn tile from the game and add
+his companion card and counter.
+Sméagol is not Gollum, and is not played if Gollum enters play
+before him (discard the tile and draw another).
+Sméagol adds 1 to the number of companions for the purposes of
+the number of action dice that the SP may place in the hunt box,
+and he may be taken as a hunt casualty as normal.
+His level (X) is equal to the highest level companion in the
+Fellowship. He may not be used as an army leader. He is discarded
+if he is separated from the Fellowship or the Fellowship is declared
+in an unconquered FP city or stronghold.
+If Sméagol is eliminated or discarded, the SP event card We Shall
+Get It immediately enters play. If he is ever the only companion in
+the Fellowship, replace him with Gollum (the We Shall Get It card
+does not enter play in this instance).
+
+THE BALROG
+When the Balrog enters play, it is inactive: level 0 and unable to
+leave Moria. Place the Balrog status counter on its Inactive side.
+If the SP rolls and chooses the USE BALROG result of the
+Balrog’s LESSER MINION die, or the A Balrog is Come! event
+card is played, it becomes active: level 2 and able to leave
+Moria as a non-flying minion. Flip the counter to active.
+If the Balrog is already active, a new USE BALROG result may be
+used to perform 1 of these actions: move an army with the Balrog,
+or attack with an army with the Balrog, or move the Balrog only.
+The Balrog remains active until the FP player makes it inactive
+by using a WILL OF THE WEST die result, or by using a CHARACTER
+action die result if Gandalf (any version) is in the same region.
+The Balrog is eliminated if it is made inactive when not in Moria.
+If in Moria, its level reverts to 0: flip the counter to Inactive.
+Fire and shadow When a hunt tile is drawn when the Fellowship is
+in the same region as the Balrog, if Gollum is the Guide, discard
+the tile without effect.
+THE MOUTH OF SAURON, BLACK NÚMENÓREAN
+The Mouth of Sauron, Black Númenórean adds 1 standard action
+die to the SP action dice pool.
+The SP may recruit this version instead of The Mouth of Sauron,
+Lieutenant of Barad-dûr, when the Fellowship is on the Mordor
+track. Either version cannot be played if the other version is in play
+or was previously eliminated.
+THE WITCH-KING, CHIEF OF THE RINGWRAITHS
+The Witch-king, Chief of the Ringwraiths adds 1 standard action
+die to the SP action dice pool.
+All event and combat cards referring to the Witch-king can be used
+for either version. The Witch-king may be replaced by an alternate
+version only once per game, and he may not be replaced if he was
+eliminated previously.
+Spear of terror If the SP event card Palantir of Orthanc is also in
+play, only 1 card is drawn, not 2.
+
+COUNCIL OF RIVENDELL (OPTIONAL)
+The FP secretly replaces any or all of the Fellowship characters
+with the matching character from this expansion.
+The Guide is always visible; any other character must be revealed
+if they become the Guide, they are selected as a hunt casualty, or
+they are separated from the Fellowship.
+During the Fellowship phase of the first turn, the FP may declare
+one or more companions that are able to do so to be outside the
+Fellowship. Place them in their starting locations and treat them
+as any companion who separated from the Fellowship.
+
+If a Sméagol tile is drawn after he leaves the game, discard it and
+draw another. If he is no longer in play, Gollum can enter play
+normally.
+
+If any companions start outside the Fellowship, the SP receives
+1 action token of their choice if there is only one; and both tokens
+if there is more than one. The SP may choose from a Move Nazgûl
+and Minions token or a Advance a Shadow Nation on the Political
+Track token. Each may be used, once during the game and only 1
+token per turn, in place of using an action die result (and not as an
+‘any Action die result’).
+
+While Sméagol is the Guide, if a Sméagol Hunt tile is drawn, the
+hunt damage is 0 and the tile is removed from the game.
+
+Action tokens are not counted among the number of actions
+available to the SP when deciding if they can pass an action.
+
+special characters
+
+free peoples player
+
+ACTION						
+DIE TO					
+PLAY
+NAME
+ENTER CONDITIONS
+PLACE IN
+DIE
+WHEN PLAYED
+
+GANDALF THE WHITE,
+
+Gandalf the Grey dead or has
+left the Fellowship and any
+		WEST
+minion is (or has been) in play.
+				
+
+		EMISSARY FROM THE
+
+ARAGORN,
+
+		HEIR TO ISILDUR
+			
+			
+
+		GOLLUM
+
+			
+
+Replace Gandalf the Grey.
+Otherwise, place in Fangorn or an
+unconquered Elven stronghold.
+
++1 FP die
+
+Strider in an unconquered
+Replace Strider.
++1 FP die
+Minas Tirith, Dol Amroth, or
+Pelagir.
+			
+No companions are left
+in the Fellowship.
+
+Becomes Guide of the Fellowship.		
+
+Special abilities apply immediately.
+
+lords of middle-earth
+
+						
+ACTION
+DIE TO				
+PLAY
+NAME
+ENTER CONDITIONS
+PLACE IN
+
+		GANDALF THE GREY,
+		KEEPER OF NARYA
+			
+
+DIE
+
+May be chosen at the start of
+Rivendell.
+the game as the Guide instead			
+of Gandalf the Grey. 			
+
+LORD ELROND,
+
+WHEN PLAYED
+
+Use the Elven Ring NARYA and any 1 action die
+if Gandalf is in an unconquered FP settlement to
+activate that nation and move it directly to at war.
+
+Sauron or the Elves at war
+and Rivendell unconquered.
+				
+
+Rivendell (can never leave).
+Removed if Rivendell SP-controlled.		
+Level 3 companion.		
+
+LADY GALADRIEL,
+		KEEPER OF NENYA
+
+Sauron or the Elves at war
+and Lorien unconquered.
+
+Lorien (can never leave).
+Use the Elven Ring NENYA whenever a standard
+Removed if Lorien SP-controlled.		 Hunt tile is drawn to cancel its effect and remove
+Level 3 companion.		
+it from the game (another is drawn in its place).
+
+		SMÉAGOL
+
+The Smeágol hunt tile
+is drawn and Gollum
+has not yet entered play.
+
+Becomes Guide of the Fellowship.		
+Level equal to highest level		
+companion in the Fellowship. 		
+
+		KEEPER OF VILYA
+
+			
+
+			
+
+						
+
+Use the Elven Ring VILYA to keep an action die you
+just used (except a WILL OF THE WEST) among the
+results (not discarded or placed in the hunt box).
+
+If a Sméagol hunt tile is drawn, hunt damage
+is 0 and tile is removed from the game.
+If he is the only companion in the Fellowship,
+replace him with Gollum (see rules).
+
+

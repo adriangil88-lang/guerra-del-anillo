@@ -1,0 +1,285 @@
+special characters
+
+special characters
+
+Action die required to play shown.
+
+Action die required to play shown.
+THE WITCH-KING,
+THE BLACK CAPTAIN
+
+THE MOUTH OF SAURON,
+LIEUTENANT OF BARAD-DÛR
+
+SARUMAN,
+CORRUPTED WIZARD
+Adds 1 die to SP dice pool
+
+Adds 1 die to SP dice pool
+
+Adds 1 die to SP dice pool
+
+May enter if Isengard is at war and
+Orthanc is SP-controlled (even if it is
+under siege).
+
+May enter if all FP nations are at war or
+the Fellowship is on the Mordor track.
+Place in any region with a Sauron
+stronghold controlled by the SP (even one
+under siege).
+
+May enter if the Sauron nation and at
+least one FP nation are at war.
+
+Place in Orthanc.
+
+Place in any region with a SP army
+that includes at least 1 Sauron unit.
+Activate all FP nations.
+
+special characters lords of middle-earth
+
+May enter if Gandalf the Grey is no
+longer with the Fellowship and any
+minion has been in play.
+
+May enter if Strider is in Minis Tirith, Dol
+Amroth, or Pelagir, and that settlement is
+FP-controlled (even if it is under siege).
+
+Gollum automatically becomes Guide of
+the Fellowship and his special abilities
+apply immediately.
+
+Replace Gandalf the Grey, otherwise,
+place Gandalf the White in Fangorn or
+a FP-controlled Elven stronghold
+(even if one under siege).
+
+Replaces Strider.
+
+Adds 1 die to FP dice pool
+
+Action die required to play shown.
+
+THE BALROG OF MORIA,
+EVIL OF THE ANCIENT WORLD
+Adds its Lesser Minion die
+to SP dice pool
+May enter in Moria. If Moria is
+unconquered and not under siege, the SP
+may also recruit 1 Sauron unit (regular or
+elite) there.
+
+Gothmog’s LESSER MINION die is removed
+during the Recover Action Dice phase if
+he is no longer in play; its ARMY or EYE
+result was chosen and the Witch-king (any
+version) is in play; or the Witch-king, the
+Black Captain is in play.
+Gothmog is not considered a minion for
+the purposes of playing Gandalf the White.
+
+Place in Moria. When played, the Elven
+and Dwarven nations advance 1 step each
+on the Political track.
+The Balrog’s LESSER MINION die is removed
+during the Recover Action Dice phase if it
+is no longer in play or its character or EYE
+result was chosen and the Witch-king (any
+version) is in play.
+
+Gothmog moves as a non-flying minion.
+THE MOUTH OF SAURON,
+BLACK NÚMENÓREAN
+Adds 1 die to SP dice pool
+May enter if the FP player has 1 or more
+victory points.
+
+GOTHMOG,
+LIEUTENANT OF MORGUL
+
+May be recruited instead of the Mouth of
+Sauron, Lieutenant of Barad-dur when the
+Fellowship is on the Mordor track.
+
+Adds its Lesser Minion die
+to SP dice pool
+
+Either version cannot be played if the
+other version is in play or was eliminated.
+
+May enter in Minas Morgul if Sauron is
+at war, Minas Morgul is unconquered and
+the Witch-king, the Black Captain is not
+in play.
+
+Place in any region with an unconquered
+SP stronghold.
+
+Sauron
+
+Adds 1 die to FP dice pool
+
+GOLLUM
+Enters automatically as soon as no
+companions are left in the Fellowship.
+
+special characters lords of middle-earth
+
+Action die required to play shown.
+
+Fortification
+
+ARAGORN,
+HEIR TO ISILDUR
+
+GANDALF THE WHITE,
+EMISSARY FROM THE WEST
+
+THE WITCH-KING,
+CHIEF OF THE RINGWRAITHS
+Adds 1 die to SP dice pool
+May enter if the Fellowship is not in a
+region with an unconquered FP stronghold.
+If the Witch-king, the Black Captain is not
+in play, place the Chief of the Ringwraiths
+in the region with the Fellowship.
+Otherwise, replace the Black Captain.
+The Witch-king, Chief of the Ringwraiths
+is not considered a minion for the
+purposes of playing Gandalf the White.
+All event and combat cards referring to
+the Witch-king can be used with the Chief
+of the Ringwraiths.
+
+LORD ELROND,
+KEEPER OF VILYA
+
+The NENYA die is removed during the
+Recover Action Dice phase if Lady
+Galadriel is no longer in play or its
+CHARACTER or EYE result was chosen and
+Gandalf the White is in play.
+
+Adds the Vilya die to FP dice pool
+May enter in Rivendell if Sauron or
+the Elves are at war and Rivendell is
+unconquered.
+The VILYA die is removed during the
+Recover Action Dice phase if Elrond is no
+longer in play or its ARMY or EYE result was
+chosen and Gandalf the White is in play.
+Lord Elrond is considered a level 3
+companion for combat card effects. He
+can never leave Rivendell and is removed
+from play if Rivendell becomes controlled
+by the SP.
+Use the Elven Ring VILYA to keep an action
+die you just used (except a WILL OF THE
+WEST) among the available results. It is
+not discarded or placed in the hunt box.
+LADY GALADRIEL,
+KEEPER OF NENYA
+Adds the Nenya die to DP dice pool
+May enter in Lórien if Sauron or the Elves
+are at war and Lorien is unconquered.
+
+FP Town
+
+SP Town
+
+Southrons &
+Easterlings
+
+Isengard
+
+FP City
+
+Elves
+
+SP City
+
+Dwarves
+
+FP Stronghold
+
+Rohan
+
+North
+
+SP Stronghold
+
+Fortification
+
+Gondor
+
+Sauron
+
+Lady Galadriel is considered a level 3
+companion for combat card effects. She
+can never leave Lórien and is removed
+from play if Lórien becomes controlled
+by the SP.
+Use the Elven Ring NENYA whenever a
+standard hunt tile is drawn to cancel its
+effect and remove it from play for the rest
+if the game; another is drawn in its place.
+GANDALF THE GREY,
+KEEPER OF NARYA
+
+SMÉAGOL
+Enters automatically if the Sméagol hunt
+tile is drawn and Gollum has not yet
+entered play.
+Sméagol automatically becomes Guide of
+the Fellowship.
+Sméagol’s level (X) is equal to the highest
+level companion in the Fellowship. He
+may not be used as an army leader.
+If Sméagol is the only companion in the
+Fellowship, replace him with Gollum; the
+We Shall Get It card does not enter play.
+While Sméagol is the Guide, if a Sméagol
+Hunt tile is drawn, the hunt damage is 0
+and the tile is removed from the game.
+
+Adds the Narya die to FP dice pool
+if he is Guide of the Fellowship
+May be chosen at the start of the game
+as the Guide of the Fellowship instead of
+Gandalf the Grey.
+Use the Elven Ring NARYA and any 1
+action die if Gandalf is in an unconquered
+FP settlement to activate that nation and
+move it directly to at war.
+
+FP Town
+
+SP Town
+
+Southrons &
+Easterlings
+
+Isengard
+
+FP City
+
+Elves
+
+SP City
+
+Dwarves
+
+FP Stronghold
+
+Rohan
+
+North
+
+SP Stronghold
+
+Gondor
+
+

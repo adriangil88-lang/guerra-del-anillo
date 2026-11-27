@@ -1,0 +1,113 @@
+// Parte 2: consultas del mapa, control, movimiento, reclutamiento, política
+import { REG, NATIONS, side, FP, SH, altOn } from './engine1.js';
+
+export const other = (s) => (s === FP ? SH : FP);
+export const unitsAt = (st, r) => st.units[r] || (st.units[r] = {});
+export const leadersAt = (st, r) => st.leaders[r] || (st.leaders[r] = {});
+export const armyCount = (st, r) => Object.values(st.units[r] || {}).reduce((a, u) => a + u.r + u.e, 0);
+export function armySide(st, r) { // bando del ejército presente (o null)
+  const u = st.units[r] || {};
+  for (const [n, x] of Object.entries(u)) if (x.r + x.e > 0) return side(n);
+  const l = st.leaders[r] || {}; for (const [n, c] of Object.entries(l)) if (c > 0) return side(n);
+  if ((st.nazgul[r] || 0) > 0 && !(st.companionsAt?.[r])) return SH;
+  return null;
+}
+export const hasCombatUnits = (st, r) => armyCount(st, r) > 0;
+export function sideUnits(st, r, s) { // unidades del bando s en r
+  let c = 0; for (const [n, x] of Object.entries(st.units[r] || {})) if (side(n) === s) c += x.r + x.e; return c;
+}
+export function enemyArmyPresent(st, r, s) { return sideUnits(st, r, other(s)) > 0; }
+
+// Control de asentamientos: st.control[region] = bando que lo controla (si capturado); si no, dueño original
+export function settlementOwner(st, r) {
+  const reg = REG[r]; if (!reg || !reg.settlement) return null;
+  const c = st.control?.[r]; if (c) return c;
+  return reg.nation && NATIONS[reg.nation] ? side(reg.nation) : null;
+}
+export const isStronghold = (r) => REG[r]?.settlement && REG[r].settlement[0] === 'B';
+export const isCity = (r) => REG[r]?.settlement && REG[r].settlement[0] === 'C';
+export const settlementPV = (r) => (isStronghold(r) ? 2 : isCity(r) ? 1 : 0);
+
+// Región libre para movimiento de ejército del bando s: sin unidades enemigas (los ejércitos asediados no cuentan como libres)
+export function isFreeFor(st, r, s) { return !enemyArmyPresent(st, r, s); }
+export function adjacent(r) { return REG[r].adj; }
+
+// Ejército de una nación "En Guerra"?
+export const atWar = (st, n) => st.pol[n].step === 0;
+export function nationOf(r) { return REG[r].nation; }
+
+// Puede un ejército (con naciones dadas) entrar en la región destino?
+export function canEnter(st, from, to, nations) {
+  const dn = REG[to].nation;
+  for (const n of nations) {
+    if (!atWar(st, n) && dn && dn !== n) return false; // no beligerante no cruza fronteras
+  }
+  return true;
+}
+
+// Mover unidades: mv = {n: {r,e}}, leaders {n:c}, nazgul k; fusiona al destino
+export function moveForces(st, from, to, mv) {
+  for (const [n, x] of Object.entries(mv.units || {})) {
+    const f = unitsAt(st, from)[n]; f.r -= x.r; f.e -= x.e;
+    const t = unitsAt(st, to); t[n] = t[n] || { r: 0, e: 0 }; t[n].r += x.r; t[n].e += x.e;
+    if (f.r + f.e === 0) delete st.units[from][n];
+  }
+  for (const [n, c] of Object.entries(mv.leaders || {})) {
+    const f = leadersAt(st, from); f[n] -= c; if (f[n] <= 0) delete f[n];
+    const t = leadersAt(st, to); t[n] = (t[n] || 0) + c;
+  }
+  { const dn = REG[to].nation; if (dn && st.pol[dn] && side(dn) === FP && Object.entries(mv.units || {}).some(([n, x]) => side(n) === SH && (x.r || x.e))) st.pol[dn].active = true; } // activación: ejército enemigo entra en la región de la nación
+  if (mv.nazgul) { st.nazgul[from] -= mv.nazgul; if (st.nazgul[from] <= 0) delete st.nazgul[from]; st.nazgul[to] = (st.nazgul[to] || 0) + mv.nazgul; }
+  // Siervos: acompañan al ejército si su Liderazgo (en fichas de Líder de su nación) ya no queda en la región de origen
+  if (st.minions && mv.leaders && Object.keys(mv.leaders).length) { const MIN = { saruman: ['I', 1], rey: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2], boca: ['S', 2] }; const stay = {};
+    for (const k of ['saruman', 'boca', 'bocaN', 'rey', 'jefe']) if (st.minions[k] === from && MIN[k]) { const [n, ld] = MIN[k]; const left = (st.leaders[from]?.[n] || 0) - (stay[n] || 0); if (k === 'saruman' || left >= ld) stay[n] = (stay[n] || 0) + ld; else st.minions[k] = to; } }
+  // los líderes nunca se quedan sin unidades de combate
+  if (armyCount(st, from) === 0) { /* líderes se mueven con el ejército */ }
+}
+
+// Capturar asentamiento al entrar en región sin defensores
+export function captureIfEnemy(st, r, s) {
+  const reg = REG[r]; if (!reg.settlement) return;
+  const own = settlementOwner(st, r);
+  if (own && own !== s && sideUnits(st, r, other(s)) === 0 && sideUnits(st, r, s) > 0) {
+    st.control = st.control || {}; st.control[r] = s;
+    // activación/avance política de la nación dueña
+    const n = reg.nation; if (n && NATIONS[n]) politicalAdvance(st, n, 1, true);
+  }
+  else if (own === s && st.control?.[r] && reg.nation && side(reg.nation) === s) delete st.control[r]; // recuperado
+}
+
+// Límite de apilamiento 10 al final de la acción
+export function enforceStacking(st, r, s) {
+  let tot = armyCount(st, r); if (tot <= 10) return;
+  const u = st.units[r];
+  for (const n of Object.keys(u)) { if (side(n) !== s) continue;
+    while (tot > 10 && u[n].r > 0) { u[n].r--; st.reserves[n].r++; tot--; }
+    while (tot > 10 && u[n].e > 0) { u[n].e--; st.reserves[n].e++; tot--; }
+  }
+}
+
+// Política
+export function activate(st, n) { st.pol[n].active = true; }
+export function politicalAdvance(st, n, k = 1, forced = false) {
+  const p = st.pol[n]; if (side(n) === FP && !p.active) { if (!forced) return false; p.active = true; }
+  p.active = true; p.step = Math.max(0, p.step - k); return true;
+}
+export function canRecruitIn(st, n, r) {
+  const reg = REG[r]; if (!reg.settlement || reg.nation !== n) return false;
+  if (!atWar(st, n)) return false;
+  if (settlementOwner(st, r) !== side(n)) return false; // capturado por el enemigo
+  if (r === 'Lórien' && st.lome?.on && st.lome.inPlay?.galadriel) return true; // Valor del Pueblo Élfico: Galadriel permite reclutar en Lórien aun asediada
+  if (sideUnits(st, r, other(side(n))) > 0) return false;
+  if (st.besieged?.[r]) return false;
+  return true;
+}
+export function recruit(st, n, r, kind) { // kind: 'r','e','l','z'
+  const res = st.reserves[n]; if (res[kind] <= 0) return false;
+  res[kind]--;
+  if (kind === 'r' || kind === 'e') { const u = unitsAt(st, r); u[n] = u[n] || { r: 0, e: 0 }; u[n][kind]++; }
+  else if (kind === 'l') { const l = leadersAt(st, r); l[n] = (l[n] || 0) + 1; }
+  else if (kind === 'z') st.nazgul[r] = (st.nazgul[r] || 0) + 1;
+  if (n === 'I' && r === 'Orthanc' && (kind === 'r' || kind === 'e') && altOn(st, SH, 'Burn the Forest!')) { const k = Math.min(2, st.reserves.I.r); st.reserves.I.r -= k; unitsAt(st, r).I.r += k; } // Burn the Forest! (alt.)
+  return true;
+}

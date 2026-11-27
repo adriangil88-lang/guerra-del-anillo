@@ -1,0 +1,375 @@
+// Bucle de turno y API: legalActions(st) / apply(st, action) — primera versión (sin efectos de cartas)
+import * as WD from './wome_dual.js';
+import * as LM from './lome.js';
+import * as WM from './wome.js';
+import * as WA from './wome_act.js';
+import * as LD from './lords.js';
+import * as AC from './altcards.js';
+import { newGame, REG, NATIONS, side, FP, SH, altOn } from './engine1.js';
+import * as M from './engine2.js';
+import { applyHits, fieldBattle, sideForce, siegeRound, sally, cleanupSieges, battleStart, battleApplyChoice } from './engine3.js';
+import * as F from './engine4.js';
+import * as C from './cards.js';
+import CH from './characters.js';
+import * as RV from './rivendell.js';
+import * as LE from './lome_events.js';
+
+
+LE.setF(F); LE.HOOK.ships = WA.shipsCont;
+export function newMatch(opts = {}) {
+  const st = newGame(opts); F.initFellowship(st); C.initDecks(st);
+  st.lords = !!opts.lords; if (opts.altEvents) { st.altEvents = true; AC.addAltEvents(st); } if (opts.huntCards) { st.huntCards = true; LD.initHuntCards(st); F.setAdaptHook(LD.adaptCard); } if (opts.wome) { WM.initWome(st); WD.addDual(st); } if (opts.lome) { LM.initLome(st); LM.initSmeagol(st); LE.addEvents(st); if (opts.naryaGuide) LM.setInPlay(st, 'narya', true); } st.quests = {}; st.lordsIn = {}; st.control = {}; st.besieged = {}; st.comp = {}; if (opts.rivendell) RV.initRivendell(st, opts.rivendell); st.diceCount = { FP: 4, SH: 7 }; st.huntBox = { SH: 0, FP: 0 };
+  st.rings = { FP: 3, SH: 0 }; st.ringUsed = { FP: false, SH: false }; st.humans = opts.humans || []; st.battle = null; st.turn = 1; st.phase = 'assign'; st.toAct = null; st.passed = { FP: false, SH: false }; st.events = [];
+  startTurn(st); return st;
+}
+function ev(st, s, text, extra = {}) { st.events.push({ turn: st.turn, side: s, text, ...extra }); }
+
+export function startTurn(st) {
+  st.arwenUsed = false;
+  // fase 1-2: recuperar dados (los de la casilla de FP vuelven), declaración omitida (acción 'declare' disponible en fase 'community')
+  st.huntBox.FP = 0; st.phase = 'community'; st.toAct = FP; st.hlOpp = []; C.drawTurn(st, FP); C.drawTurn(st, SH); WM.startTurnWome(st);
+  if (altOn(st, SH, 'Núrn, Farmland of Mordor') && (st.units.Nurn?.S?.r || 0) > 0) { st.units.Nurn.S.r--; st.reserves.S.r++; C.drawFrom(st, SH, 'strat'); C.drawFrom(st, SH, 'char'); } // Núrn (alt.)
+}
+export function endCommunity(st) { // pasa a asignación de la Sombra
+  st.phase = 'assign';
+}
+export function assignHunt(st, n) {
+  const max = Math.max(1, st.fellowship.members.length) + (altOn(st, SH, 'The Will of the Ring') ? 2 : 0);
+  st.huntBox.SH = Math.min(max, Math.max(0, n)); // Ojos se suman tras tirar
+  F.rollDice(st); st.phase = 'actions'; st.toAct = FP; st.passed = { FP: false, SH: false };
+}
+function reach(from, n, st) { const d = { [from]: 0 }; const q = [from]; while (q.length) { const r = q.shift(); if (d[r] >= n) continue; for (const x of WM.adjN(st, r, 'comp')) if (d[x] === undefined) { d[x] = d[r] + 1; q.push(x); } } return Object.keys(d); }
+const COMP_NATION = { Legolas: 'E', Gimli: 'D', Boromir: 'G' };
+const TBL_BLOCK = { 'strat15': ['Bosque Viejo', 'La Comarca', 'Los Gamos'], 'strat20': ['Lórien', 'Rivendel', 'Puertos Grises'] };
+function blockedByTable(c, to) { return (TBL_BLOCK[c.d + c.i] || []).includes(to); }
+function activateByCompanion(st, name, r) { const rg = REG[r]; if (!rg.settlement || !rg.nation || !NATIONS[rg.nation] || side(rg.nation) !== FP) return; if (M.settlementOwner(st, r) !== FP) return; const only = COMP_NATION[name]; if (!only || only === rg.nation) st.pol[rg.nation].active = true; }
+// Sirvientes de la Sombra (PrintSheets "SP Minion1"): entran con un resultado de Alistar si el asentamiento NO está conquistado
+export const MINIONS = {
+  saruman: { name: 'Saruman', nation: 'I', lead: 1, places: ['Orthanc'], dice: 1, note: 'Si Orthanc no está conquistada' },
+  rey: { name: 'El Rey Brujo', nation: 'S', lead: 2, places: ['Angmar', 'Minas Morgul'], dice: 1, note: 'Si Angmar o Minas Morgul no están conquistadas' },
+  jefe: { name: 'El Rey Brujo, Jefe de los Espectros', nation: 'S', lead: 1, places: [], dice: 1, lome: true },
+  bocaN: { name: 'La Boca de Sauron, Númenóreo', nation: 'S', lead: 2, places: [], dice: 1, lome: true },
+  boca: { name: 'La Boca de Sauron', nation: 'S', lead: 2, places: ['Barad-Dûr'], dice: 1, note: 'Si Barad-Dûr no está conquistada' },
+};
+// Alcance del Balrog (siervo no volador, nivel 2): sin cruzar fortalezas besadas por enemigo ni entrar en fortalezas FP no sitiadas por la Sombra
+function balrogReach(st) { const L = st.lome, from = L.pos?.balrog || 'Moria'; const ok = (r) => !(M.isStronghold(r) && M.settlementOwner(st, r) === FP && !st.besieged?.[r]); const seen = new Set([from]); let fr = [from];
+  for (let k = 0; k < 2; k++) { const nx = []; for (const r of fr) { if (k > 0 || true) { if (st.besieged?.[r] && r !== from) continue; if (st.besieged?.[r] && r === from) continue; } for (const n of REG[r].adj) if (!seen.has(n) && REG[n] && ok(n) && !st.besieged?.[n]) { seen.add(n); nx.push(n); } } fr = nx; } seen.delete(from); return [...seen]; }
+// Entrada de siervos según sus cartas (EOG p.8 y hoja de cartas LoME)
+const FPN = ['D', 'E', 'G', 'N', 'R'];
+const sauronStrongholds = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'S' && M.isStronghold(r) && M.settlementOwner(st, r) === SH);
+export function minionRegions(st, k) {
+  if (k === 'saruman') return M.atWar(st, 'I') && M.settlementOwner(st, 'Orthanc') === SH ? ['Orthanc'] : [];
+  if (k === 'rey') return M.atWar(st, 'S') && FPN.some((n) => M.atWar(st, n)) ? Object.keys(st.units).filter((r) => (st.units[r].S?.r || 0) + (st.units[r].S?.e || 0) > 0) : [];
+  if (k === 'boca') return st.fellowship.mordorStep >= 0 || FPN.every((n) => M.atWar(st, n)) ? sauronStrongholds(st) : [];
+  return [];
+}
+const realUnused = (st, s) => unused(st, s).filter((d) => !d.tok);
+const unused = (st, s) => st.dice[s].map((d, i) => ({ ...d, i })).filter((d) => !d.used);
+
+export const actorOf = (st) => (st.fmv && !st.battle ? st.fmv.side : st.forgoil && !st.battle ? SH : st.huntPending ? (st.huntPending.actor || FP) : st.lome?.choose?.length ? st.lome.choose[0].side : st.pick ? st.pick.side : st.battle?.wait ? st.battle.wait.side : st.imm && !st.battle ? st.imm.side : st.phase === 'assign' ? SH : st.toAct);
+// «Mover Nazgûl y Siervos»: uno, varios o todos con un solo dado. Nazgûl y Rey Brujo (vuelan): a cualquier región salvo baluarte PL no sitiado por la Sombra.
+// Siervos sin vuelo (Boca de Sauron, Gothmog; Nivel 3): hasta su Nivel en regiones, ignorando ejércitos enemigos; no salen ni entran en baluarte propio sitiado.
+const FLY = ['rey', 'jefe'], WALK = { boca: 3, bocaN: 3, gothmog: 3 };
+const minionPos = (st, k) => (k === 'gothmog' ? st.lome?.pos?.gothmog : st.minions?.[k]);
+function walkDests(st, from, lvl) { const d = { [from]: 0 }, q = [from]; if (st.besieged?.[from]?.def === SH) return [];
+  while (q.length) { const r = q.shift(); if (d[r] >= lvl) continue; for (const x of REG[r].adj) if (d[x] === undefined && !(st.besieged?.[x]?.def === SH && M.isStronghold(x))) { d[x] = d[r] + 1; q.push(x); } }
+  return Object.keys(d).filter((r) => r !== from); }
+function nmActions(st, die) { const out = [];
+  const shArmy = (r) => Object.entries(st.units[r] || {}).some(([n, u]) => side(n) === SH && (u.r || u.e));
+  const okDest = (r) => !(M.isStronghold(r) && M.settlementOwner(st, r) === FP) || shArmy(r);
+  for (const from of Object.keys(st.nazgul)) if (st.nazgul[from] > 0) for (const r of Object.keys(REG)) if (r !== from && !REG[r].pseudo && okDest(r)) out.push({ t: 'nazgul', die, from, to: r, all: true, key: 'N:' + from });
+  for (const k of FLY) { const from = st.minions?.[k]; if (from) for (const r of Object.keys(REG)) if (r !== from && !REG[r].pseudo && okDest(r)) out.push({ t: 'mmove', die, minion: k, from, to: r, key: 'M:' + k }); }
+  for (const [k, lv] of Object.entries(WALK)) { const from = minionPos(st, k); if (from && (k !== 'gothmog' || st.lome?.inPlay?.gothmog)) for (const r of walkDests(st, from, lv)) if (okDest(r)) out.push({ t: 'mmove', die, minion: k, from, to: r, key: 'M:' + k }); }
+  return out; }
+export function legalActions(st, s = st.toAct) {
+  if (st.winner) return [];
+  if (st.fmv && !st.battle) return s === st.fmv.side ? WA.fmvActs(st) : [];
+  if (st.forgoil && !st.battle) return s === SH ? st.forgoil.opts.map((o) => ({ t: 'forgoil', from: o.from, to: o.to })) : [];
+  if (st.huntPending) return s === (st.huntPending.actor || FP) ? [...st.huntPending.opts.map((v) => ({ t: 'huntChoice', v })), { t: 'huntChoice', v: null }] : [];
+  if (st.lome?.choose?.length) { const c = st.lome.choose[0]; if (c.side !== s) return []; return c.opts.map((i, k) => ({ t: 'chooseSpecial', v: k, name: st.lome.rolled[c.side][i].name, f: st.lome.rolled[c.side][i].f })); }
+  if (st.pick && !st.huntPending && !st.lome?.choose?.length) return s === st.pick.side ? st.pick.opts.map((o) => ({ t: 'pick', v: o.id, label: o.label, title: st.pick.title })) : [];
+  if (st.battle) { const w = st.battle.wait; if (!w || w.side !== s) return [];
+    if (w.kind === 'card') return [...w.options.map((o, i) => ({ t: 'battleChoice', v: i, name: o.name })), { t: 'battleChoice', v: -1, name: null }];
+    if (w.kind === 'ctb' || w.kind === 'siegeExt') return [...w.options.map((o, i) => ({ t: 'battleChoice', v: i, name: o })), { t: 'battleChoice', v: -1, name: null }];
+    return [{ t: 'battleChoice', v: true, kind: w.kind, dest: w.dest }, { t: 'battleChoice', v: false, kind: w.kind }]; }
+  if (st.phase === 'community') {
+    const a = [{ t: 'endCommunity' }];
+    if (s === FP && st.fellowship.hidden && st.fellowship.mordorStep < 0 && (st.fellowship.progress > 0 || st.fellowship.region !== st.fellowship.known)) a.push({ t: 'declare' });
+    if (s === FP && st.fellowship.mordorStep < 0 && ['Morannon', 'Minas Morgul'].includes(st.fellowship.region) && st.fellowship.hidden && !(st.fellowship.region === 'Morannon' && altOn(st, SH, 'Black Gate Heavily Guarded'))) a.push({ t: 'enterMordor' });
+    return s === FP ? a : [];
+  }
+  if (st.phase === 'assign') { const m = Math.max(1, st.fellowship.members.length); return Array.from({ length: Math.min(m, 7) + 1 }, (_, k) => ({ t: 'assign', n: k })).filter((x) => x.n >= (st.minHunt || 0)); }
+  if (st.phase !== 'actions') return [];
+  const acts = []; const mine = unused(st, s), theirs = unused(st, M.other(s)); const nReal = realUnused(st, s).length, nTh = realUnused(st, M.other(s)).length;
+  if (nReal < nTh || nReal === 0) { if (nReal <= nTh) acts.push({ t: 'pass' }); }
+  if (st.lome?.on && s === FP) { const L = st.lome;
+    if (L.inPlay.elrond && L.rings.vilya === 'FP' && st.lastUsed?.s === FP) { const d = st.dice.FP[st.lastUsed.die]; if (d && d.used && d.f !== 'will') acts.push({ t: 'vilya', die: st.lastUsed.die }); }
+    if (L.rings.narya === 'FP' && mine.length > 0) { const gr = gandalfRegion(st); if (gr && REG[gr].settlement && REG[gr].nation && side(REG[gr].nation) === FP && M.settlementOwner(st, gr) === FP) { const n = REG[gr].nation; if (!M.atWar(st, n)) for (const d of mine) acts.push({ t: 'narya', die: d.i, nation: n }); } } }
+  if (st.lome?.on && s === FP) { const L = st.lome; for (const d of mine.filter((x) => !x.sp && (x.f === 'will' || x.f === 'muster' || x.f === 'muster_army'))) for (const [key, r] of [['elrond', 'Rivendel'], ['galadriel', 'Lórien']]) if (!L.inPlay[key] && !L.eliminated?.[key] && (M.atWar(st, 'S') || M.atWar(st, 'E')) && M.settlementOwner(st, r) === FP) acts.push({ t: 'lEnter', die: d.i, who: key }); }
+  if (st.lome?.on && s === SH) { const L = st.lome; for (const d of mine.filter((x) => !x.sp && (x.f === 'muster' || x.f === 'muster_army'))) {
+    if (!L.inPlay.gothmog && !L.eliminated?.gothmog && !L.inPlay.wkBlack && M.atWar(st, 'S') && M.settlementOwner(st, 'Minas Morgul') === SH) acts.push({ t: 'lEnter', die: d.i, who: 'gothmog' });
+    if (!L.inPlay.balrog && !L.eliminated?.balrog) { acts.push({ t: 'lEnter', die: d.i, who: 'balrog' });
+      if (M.settlementOwner(st, 'Moria') === SH && !st.besieged?.Moria) for (const k of ['r', 'e']) if (st.reserves.S[k] > 0) acts.push({ t: 'lEnter', die: d.i, who: 'balrog', rec: k }); }
+    if (L.inPlay.gothmog && L.pos?.gothmog) { const gr = L.pos.gothmog; if (M.sideUnits(st, gr, SH) > 0 && M.sideUnits(st, gr, FP) === 0 && !(REG[gr].settlement && M.settlementOwner(st, gr) === FP)) {
+      if (st.reserves.S.r > 0) acts.push({ t: 'gothRecruit', die: d.i, region: gr, kind: 'r' });
+      if (st.reserves.S.e > 0 && (st.units[gr]?.S?.r || 0) > 0) acts.push({ t: 'gothRecruit', die: d.i, region: gr, kind: 'up' }); } } } }
+  if (s === SH && st.minions?.saruman && M.settlementOwner(st, 'Orthanc') === SH && !st.besieged?.Orthanc) for (const d of mine.filter((x) => x.f === 'muster' && !x.sp)) { // La Voz de Saruman
+    const sets = Object.keys(REG).filter((r) => REG[r].nation === 'I' && REG[r].settlement && M.settlementOwner(st, r) === SH);
+    if (st.reserves.I.r > 0) acts.push({ t: 'sarVoice', die: d.i, kind: 'rec', regions: sets.slice(0, st.reserves.I.r) });
+    if ((st.units.Orthanc?.I?.r || 0) >= 2 && st.reserves.I.e >= 2) acts.push({ t: 'sarVoice', die: d.i, kind: 'up' }); }
+  if (st.lome?.on && s === SH && st.lome.inPlay.balrog) { const L = st.lome; for (const d of mine.filter((x) => x.f === 'balrog')) {
+    if (!L.balrogActive) acts.push({ t: 'balrogUse', die: d.i, what: 'activate' });
+    else for (const to of balrogReach(st)) acts.push({ t: 'balrogUse', die: d.i, what: 'move', to }); } }
+  if (st.lome?.on && s === FP && st.lome.inPlay.balrog && st.lome.balrogActive) { const L = st.lome, br = L.pos?.balrog || 'Moria';
+    for (const d of mine) { if (d.f === 'will' || (d.f === 'char' && ((st.comp['Gandalf el Gris'] || st.comp['Gandalf el Blanco'])?.region === br || (st.fellowship.region === br && st.fellowship.members.some((m) => m.startsWith('Gandalf')))))) acts.push({ t: 'balrogOff', die: d.i }); } }
+  if (s === FP) for (const [nm, n, ok] of [['Boromir', 'G', (r) => REG[r].nation === 'G' && (M.isCity(r) || M.isStronghold(r)) && M.settlementOwner(st, r) === FP],   // Alto Guardián de la Torre Blanca
+      ['Gimli', 'D', (r) => r === 'Erebor' && M.settlementOwner(st, r) === FP],                                                                                              // Enano de Erebor
+      ['Legolas', 'E', (r) => REG[r].nation === 'E' && M.isStronghold(r) && M.settlementOwner(st, r) === FP],
+      ...(st.riv?.on ? RV.MSG.filter(([nm]) => RV.isAlt(st, nm)).map(([nm, n, f]) => [nm, n, (r) => f(st, r) && M.settlementOwner(st, r) === FP]) : [])])                                                             // Príncipe de Mirkwood
+    { const c = st.comp?.[nm]; if (c && ok(c.region) && st.pol[n].active && !M.atWar(st, n)) for (const d of mine.filter((x) => x.f !== 'eye' && !x.sp)) acts.push({ t: 'compAdv', die: d.i, who: nm, nation: n }); }
+  if (st.rings[s] > 0 && !st.ringUsed[s]) for (const d of mine.filter((x) => !x.sp)) { if (s === FP) { if (d.f !== 'will') for (const to of ['char', 'muster_army', 'event']) if (to !== d.f) acts.push({ t: 'ring', die: d.i, to }); } else if (d.f !== 'eye') acts.push({ t: 'ring', die: d.i, to: 'eye' }); }
+  for (const d of mine) {
+    const f = d.f; acts.push({ t: 'discard', die: d.i });
+    const nat = f === 'will' || f === 'army' || f === 'muster_army' || f === 'char'; const mus = !nat && f === 'muster' && s === SH && !d.sp; const msgr = mus && st.minions?.boca && st.msgrTurn !== st.turn; const gs = mus && st.minions?.bocaN && st.gsTurn !== st.turn;
+    const bal = f === 'balrog' && s === SH && st.lome?.on && st.lome.inPlay.balrog && st.lome.balrogActive && !!st.lome.pos?.balrog;
+    const W = f === 'will'; const asArmy = W || f === 'army' || f === 'muster_army' || msgr || gs || bal, asChar = W || f === 'char', asMuster = W || f === 'muster' || f === 'muster_army', asEvent = W || f === 'event';
+    if (asArmy || asChar) {
+      for (const [r, uu] of Object.entries(st.units)) {
+        if (M.sideUnits(st, r, s) === 0) continue;
+        if (mus && !msgr && gs && r !== st.minions.bocaN) continue;
+        if (bal && f === 'balrog' && r !== st.lome.pos.balrog) continue;
+        const bs = st.besieged[r];
+        if (bs) { const hasL = Object.keys(st.leaders[r] || {}).some((n) => side(n) === s) || (s === SH && (st.nazgul[r] > 0 || (st.minions?.saruman && (st.units[r]?.I?.e || 0) > 0)));
+          if (s === bs.def) { if (!asChar || hasL) acts.push({ t: 'sally', die: d.i, region: r }); continue; }
+          if (!asChar || hasL) { acts.push({ t: 'siege', die: d.i, region: r }); } }
+        const hasLead = Object.keys(st.leaders[r] || {}).some((n) => side(n) === s) || (s === SH && (st.nazgul[r] > 0 || (st.minions?.saruman && (st.units[r]?.I?.e || 0) > 0)));
+        if (asChar && !hasLead) continue;
+        const nations = Object.keys(uu).filter((n) => side(n) === s && uu[n].r + uu[n].e > 0);
+        for (const to of REG[r].adj) {
+          if (!M.canEnter(st, r, to, nations)) continue;
+          if (s === SH && (st.table?.FP || []).some((c) => blockedByTable(c, to))) continue;
+          if (M.enemyArmyPresent(st, to, s)) { if (nations.some((n) => M.atWar(st, n))) acts.push({ t: 'attack', die: d.i, from: r, to }); }
+          else acts.push({ t: 'move', die: d.i, from: r, to });
+        }
+      }
+    }
+    if (asMuster) {
+      for (const n of Object.keys(NATIONS)) {
+        if (side(n) !== s) continue;
+        if (!M.atWar(st, n)) { if (n === 'R' && s === FP && C.tableHas(st, SH, 'char', 0)) continue; if (s === SH || (st.pol[n].active && !((st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 20)))) acts.push({ t: 'pol', die: d.i, nation: n }); continue; }
+        for (const r of Object.values(REG)) if (r.nation === n && M.canRecruitIn(st, n, r.name)) {
+          const rs = st.reserves[n];
+          if (rs.r > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'r' });
+          if (rs.e > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'e' });
+        }
+      }
+    }
+    if (s === FP && st.lords) acts.push(...LD.lordsEntries(st, d));
+    if (s === FP && W) { // Voluntad del Oeste: Gandalf el Blanco y Aragorn (Heredero de Isildur) — reglamento EN, rules/07
+      const gone = (n) => !st.fellowship.members.includes(n);
+      if (!st.comp['Gandalf el Blanco'] && !st.fellowship.members.includes('Gandalf el Blanco') && !st.whiteIn && gone('Gandalf el Gris') && (st.minionsEver || st.minions && Object.keys(st.minions).length)) {
+        if (st.comp['Gandalf el Gris']) acts.push({ t: 'enterFP', die: d.i, who: 'Gandalf el Blanco', replace: 'Gandalf el Gris', region: st.comp['Gandalf el Gris'].region });
+        else for (const r of ['Fangorn', ...Object.keys(REG).filter((x) => REG[x].nation === 'E' && REG[x].settlement && M.settlementOwner(st, x) === FP)]) acts.push({ t: 'enterFP', die: d.i, who: 'Gandalf el Blanco', region: r }); }
+      if (st.comp['Trancos'] && !st.comp['Aragorn'] && ['Minas Tirith', 'Dol Amroth', 'Pelargir'].includes(st.comp['Trancos'].region) && M.settlementOwner(st, st.comp['Trancos'].region) === FP) acts.push({ t: 'enterFP', die: d.i, who: 'Aragorn', replace: 'Trancos', region: st.comp['Trancos'].region }); }
+    if (s === SH && asMuster && st.lome?.on) { const L = st.lome, fr = st.fellowship.region;
+      if (!st.minions?.jefe && !L.eliminated?.wkChief && !(L.wkSwapped && st.minions?.rey === undefined) && !(L.wkSwapped) && !(M.isStronghold(fr) && M.settlementOwner(st, fr) === FP)) acts.push({ t: 'minion', die: d.i, minion: 'jefe', region: st.minions?.rey || fr });
+      if (st.minions?.jefe && !st.minions?.rey && !L.wkSwapped && !L.eliminated?.wkBlack && minionRegions(st, 'rey').length) acts.push({ t: 'minion', die: d.i, minion: 'rey', region: st.minions.jefe, swap: true }); // Capitán Negro sustituye al Jefe (solo una vez por partida)
+      if (!st.minions?.bocaN && !st.minions?.boca && !L.eliminated?.bocaN && (st.vp.FP >= 1 || st.fellowship.mordorStep >= 0)) for (const r of Object.keys(REG)) if (M.isStronghold(r) && M.settlementOwner(st, r) === SH) acts.push({ t: 'minion', die: d.i, minion: 'bocaN', region: r }); }
+    if (s === SH && asMuster) for (const [k, m] of Object.entries(MINIONS)) if (!m.lome && !st.minions?.[k] && !(k === 'rey' && st.lome?.on && (st.minions?.jefe || st.lome.wkSwapped)) && !(k === 'boca' && st.lome?.on && (st.minions?.bocaN || st.lome.eliminated?.bocaN))) for (const r of minionRegions(st, k)) acts.push({ t: 'minion', die: d.i, minion: k, region: r });
+    if (st.wome?.on) acts.push(...WA.factionActions(st, s, d));
+    if (f === 'card') { for (const dk of ['strat', 'char']) if (st.cards[s][dk].length) acts.push({ t: 'drawCard', die: d.i, deck: dk }); }
+    if (asEvent) { for (const dk of ['strat', 'char']) if (st.cards[s][dk].length) acts.push({ t: 'drawCard', die: d.i, deck: dk });
+      for (const h of st.cards[s].hand) if (C.playable(st, s, h)) acts.push({ t: 'playCard', die: d.i, card: h }); }
+    if (s === FP && asChar) {
+      const f0 = st.fellowship;
+      if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level; for (const to of reach(f0.region, f0.progress + lv, st)) acts.push({ t: 'separate', die: d.i, name, to }); }
+      const groups = {}; for (const [nm, c] of Object.entries(st.comp)) (groups[c.region] = groups[c.region] || []).push(nm);
+      for (const [rg, names] of Object.entries(groups)) { const lv = Math.max(...names.map((n) => CH.companions[n].level)); for (const to of reach(rg, lv, st)) if (to !== rg) acts.push({ t: 'cmove', die: d.i, from: rg, to }); }
+    }
+    if (s === FP && asChar) {
+      const f = st.fellowship;
+      if (f.hidden) { if (f.mordorStep >= 0) acts.push({ t: 'fmove', die: d.i, to: null }); else for (const to of WM.adjN(st, f.region, 'fell')) acts.push({ t: 'fmove', die: d.i, to }); }
+      else acts.push({ t: 'fhide', die: d.i });
+    }
+    if (s === FP && !asChar && st.fellowship.guide === 'Trancos' && !st.fellowship.hidden && f !== 'eye' && !d.sp) acts.push({ t: 'fhide', die: d.i }); // Guía Trancos: cualquier resultado de dado oculta la Comunidad revelada
+    if (s === SH && asChar) acts.push(...nmActions(st, d.i));
+  }
+  if (s === SH && st.dice[SH].some((d) => d.tok && !d.used)) { const ti = {}; st.dice[SH].forEach((d, i) => { if (d.tok && !d.used) ti[i] = d.tok; }); const keep = acts.filter((x) => x.die === undefined || !(x.die in ti) || LE.tokAllow(ti[x.die], x)); acts.length = 0; acts.push(...keep); }
+  if (st.imm && st.imm.side === s && !st.battle) { const ix = st.imm.idx; const only = acts.filter((x) => x.die === ix); return st.second?.side === s ? [...only.filter((x) => x.t === 'move' && x.die === st.second.die && !st.second.moved.includes(x.from)), { t: 'endMove', die: st.second.die }] : [...only, { t: 'skipImm' }]; }
+  
+  if (s === FP) acts.push(...LE.forceActs(st, mine));
+  if (st.nm?.side === s) return [...acts.filter((x) => (x.t === 'nazgul' || x.t === 'mmove') && x.die === st.nm.die && !st.nm.done.includes(x.key)), { t: 'endNM', die: st.nm.die }];
+  if (st.second?.side === s) return [...acts.filter((x) => x.t === 'move' && x.die === st.second.die && !st.second.moved.includes(x.from)), { t: 'endMove', die: st.second.die }];
+  return acts;
+}
+
+// Fuerza que se mueve/ataca desde una región: todo el ejército o la parte elegida (a.part = {nación:{r,e}}, a.lead = {líder:n}, a.naz = n)
+function mkMv(st, from, s, a, war) { const mv = { units: {}, leaders: {}, nazgul: 0 };
+  for (const [n, u] of Object.entries(st.units[from] || {})) if (side(n) === s && (!war || M.atWar(st, n))) { const p = a.part?.[n]; const x = p ? { r: Math.min(u.r, p.r || 0), e: Math.min(u.e, p.e || 0) } : { r: u.r, e: u.e }; if (x.r + x.e > 0) mv.units[n] = x; }
+  for (const [n, c] of Object.entries(st.leaders[from] || {})) if (side(n) === s && (!war || M.atWar(st, n))) { const k = a.lead ? Math.min(c, a.lead[n] || 0) : c; if (k > 0) mv.leaders[n] = k; }
+  if (s === SH && st.nazgul[from]) mv.nazgul = a.naz !== undefined ? Math.min(a.naz, st.nazgul[from]) : st.nazgul[from];
+  return mv; }
+const gandalfRegion = (st) => { const c = Object.entries(st.comp || {}).find(([n]) => n.startsWith('Gandalf')); if (c) return c[1].region; if (st.fellowship.members.some((m) => m.startsWith('Gandalf')) && !st.fellowship.hidden) return st.fellowship.region; return null; };
+// Retaguardia en la Salida: las unidades/líderes no elegidos no combaten (ni son baja) y se reincorporan al terminar
+function takeRear(st, r, s, a) { const rear = { r, s, units: {}, leaders: {}, naz: 0 }; const U = st.units[r] || {};
+  for (const [n, u] of Object.entries(U)) if (side(n) === s) { const p = a.part?.[n] || { r: 0, e: 0 }; const rr = { r: u.r - Math.min(u.r, p.r || 0), e: u.e - Math.min(u.e, p.e || 0) }; if (rr.r + rr.e > 0) { rear.units[n] = rr; u.r -= rr.r; u.e -= rr.e; if (u.r + u.e === 0) delete U[n]; } }
+  const Ld = st.leaders[r] || {}; for (const [n, c] of Object.entries(Ld)) if (side(n) === s) { const k = c - Math.min(c, a.lead?.[n] || 0); if (k > 0) { rear.leaders[n] = k; Ld[n] -= k; if (Ld[n] <= 0) delete Ld[n]; } }
+  if (s === SH && st.nazgul[r]) { const k = st.nazgul[r] - Math.min(st.nazgul[r], a.naz ?? st.nazgul[r]); if (k > 0) { rear.naz = k; st.nazgul[r] -= k; if (st.nazgul[r] <= 0) delete st.nazgul[r]; } }
+  if (Object.keys(rear.units).length || Object.keys(rear.leaders).length || rear.naz) st.rear = rear; }
+function putRear(st) { const R = st.rear; if (!R) return; st.rear = null; const r = R.r; const U = (st.units[r] ||= {});
+  for (const [n, x] of Object.entries(R.units)) { const u = (U[n] ||= { r: 0, e: 0 }); u.r += x.r; u.e += x.e; }
+  const Ld = (st.leaders[r] ||= {}); for (const [n, c] of Object.entries(R.leaders)) Ld[n] = (Ld[n] || 0) + c; if (R.naz) st.nazgul[r] = (st.nazgul[r] || 0) + R.naz; }
+function apply0(st, a) {
+  const s = a.t === 'battleChoice' ? st.battle.actor : a.t === 'huntChoice' ? (st.huntPending?.actor || FP) : st.toAct; 
+  const useDie = (i) => { const dd = st.dice[s][i]; dd.used = true; if (dd.tok) RV.tokUsed(st, dd); }; const wasHid = st.fellowship.hidden;
+  if (a.die !== undefined && s === SH && st.dice[s][a.die]?.f === 'muster' && !st.dice[s][a.die].sp && ['move', 'attack', 'siege', 'sally'].includes(a.t)) { if (st.minions?.boca && st.msgrTurn !== st.turn) st.msgrTurn = st.turn; else st.gsTurn = st.turn; }
+  switch (a.t) {
+    case 'endCommunity': endCommunity(st); return;
+    case 'declare': { const r = st.fellowship.region; F.declareFellowship(st, r); ev(st, FP, `Declara la Comunidad en ${r}`, { region: r, kind: 'declare' }); const rg = REG[r]; if (rg.nation && NATIONS[rg.nation] && side(rg.nation) === FP && rg.settlement) { M.politicalAdvance(st, rg.nation, 0, true); if (M.settlementOwner(st, r) === FP) st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1); } return; }
+    case 'enterMordor': { const f = st.fellowship; f.known = f.region; f.progress = 0; f.mordorStep = 0; { const h = st.hunt; const eyes = h.used.filter((t) => t.v === 'eye'); h.pool = [...h.pool, ...eyes, ...h.special.map((nm) => ({ ...F.SPECIAL[nm], name: nm }))]; h.used = []; h.special = []; } ev(st, FP, 'La Comunidad entra en Mordor', { kind: 'mordor' }); return; }
+    case 'assign': assignHunt(st, a.n); if (st.lome?.choose?.length) st.loreDefer = true; else LE.afterRoll(st); return;
+    case 'pick': LE.pickDone(st, a.v); return;
+    case 'gatesUse': LE.gatesUse(st); return;
+    case 'forceDiscard': useDie(a.die); LE.forceApply(st, a); break;
+    case 'skipImm': { st.dice[st.imm.side][st.imm.idx].used = true; delete st.imm; break; }
+    case 'pass': st.passed[s] = true; break;
+    case 'discard': useDie(a.die); break;
+    case 'chooseSpecial': { LM.chooseSpecial(st, a.v); if (!st.lome.choose.length && st.loreDefer) { st.loreDefer = false; LE.afterRoll(st); } if (st.lome.choose.length) { st.toAct = st.lome.choose[0].side; return; } st.toAct = FP; return; }
+    case 'vilya': { const d = st.dice.FP[a.die]; d.used = false; if (st.lastUsed.box) st.huntBox.FP = Math.max(0, st.huntBox.FP - 1); st.lome.rings.vilya = 'SH'; st.rings.FP--; st.rings.SH++; st.lastUsed = null; ev(st, FP, 'Usa el Anillo Vilya: conserva el dado', { kind: 'ring' }); return; }
+    case 'narya': { useDie(a.die); st.lome.rings.narya = 'SH'; st.rings.FP--; st.rings.SH++; M.politicalAdvance(st, a.nation, 9, true); ev(st, FP, `Usa el Anillo Narya: ${NATIONS[a.nation][0]} pasa a En Guerra`, { kind: 'ring' }); break; }
+    case 'endMove': { useDie(a.die); st.second = null; break; }
+    case 'move': { const army = ['army', 'muster_army', 'will'].includes(st.dice[s][a.die].f);
+      if (st.second?.die === a.die) { useDie(a.die); st.second = null; } else if (army && !a.single) { st.second = { side: s, die: a.die, moved: [a.to] }; } else useDie(a.die);
+      if (st.second && st.second.die === a.die && !st.second.moved.includes(a.to)) st.second.moved.push(a.to);
+      const from = a.from, to = a.to; if (s === SH && st.lome?.on && st.dice.SH[a.die]?.f === 'balrog' && st.lome.pos?.balrog === from) st.lome.pos.balrog = to; // el Balrog se mueve con su ejército
+      const mv = mkMv(st, from, s, a, false);
+      M.moveForces(st, from, to, mv); M.captureIfEnemy(st, to, s); M.enforceStacking(st, to, s);
+      ev(st, s, `Mueve ${from} → ${to}`, { from, to, kind: 'move' }); break; }
+    case 'attack': { useDie(a.die);
+      const from = a.from, to = a.to; if (s === SH && st.lome?.on && st.dice.SH[a.die]?.f === 'balrog' && st.lome.pos?.balrog === from) st.lome.pos.balrog = to; // el Balrog ataca con su ejército (Llama de Udûn / liderazgo cuentan en la batalla)
+      const mv = mkMv(st, from, s, a, true);
+      // el atacante combate desde su región: se coloca temporalmente en 'to' como atacante virtual
+      M.moveForces(st, from, to, mv); st.pendingFrom = from; battleStart(st, to, s, s);
+      if (st.battle) return; // pausa: decisión del humano
+      finalizeBattle(st, from, s); break; }
+    case 'fmv': case 'fmvEnd': WA.fmvApply(st, a); break;
+    case 'forgoil': { const plain = st.forgoil?.plain; st.forgoil = null; if (!plain) WA.forgoilBegin(st, a.from, a.to); const mv = mkMv(st, a.from, SH, {}, true); M.moveForces(st, a.from, a.to, mv); st.pendingFrom = a.from; ev(st, SH, `Muerte a los Forgoil: ataque ${a.from} → ${a.to}`, { auto: false }); battleStart(st, a.to, SH, SH); if (st.battle) return; finalizeBattle(st, a.from, SH); break; }
+    case 'battleChoice': { battleApplyChoice(st, a.v); if (st.battle) return; finalizeBattle(st, null, s); break; }
+    case '_unused_attack': { const from = '', to = ''; const logB = [];
+      const sum = logB.filter((x) => x.attHits !== undefined).map((x) => `${x.attHits}–${x.defHits}` + (x.cards?.length ? ' [' + x.cards.map((c) => c.name).join(', ') + ']' : '')).join(' / ');
+      ev(st, s, `Ataca ${from} → ${to} · impactos ${sum}${logB.some((x) => x.ended === 'siege') ? ' · el defensor se retira al asedio' : ''}`, { from, to, kind: 'attack', log: logB }); break; }
+    case 'ring': { const d = st.dice[s][a.die]; st.rings[s]--; st.ringUsed[s] = true; if (s === FP) st.rings.SH++; if (a.to === 'eye') { d.used = true; st.huntBox.SH++; } else d.f = a.to; ev(st, s, 'Usa un Anillo Élfico', { kind: 'ring' }); return; }
+    case 'siege': { useDie(a.die); st.pendingFrom = null; battleStart(st, a.region, s, s, { siege: true }); if (st.battle) return; finalizeBattle(st, null, s); break; }
+    case 'sally': { useDie(a.die); st.pendingFrom = null; if (a.part) takeRear(st, a.region, s, a); battleStart(st, a.region, s, s, { sally: true }); if (st.battle) return; finalizeBattle(st, null, s); break; }
+    case 'separate': { useDie(a.die); const f = st.fellowship; f.members = f.members.filter((x) => x !== a.name); st.comp[a.name] = { region: a.to }; if (f.guide === a.name) f.guide = F.bestGuideCandidates(st)[0];
+      activateByCompanion(st, a.name, a.to); ev(st, FP, `${a.name} abandona la Comunidad → ${a.to}`, { region: a.to, kind: 'sep' }); break; }
+    case 'cmove': { useDie(a.die); for (const [nm, c] of Object.entries(st.comp)) if (c.region === a.from) { c.region = a.to; activateByCompanion(st, nm, a.to); } ev(st, FP, `Compañeros ${a.from} → ${a.to}`, { from: a.from, to: a.to, kind: 'move' }); break; }
+    case 'recruit': { useDie(a.die); M.recruit(st, a.nation, a.region, a.kind); ev(st, s, `Recluta en ${a.region}`, { region: a.region, kind: 'recruit' }); break; }
+    case 'minion': { useDie(a.die); const m = MINIONS[a.minion]; st.minions = st.minions || {};
+      if (a.swap) { delete st.minions.jefe; const ld = st.leaders[a.region]; if (ld?.S) { ld.S -= MINIONS.jefe.lead; if (ld.S <= 0) delete ld.S; } st.diceCount.SH -= 1; st.lome.inPlay.wkChief = false; }
+      if (st.lome?.on && (a.swap || a.minion === 'jefe' && st.minions.rey)) st.lome.wkSwapped = true; st.minions[a.minion] = a.region; st.minionsEver = true;
+      st.leaders[a.region] = st.leaders[a.region] || {}; st.leaders[a.region][m.nation] = (st.leaders[a.region][m.nation] || 0) + m.lead;
+      if (st.lome?.on) { const K = { rey: 'wkBlack', jefe: 'wkChief', bocaN: 'bocaN', boca: 'boca' }[a.minion]; if (K) LM.setInPlay(st, K, true); }
+      if (a.minion === 'rey' && !a.swap) for (const n of FPN) if (!M.atWar(st, n)) st.pol[n].active = true; // «Activar todas las Naciones PL»
+      if (a.minion === 'jefe' && st.minions.rey) { delete st.minions.rey; st.lome.inPlay.wkBlack = false; st.lome.eliminated = st.lome.eliminated || {}; st.leaders[a.region][m.nation] -= MINIONS.rey.lead; st.diceCount.SH -= 1; } // reemplaza al Capitán Negro
+      st.diceCount.SH += m.dice; // cada Sirviente añade un dado de Acción de la Sombra
+      if (a.minion === 'boca') { // "El trato del Señor Oscuro": roba 5 de sus mazos de Evento, los PL eligen pila (la de menos cartas pasa a la mano)
+        const pile = []; for (let i = 0; i < 5; i++) { const dk = st.cards.SH.strat.length ? 'strat' : 'char'; if (!st.cards.SH[dk].length) break; pile.push({ d: dk, i: st.cards.SH[dk].pop() }); }
+        for (const c of pile.slice(0, 2)) st.cards.SH.hand.push(c); for (const c of pile.slice(2)) st.cards.SH.discard.push(c); C.trimHand(st, SH); }
+      ev(st, s, `${m.name} entra en juego en ${a.region}`, { region: a.region, kind: 'recruit' }); break; }
+    case 'lordEnter': { useDie(a.die); LD.lordsApply(st, a); activateByCompanion(st, a.who, a.region); ev(st, FP, `${a.who} entra en juego en ${a.region}`, { region: a.region, kind: 'sep' }); break; }
+    case 'enterFP': { useDie(a.die); if (a.replace) delete st.comp[a.replace]; st.comp[a.who] = { region: a.region }; st.diceCount.FP += 1; if (a.who === 'Gandalf el Blanco') { st.whiteIn = true; LM.setInPlay(st, 'gandalfWhite', true); } activateByCompanion(st, a.who, a.region);
+      ev(st, FP, `${a.who} entra en juego en ${a.region}`, { region: a.region, kind: 'sep' }); break; }
+    case 'compAdv': { useDie(a.die); M.politicalAdvance(st, a.nation, 1, true); ev(st, FP, `${a.who} hace avanzar a ${NATIONS[a.nation][0]} un paso en la pista política`, { kind: 'pol' }); break; }
+    case 'pol': { useDie(a.die); M.politicalAdvance(st, a.nation, 1, true); if (side(a.nation) === FP && st.table?.SH) { const k = st.table.SH.find((c) => c.i === 20 && c.d === 'strat'); if (k) { st.table.SH = st.table.SH.filter((c) => c !== k); st.cards.SH.discard.push(k); } } ev(st, s, `Avanza ${NATIONS[a.nation][0]}`, { kind: 'pol' }); break; }
+    case 'drawCard': { useDie(a.die); C.drawFrom(st, s, a.deck || 'strat'); C.trimHand(st, s); ev(st, s, 'Roba una carta', { kind: 'card' }); break; }
+    case 'playCard': { useDie(a.die); const k = C.playCard(st, s, a.card); const pal = s === SH && st.dice.SH[a.die]?.f === 'event' && C.tableHas(st, SH, 'char', 4); if (pal) C.drawFrom(st, SH, st.cards.SH.char.length ? 'char' : 'strat');
+      if (s === FP && st.fellowship.guide === 'Gandalf el Gris' && st.dice.FP[a.die]?.f === 'event' && st.cards.FP[a.card.d]?.length) { C.drawFrom(st, FP, a.card.d); C.trimHand(st, FP); ev(st, FP, 'Gandalf Guía: roba una carta del mismo tipo', { kind: 'card' }); } // Guía: Gandalf el Gris
+      else if (s === SH && st.lome?.on && st.lome.inPlay.wkChief && st.minions?.jefe === st.fellowship.region && a.card.d === 'char' && st.cards.SH.char.length) { C.drawFrom(st, SH, 'char'); ev(st, SH, 'Lanza del Terror: el Jefe de los Espectros está con la Comunidad: roba otra carta de Evento de personaje', { kind: 'card' }); } ev(st, s, `Juega: ${C.CARD_TEXT[k]?.title || k}`, { kind: 'card', card: k }); break; }
+    case 'huntChoice': { F.resolveHuntChoice(st, a.v); break; }
+    case 'fmove': { useDie(a.die); const o = F.moveFellowship(st, { to: a.to, interactive: true }); if (!C.tableHas(st, FP, 'strat', 11) && !(st.riv?.on && st.riv.strider === 'dunadan' && st.fellowship.guide === 'Trancos' && st.fellowship.progress >= 1 && st.riv.dunTurn !== st.turn && (st.riv.dunTurn = st.turn))) st.huntBox.FP++; ev(st, FP, 'Mueve la Comunidad (oculta)', { kind: 'fellowship', hidden: true }); if (o?.tile) ev(st, SH, 'Búsqueda: loseta robada', { kind: 'hunt', secret: true }); break; }
+    case 'fhide': { useDie(a.die); st.fellowship.hidden = true; ev(st, FP, 'Oculta la Comunidad'); break; }
+    case 'balrogUse': { useDie(a.die); const L = st.lome; if (a.what === 'activate') { L.balrogActive = true; ev(st, SH, 'El Balrog se activa (nivel 2, puede salir de Moria)', { kind: 'card' }); } else { L.pos = L.pos || {}; L.pos.balrog = a.to; ev(st, SH, `El Balrog se mueve a ${a.to}`, { kind: 'move', to: a.to }); } break; }
+    case 'balrogOff': { useDie(a.die); const L = st.lome; L.balrogActive = false; if ((L.pos.balrog || 'Moria') !== 'Moria') { L.inPlay.balrog = false; L.eliminated = L.eliminated || {}; L.eliminated.balrog = true; ev(st, FP, 'El Balrog se vuelve inactivo fuera de Moria: eliminado'); } else ev(st, FP, 'El Balrog vuelve a ser inactivo (nivel 0)'); break; }
+    case 'sarVoice': { useDie(a.die); if (a.kind === 'rec') for (const r of a.regions) M.recruit(st, 'I', r, 'r'); else { st.units.Orthanc.I.r -= 2; st.reserves.I.r += 2; M.recruit(st, 'I', 'Orthanc', 'e'); M.recruit(st, 'I', 'Orthanc', 'e'); } ev(st, SH, a.kind === 'rec' ? 'La Voz de Saruman: 1 unidad regular de Isengard en cada asentamiento' : 'La Voz de Saruman: 2 regulares de Isengard en Orthanc pasan a Élite', { region: 'Orthanc', kind: 'recruit' }); break; }
+    case 'gothRecruit': { useDie(a.die); if (a.kind === 'r') M.recruit(st, 'S', a.region, 'r'); else { st.units[a.region].S.r--; st.reserves.S.r++; M.recruit(st, 'S', a.region, 'e'); } ev(st, SH, a.kind === 'r' ? `Gothmog: recluta una unidad regular de Sauron en ${a.region}` : `Gothmog: una unidad regular de Sauron pasa a Élite en ${a.region}`, { region: a.region, kind: 'recruit' }); break; }
+    case 'lEnter': { useDie(a.die); LM.setInPlay(st, a.who, true); st.lome.pos = st.lome.pos || {}; st.lome.pos[a.who] = a.who === 'balrog' ? 'Moria' : a.who === 'gothmog' ? 'Minas Morgul' : null; if (a.who === 'balrog') { if (a.rec) M.recruit(st, 'S', 'Moria', a.rec); st.lome.balrogActive = false; M.politicalAdvance(st, 'E', 1); M.politicalAdvance(st, 'D', 1); } ev(st, FP, a.who === 'gothmog' ? 'Entra en juego Gothmog en Minas Morgul' : a.who === 'balrog' ? 'Entra en juego el Balrog en Moria: Elfos y Enanos avanzan 1 paso' : a.who === 'elrond' ? 'Entra en juego Lord Elrond, Guardián de Vilya (Rivendel)' : 'Entra en juego la Dama Galadriel, Guardiana de Nenya (Lórien)', { kind: 'card' }); break; }
+    case 'wBlack': case 'wEnter': case 'wRecruit': case 'wDraw': case 'wPlay': { useDie(a.die); WA.applyW(st, s, a); ev(st, s, a.t === 'wPlay' ? 'Juega carta de facción' : a.t === 'wDraw' ? 'Roba carta de facción' : (a.t === 'wEnter' ? 'Entra en juego una facción: ' : 'Recluta: ') + (a.kind ? WA.KNAME[a.kind] : ''), { kind: 'card' }); break; }
+    case 'nazgul': case 'mmove': { if (st.nm?.die !== a.die) { useDie(a.die); st.nm = { side: s, die: a.die, done: [] }; } st.nm.done.push(a.key);
+      if (a.t === 'nazgul') { const k = st.nazgul[a.from]; M.moveForces(st, a.from, a.to, { nazgul: k }); ev(st, SH, `Nazgûl → ${a.to}`, { from: a.from, to: a.to, kind: 'move' }); }
+      else { const k = a.minion, mn = MINIONS[k]; if (k === 'gothmog') st.lome.pos.gothmog = a.to; else { st.minions[k] = a.to; const n = mn.nation, ld = mn.lead; const fl = st.leaders[a.from]; if (fl?.[n]) { fl[n] = Math.max(0, fl[n] - ld); if (!fl[n]) delete fl[n]; } st.leaders[a.to] = st.leaders[a.to] || {}; st.leaders[a.to][n] = (st.leaders[a.to][n] || 0) + ld; }
+        ev(st, SH, `${k === 'gothmog' ? 'Gothmog' : mn.name} → ${a.to}`, { from: a.from, to: a.to, kind: 'move' }); }
+      if (!nmActions(st, a.die).some((x) => !st.nm.done.includes(x.key))) st.nm = null; break; }
+    case 'endNM': { st.nm = null; break; }
+  }
+  if (st.lome?.on) for (const [key, r] of [['elrond', 'Rivendel'], ['galadriel', 'Lórien']]) if (st.lome.inPlay[key] && M.settlementOwner(st, r) !== FP) { st.lome.inPlay[key] = false; (st.lome.eliminated = st.lome.eliminated || {})[key] = true; ev(st, FP, (key === 'elrond' ? 'Elrond' : 'Galadriel') + ' es eliminado: ' + r + ' controlado por la Sombra', { auto: true }); }
+  if (a.t === 'declare' && st.lome?.on && st.lome.inPlay.wkChief && st.minions?.jefe) { const fr = st.fellowship.region, from = st.minions.jefe; // Él ve, él sabe
+    if (from !== fr && !(M.isStronghold(fr) && M.settlementOwner(st, fr) === FP && REG[fr].nation && side(REG[fr].nation) === FP)) { const ld = st.leaders[from]; if (ld?.S) { ld.S -= MINIONS.jefe.lead; if (ld.S <= 0) delete ld.S; } st.leaders[fr] = st.leaders[fr] || {}; st.leaders[fr].S = (st.leaders[fr].S || 0) + MINIONS.jefe.lead; st.minions.jefe = fr; ev(st, SH, `Él ve, él sabe: el Jefe de los Espectros se mueve a ${fr}`, { from, to: fr, kind: 'move' }); } }
+  if (st.lome?.on && st.lome.inPlay.balrog && (a.t === 'declare' || (!st.fellowship.hidden && (wasHid || a.t === 'fmove' || a.t === 'fmoveOpen')))) { const o = F.fireShadow(st); if (o) ev(st, SH, o.noEffect ? 'Fuego y sombra: loseta de Ojo sin efecto (Gollum es el Guía)' : o.balrog ? `Fuego y sombra: Ojo → el Balrog y el Guía (${o.guide}) son eliminados` : 'Fuego y sombra: se roba una loseta de Caza y se aplica', { kind: 'hunt' }); }
+  if (st.lome?.on) { const m = LM.smeagolCheck(st, REG, M.settlementOwner, M.isCity, M.isStronghold); if (m) ev(st, FP, m); }
+  if (st.wome?.on) WA.passives(st);
+  cleanupSieges(st); F.checkVictory(st); if (st.winner) return;
+  if (s === FP && a.die !== undefined && !['vilya', 'ring', 'discard'].includes(a.t)) st.lastUsed = { s: FP, die: a.die, box: a.t === 'fmove' && !C.tableHas(st, FP, 'strat', 11) }; else if (s === SH || a.t === 'pass') st.lastUsed = null;
+  // alternancia
+  if (st.huntPending) return;
+  const o = M.other(s);
+  if (st.phase === 'actions' && (st.second || st.nm)) { st.toAct = s; return; }
+  if (st.phase === 'actions') {
+    const mine = realUnused(st, s).length, theirs = realUnused(st, o).length;
+    if (mine === 0 && theirs === 0) { if (st.imm || st.pick) return; return endTurn(st); }
+    if (a.t === 'pass') st.toAct = theirs > 0 ? o : s; else st.toAct = theirs > 0 ? o : s;
+    if (mine === 0 && theirs === 0 && !st.imm && !st.pick) endTurn(st);
+  }
+}
+
+// Batalla: el atacante "ataca" desde su región; implementada moviendo las fuerzas participantes a un campo virtual
+function finalizeBattle(st, from0, s) { let from = from0;
+  const lb = st.lastBattle; const to = lb.r; const logB = lb.log; from = lb.from;
+  const sum = logB.filter((x) => x.attHits !== undefined).map((x) => `${x.attHits}–${x.defHits}` + (x.cards?.length ? ' [' + x.cards.map((c) => c.name).join(', ') + ']' : '')).join(' / ');
+  M.captureIfEnemy(st, to, s); M.enforceStacking(st, to, s);
+  ev(st, s, `Batalla en ${to} · impactos ${sum}${logB.some((x) => x.ended === 'siege') ? ' · el defensor se retira al asedio' : ''}`, { from, to, kind: 'attack', log: logB });
+}
+function attackBattle(st, from, to, s, mv) {
+  // simplificación: combate en 'to' tras desplazar temporalmente las fuerzas atacantes
+  M.moveForces(st, from, to, mv);
+  const log = fieldBattle(st, to, s);
+  // si el defensor queda eliminado: el atacante ya está en 'to' (avanza); si el atacante pierde, queda destruido
+  M.captureIfEnemy(st, to, s); M.enforceStacking(st, to, s);
+  return log.map((x) => ({ round: x.round, attHits: x.attHits, defHits: x.defHits, cards: x.cards, ended: x.ended }));
+}
+
+const QUESTS = { saruman: (st) => M.settlementOwner(st, 'Abismo de Helm') === SH,
+  boca: (st) => new Set(Object.keys(REG).filter((r) => REG[r].settlement && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation) && M.settlementOwner(st, r) === SH).map((r) => REG[r].nation)).size >= 4 };
+export function checkQuests(st) { // Lords of Middle-earth: Misión cumplida = +1 dado de Acción (una vez)
+  if (!st.lords) return; for (const [k, f] of Object.entries(QUESTS)) if (st.minions?.[k] && !st.quests[k] && f(st)) { st.quests[k] = true; st.diceCount.SH += 1; ev(st, SH, `Misión cumplida (${k}): +1 dado de Acción`, {}); } }
+export function cleanTable(st) {
+  checkQuests(st); LD.lordsQuests(st);
+  if (!st.table) return; const f = st.fellowship;
+  if (!f.hidden) { C.tableDiscard(st, FP, 'strat', 11); }
+  if (!st.minions?.saruman) { C.tableDiscard(st, SH, 'char', 0); C.tableDiscard(st, SH, 'char', 4); }
+  if (st.pol.R.active) C.tableDiscard(st, SH, 'char', 0);
+  if (!f.hidden && REG[f.region].settlement && M.settlementOwner(st, f.region) === FP) C.tableDiscard(st, SH, 'char', 18);
+}
+export function endTurn(st) {
+  cleanTable(st); st.arwenUsed = false;
+  if (altOn(st, SH, 'Exodus to Valinor')) { const r = Object.keys(st.units).find((x) => M.sideUnits(st, x, FP) > 0 && (st.units[x].E?.r || st.units[x].E?.e)); if (r) applyHits(st, r, FP, 1); } // Éxodo a Valinor (alt.)
+  F.checkVictory(st); if (st.winner) return;
+  if (st.fellowship.mordorStep >= 0 && !st.mordorActed) st.fellowship.corruption++;
+  st.mordorActed = false; st.ringUsed = { FP: false, SH: false }; st.turn++; if (st.turn > 60) st.winner = { side: SH, how: 'timeout' };
+  st.minHunt = st.huntBox.FP > 0 ? 1 : 0; st.huntBox.FP = 0; if (st.fellowship.corruption >= 12) st.winner = { side: SH, how: 'corruption' };
+  st.phase = 'community'; st.toAct = FP; C.drawTurn(st, FP); C.drawTurn(st, SH);
+}
+
+export function apply(st, a) {
+  const s0 = a.t === 'battleChoice' ? st.battle.actor : a.t === 'huntChoice' ? (st.huntPending?.actor || FP) : st.pick ? st.pick.side : st.imm && !st.battle ? st.imm.side : st.toAct;
+  const bf = LE.beforeApply(st, a, s0); const hadImm = !!st.imm; if (hadImm && !['pick'].includes(a.t) && !st.battle) st.toAct = st.imm.side;
+  apply0(st, a);
+  LE.afterApply(st, a, s0, bf);
+  if (st.smeagolDrawn && !st.huntPending) { st.smeagolDrawn = false; if (LE.wwgbOpts) { const o = LE.wwgbOpts(st); if (o) LE.startPick(st, SH, 'No volveremos atrás: ¿añadir 2 de Corrupción?', o, 'wwgb'); } }
+  if (st.rear && !st.battle) putRear(st);
+  if (st.forgoilTmp && !st.battle && !st.forgoil) WA.forgoilEnd(st);
+  if (st.wome?.shipsPending && !st.battle) WA.shipsStart(st, LE.startPick);
+  if (st.imm && st.dice[st.imm.side][st.imm.idx]?.used && !st.second && !st.battle) delete st.imm;
+  if (st.imm && !st.pick && !st.battle && !st.huntPending) st.toAct = st.imm.side;
+  if (st.phase === 'actions' && !st.winner && !st.imm && !st.pick && !st.forgoil && !st.fmv && !st.battle && !st.huntPending && !st.second && !st.nm && !st.lome?.choose?.length && realUnused(st, FP).length === 0 && realUnused(st, SH).length === 0) endTurn(st);
+}

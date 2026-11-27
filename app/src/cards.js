@@ -1,0 +1,257 @@
+// Mazos, mano y efectos de eventos implementados (subconjunto; el resto no se puede jugar aún)
+import { FP, SH, REG, side, roll, altOn } from './engine1.js';
+import * as WM from './wome.js';
+import * as M from './engine2.js';
+import CT from './cardtext.js';
+import { rand } from './engine4.js';
+import { applyHits } from './engine3.js';
+export const CARD_TEXT = CT;
+const DECK = { FP: { strat: 'eSH', char: 'cSH' }, SH: { strat: 'ePL', char: 'cPL' } };
+export const cardKey = (s, d, i) => (i >= 100 ? `a${s}${i}` : `${DECK[s][d]}${i}`);
+
+export function initDecks(st) {
+  st.cards = {};
+  for (const s of [FP, SH]) { st.cards[s] = { strat: sh(st, [...Array(24).keys()]), char: sh(st, [...Array(24).keys()]), hand: [], discard: [] }; }
+}
+function sh(st, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(st) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+export function drawFrom(st, s, d) { const c = st.cards[s]; if (!c[d].length) return false; c.hand.push({ d, i: c[d].pop() }); return true; }
+export function drawTurn(st, s) { const c = st.cards[s]; drawFrom(st, s, 'strat'); drawFrom(st, s, 'char'); trimHand(st, s); }
+export function trimHand(st, s) { const c = st.cards[s]; const lim = 6 + (altOn(st, s, 'Bill the Pony') ? 2 : 0); while (c.hand.length > lim) { const k = Math.floor(rand(st) * c.hand.length); c.discard.push(c.hand.splice(k, 1)[0]); } }
+
+const free = (st, r, s) => M.sideUnits(st, r, M.other(s)) === 0;
+export function place(st, n, r, kind, k = 1) { let c = 0; for (let x = 0; x < k; x++) { const res = st.reserves[n]; if (res[kind] > 0) { res[kind]--; if (kind === 'r' || kind === 'e') { const u = M.unitsAt(st, r); u[n] = u[n] || { r: 0, e: 0 }; u[n][kind]++; } else if (kind === 'l') { const l = M.leadersAt(st, r); l[n] = (l[n] || 0) + 1; } c++; } } M.enforceStacking(st, r, side(n)); return c; }
+export const best = (st, n, r) => (st.reserves[n].e > 0 ? 'e' : 'r');
+const atWar = (st, n) => M.atWar(st, n);
+export const heal = (st, k) => { const f = st.fellowship; f.corruption = Math.max(0, f.corruption - k); };
+export const ownedFree = (st, r, s) => M.settlementOwner(st, r) === s && free(st, r, s) && !st.besieged[r];
+
+// cada efecto: { ok(st,s) -> bool, run(st,s) }
+export const EFFECTS = {
+  // --- Pueblos Libres estrategia ---
+  eSH0: { ok: (st) => ownedFree(st, 'Rivendel', FP), run: (st) => { place(st, 'E', 'Rivendel', best(st, 'E')); drawFrom(st, FP, 'strat'); } },
+  eSH1: { ok: (st) => ownedFree(st, 'Reino del Bosque', FP), run: (st) => { place(st, 'E', 'Reino del Bosque', best(st, 'E')); drawFrom(st, FP, 'strat'); } },
+  eSH17: { ok: (st) => ownedFree(st, 'Lórien', FP), run: (st) => { place(st, 'E', 'Lórien', best(st, 'E')); drawFrom(st, FP, 'strat'); } },
+  eSH2: { ok: () => true, run: (st) => { const n = ['E', 'D', 'N', 'R', 'G'].filter((x) => st.pol[x].step > 0).sort((a, b) => st.pol[a].step - st.pol[b].step)[0]; if (n) M.politicalAdvance(st, n, 1, true); } },
+  eSH3: { ok: (st) => ownedFree(st, 'Edoras', FP), run: (st) => { place(st, 'R', 'Edoras', best(st, 'R')); place(st, 'R', 'Edoras', 'l'); } },
+  eSH4: { ok: (st) => ownedFree(st, 'Dol Amroth', FP), run: (st) => { place(st, 'G', 'Dol Amroth', best(st, 'G')); place(st, 'G', 'Dol Amroth', 'l'); } },
+  eSH8: { ok: (st) => ownedFree(st, 'Minas Tirith', FP), run: (st) => { place(st, 'G', 'Minas Tirith', best(st, 'G')); place(st, 'G', 'Minas Tirith', 'l'); } },
+  eSH7: { ok: (st) => ownedFree(st, 'Valle', FP), run: (st) => { place(st, 'N', 'Valle', 'r', 2); drawFrom(st, FP, 'strat'); } },
+  eSH12: { ok: (st) => ownedFree(st, 'Carroca', FP), run: (st) => { place(st, 'N', 'Carroca', best(st, 'N')); place(st, 'N', 'Carroca', 'l'); } },
+  eSH21: { ok: (st) => ownedFree(st, 'Erebor', FP), run: (st) => { place(st, 'D', 'Erebor', best(st, 'D')); place(st, 'D', 'Erebor', 'l'); } },
+  eSH16: { ok: (st) => st.pol.G.active && ownedFree(st, 'Edoras', FP), run: (st) => { M.politicalAdvance(st, 'R', 1, true); place(st, 'R', 'Edoras', best(st, 'R')); place(st, 'R', 'Edoras', 'l'); } },
+  eSH18: { ok: (st) => ownedFree(st, 'La Comarca', FP) && ownedFree(st, 'Ered Luin', FP), run: (st) => { place(st, 'N', 'La Comarca', best(st, 'N')); place(st, 'D', 'Ered Luin', best(st, 'D')); drawFrom(st, FP, 'strat'); } },
+  // --- Pueblos Libres personaje ---
+  cSH1: { ok: (st) => st.fellowship.corruption > 0, run: (st) => heal(st, 1) },
+  cSH7: { ok: (st) => st.fellowship.corruption > 0, run: (st) => heal(st, st.fellowship.guide === 'Gollum' ? 2 : 1) },
+  cSH9: { ok: (st) => st.fellowship.corruption > 0, run: (st) => { const need = st.fellowship.guide === 'Trancos' ? 3 : 5; let h = 0; for (let i = 0; i < 3; i++) if (roll(st) >= need) h++; heal(st, h); } },
+  // --- Sombra estrategia ---
+  ePL9: { ok: (st) => atWar(st, 'S'), run: (st) => { let k = 0; for (const r of ['Barad-Dûr', 'Minas Morgul', 'Morannon', 'Dol Guldur', 'Moria', 'Monte Gundabad', 'Angmar']) if (k < 3 && ownedFree(st, r, SH)) { place(st, 'S', r, 'r', 2); k++; } } },
+  ePL14: { ok: (st) => ownedFree(st, 'Dol Guldur', SH) || ownedFree(st, 'Monte Gundabad', SH), run: (st) => { if (ownedFree(st, 'Dol Guldur', SH)) place(st, 'S', 'Dol Guldur', 'r', 3); if (ownedFree(st, 'Monte Gundabad', SH)) place(st, 'S', 'Monte Gundabad', 'r', 3); } },
+  ePL6: { ok: () => true, run: (st) => { for (const r of ['Angmar', 'Landas de Etten', 'Colinas del Viento']) if (free(st, r, SH)) place(st, 'S', r, 'r'); if (free(st, 'Bosque de los Trolls', SH)) place(st, 'S', 'Bosque de los Trolls', 'e'); } },
+  ePL23: { ok: (st) => ['S', 'I', 'H'].every((n) => atWar(st, n)), run: (st) => { place(st, 'H', 'Gorgoroth', 'r', 5); place(st, 'S', 'Nurn', 'r', 5); } },
+  // --- Sombra personaje ---
+  cPL7: { ok: (st) => !st.fellowship.hidden, run: (st) => { const f = st.fellowship; f.corruption += f.corruption <= 3 ? 2 : 1; } },
+  cPL13: { ok: (st) => !(REG[st.fellowship.region].settlement && M.settlementOwner(st, st.fellowship.region) === FP), run: (st) => { const need = st.fellowship.guide === 'Gollum' ? 6 : 4; let c = 0; for (let i = 0; i < 3; i++) if (roll(st) >= need) c++; st.fellowship.corruption += c; } },
+  cPL21: { ok: (st) => st.dice.SH.some((d) => !d.used), run: (st) => { let k = 0; for (const d of st.dice.SH) if (!d.used && k < 3) { d.used = true; k++; st.huntBox.SH++; } } },
+};
+export const playable = (st, s, card) => { const e = EFFECTS[cardKey(s, card.d, card.i)]; return !!e && e.ok(st, s); };
+export function playCard(st, s, card) {
+  const key = cardKey(s, card.d, card.i); const c = st.cards[s];
+  const k = c.hand.findIndex((h) => h.d === card.d && h.i === card.i); if (k < 0) return false;
+  EFFECTS[key].run(st, s); const cd = c.hand.splice(k, 1)[0]; if (EFFECTS[key].table) { st.table = st.table || { FP: [], SH: [] }; st.table[s].push(cd); } else c.discard.push(cd); return key;
+}
+
+// --- losetas especiales de Búsqueda (entran al reservar al entrar en Mordor) ---
+const SPEC = { cPL12: 'Y seguían trotando', cPL19: 'Ella-Laraña', cPL22: 'El Anillo es mío', cPL23: 'Dáselo a nosotros', cSH4: 'Sméagol', cSH5: 'Capas élficas', cSH14: 'Redoma', cSH23: 'Cuerda élfica' };
+for (const [k, nm] of Object.entries(SPEC)) EFFECTS[k] = { ok: (st) => !st.hunt.special.includes(nm), run: (st) => { st.hunt.special.push(nm); } };
+const armyRegion = (st, s) => { let best = null, bv = 0; for (const r of Object.keys(st.units)) { const c = M.sideUnits(st, r, s); if (c > bv) { bv = c; best = r; } } return best; };
+EFFECTS.ePL0 = { ok: (st) => atWar(st, 'I') && !!armyRegion(st, SH), run: (st) => { const r = armyRegion(st, SH); place(st, 'I', r, best(st, 'I')); } };
+EFFECTS.ePL16 = { ok: (st) => atWar(st, 'S') && !!armyRegion(st, SH), run: (st) => { const r = armyRegion(st, SH); place(st, 'S', r, best(st, 'S')); } };
+EFFECTS.ePL18 = { ok: (st) => free(st, 'Monte Gram', SH) || free(st, 'Moria', SH), run: (st) => { const r = free(st, 'Monte Gram', SH) ? 'Monte Gram' : 'Moria'; place(st, 'S', r, best(st, 'S'), 2); if (st.reserves.S.z > 0) { st.reserves.S.z--; st.nazgul[r] = (st.nazgul[r] || 0) + 1; } } };
+EFFECTS.ePL19 = { ok: (st) => atWar(st, 'S') && Object.values(st.units).some((u) => u.S && u.S.r > 0) && st.reserves.S.e > 0, run: (st) => { let k = 0; for (const [r, u] of Object.entries(st.units)) while (u.S && u.S.r > 0 && k < 2 && st.reserves.S.e > 0) { u.S.r--; st.reserves.S.r++; u.S.e++; st.reserves.S.e--; k++; } } };
+EFFECTS.ePL11 = { ok: (st) => ['S', 'I', 'H'].every((n) => atWar(st, n)) && st.dice.FP.some((d) => !d.used && d.f === 'will'), run: (st) => { for (const d of st.dice.FP) if (!d.used && d.f === 'will') d.used = true; } };
+
+// --- eventos de movimiento múltiple (decisión automática por heurística) ---
+function whole(st, r, s) { const mv = { units: {}, leaders: {}, nazgul: 0 };
+  for (const [n, u] of Object.entries(st.units[r] || {})) if (side(n) === s && u.r + u.e > 0) mv.units[n] = { r: u.r, e: u.e };
+  for (const [n, c] of Object.entries(st.leaders[r] || {})) if (side(n) === s) mv.leaders[n] = c;
+  if (s === SH && st.nazgul[r]) mv.nazgul = st.nazgul[r]; return mv; }
+function paths(st, s, from, maxSteps) { // región -> camino (sin cruzar enemigos ni ejércitos amigos intermedios)
+  const nat = Object.keys(st.units[from] || {}).filter((n) => side(n) === s); const res = { [from]: [] }; let fr = [from];
+  for (let d = 0; d < maxSteps; d++) { const nx = [];
+    for (const x of fr) { if (d > 0 && M.sideUnits(st, x, s) > 0) continue; // no atravesar ejércitos amigos
+      for (const y of REG[x].adj) { if (res[y] || M.sideUnits(st, y, M.other(s)) > 0 || !M.canEnter(st, x, y, nat)) continue; res[y] = [...res[x], y]; nx.push(y); } }
+    fr = nx; }
+  delete res[from]; return res; }
+function walk(st, s, from, path, compMove) { let cur = from; for (const to of path) { M.moveForces(st, cur, to, whole(st, cur, s)); if (compMove) for (const c of Object.values(st.comp || {})) if (c.region === cur) c.region = to; M.captureIfEnemy(st, to, s); cur = to; } M.enforceStacking(st, cur, s); return cur; }
+function distMap(st, targets) { const d = {}; let fr = [...targets]; for (const t of fr) d[t] = 0; while (fr.length) { const nx = []; for (const x of fr) for (const y of REG[x].adj) if (d[y] === undefined) { d[y] = d[x] + 1; nx.push(y); } fr = nx; } return d; }
+const enemyTargets = (st, s) => Object.keys(REG).filter((r) => REG[r].settlement && M.settlementOwner(st, r) === M.other(s));
+const armiesOf = (st, s) => Object.keys(st.units).filter((r) => M.sideUnits(st, r, s) > 0);
+function gather(st, s, steps, count) { // mover ejércitos que terminan en región con otro ejército amigo (no asediada)
+  let moved = 0; const used = new Set();
+  for (let i = 0; i < count; i++) { let best = null, bv = -1;
+    for (const a of armiesOf(st, s)) { if (used.has(a) || st.besieged[a]) continue;
+      const P = paths(st, s, a, steps);
+      for (const [to, p] of Object.entries(P)) { if (M.sideUnits(st, to, s) === 0 || st.besieged[to] || to === a) continue;
+        const v = M.sideUnits(st, to, s) * 2 + (M.settlementOwner(st, to) === M.other(s) ? 3 : 0) - M.sideUnits(st, a, s) * 0.5; if (v > bv) { bv = v; best = [a, to, p]; } } }
+    if (!best) break; used.add(best[1]); walk(st, s, best[0], best[2]); moved++; }
+  return moved; }
+const canGather = (st, s, steps) => armiesOf(st, s).some((a) => !st.besieged[a] && Object.entries(paths(st, s, a, steps)).some(([to]) => M.sideUnits(st, to, s) > 0 && !st.besieged[to]));
+EFFECTS.ePL13 = { ok: (st) => canGather(st, SH, 3), run: (st) => gather(st, SH, 3, 1) };
+EFFECTS.ePL10 = { ok: (st) => canGather(st, SH, 2), run: (st) => gather(st, SH, 2, 2) };
+EFFECTS.ePL15 = { ok: (st) => ['S', 'I', 'H'].every((n) => atWar(st, n)) && armiesOf(st, SH).length > 0, run: (st) => {
+  const dm = distMap(st, enemyTargets(st, SH)); const done = new Set();
+  for (let i = 0; i < 4; i++) { let best = null, bv = 0;
+    for (const a of armiesOf(st, SH)) { if (done.has(a) || st.besieged[a]) continue; const P = paths(st, SH, a, 1);
+      for (const [to, p] of Object.entries(P)) { if (M.sideUnits(st, to, SH) > 0) continue; const g = (dm[a] ?? 99) - (dm[to] ?? 99); if (g > bv) { bv = g; best = [a, to, p]; } } }
+    if (!best) break; done.add(best[1]); walk(st, SH, best[0], best[2]); } } };
+const compArmies = (st) => [...new Set(Object.values(st.comp || {}).map((c) => c.region))].filter((r) => M.sideUnits(st, r, FP) > 0 && !st.besieged[r]);
+EFFECTS.eSH22 = { ok: (st) => compArmies(st).length > 0, run: (st) => { const dm = distMap(st, enemyTargets(st, FP)); let best = null, bv = -99;
+  for (const a of compArmies(st)) for (const [to, p] of Object.entries(paths(st, FP, a, 2))) { if (M.sideUnits(st, to, FP) > 0) continue; const g = (dm[a] ?? 99) - (dm[to] ?? 99); if (g > bv) { bv = g; best = [a, p]; } }
+  if (best) walk(st, FP, best[0], best[1], true); } };
+const mtDest = (st) => { const mt = 'Minas Tirith'; if (M.sideUnits(st, mt, SH) === 0 && !st.besieged[mt] && M.settlementOwner(st, mt) === FP) return mt;
+  return REG[mt].adj.find((x) => M.sideUnits(st, x, SH) === 0) || null; };
+const rohanArmies = (st) => armiesOf(st, FP).filter((r) => REG[r].nation === 'R' && Object.keys(st.units[r]).some((n) => n === 'R' && (st.units[r][n].r + st.units[r][n].e) > 0));
+EFFECTS.eSH5 = { ok: (st) => atWar(st, 'R') && rohanArmies(st).length > 0 && !!mtDest(st), run: (st) => { const to = mtDest(st); const a = rohanArmies(st).sort((x, y) => M.sideUnits(st, y, FP) - M.sideUnits(st, x, FP))[0];
+  const mv = whole(st, a, FP); const sieged = !!st.besieged[a]; M.moveForces(st, a, to, mv); for (const c of Object.values(st.comp || {})) if (c.region === a) c.region = to; M.captureIfEnemy(st, to, FP); M.enforceStacking(st, to, FP); if (sieged) delete st.besieged[a]; } };
+
+// --- eventos de daño y reclutamiento (lote 3) ---
+const hitsOf = (st, n, need) => { let h = 0; for (let i = 0; i < n; i++) if (roll(st) >= need) h++; return h; };
+const biggest = (st, rs, s) => rs.slice().sort((a, b) => M.sideUnits(st, b, s) - M.sideUnits(st, a, s))[0];
+const hasNaz = (st, r) => (st.nazgul[r] || 0) > 0;
+EFFECTS.ePL2 = { ok: (st) => atWar(st, 'H') && Object.keys(REG).some((r) => REG[r].nation === 'H' && REG[r].settlement && ownedFree(st, r, SH)), run: (st) => { let k = 0; for (const r of Object.keys(REG)) if (k < 3 && REG[r].nation === 'H' && REG[r].settlement && ownedFree(st, r, SH)) { place(st, 'H', r, 'r', 2); k++; } } };
+const brunas = (st) => { const src = Object.keys(REG).filter((r) => r.startsWith('Tierras Brunas')); const out = new Set(); for (const a of src) for (const b of REG[a].adj) if (!src.includes(b) && free(st, b, SH)) out.add(b); return [...out]; };
+EFFECTS.ePL3 = { ok: (st) => atWar(st, 'I') && brunas(st).length > 0, run: (st) => { const d = brunas(st).sort((a, b) => M.sideUnits(st, b, SH) - M.sideUnits(st, a, SH))[0]; place(st, 'I', d, 'r', 2); } };
+EFFECTS.ePL5 = { ok: (st) => Object.keys(REG).some((r) => REG[r].nation === 'E' && M.isStronghold(r) && M.settlementOwner(st, r) === FP), run: (st) => { for (const r of Object.keys(REG)) if (REG[r].nation === 'E' && M.isStronghold(r) && M.settlementOwner(st, r) === FP && !st.besieged[r]) { const n = Math.min(5, (st.units[r]?.E ? st.units[r].E.r + st.units[r].E.e : 0)); const h = hitsOf(st, n, 6); if (h) applyHits(st, r, FP, h); } } };
+EFFECTS.eSH6 = { ok: (st) => ownedFree(st, 'Edoras', FP) || Object.values(st.comp || {}).some((c) => REG[c.region].nation === 'R' && free(st, c.region, FP)), run: (st) => { const r = ownedFree(st, 'Edoras', FP) ? 'Edoras' : Object.values(st.comp).find((c) => REG[c.region].nation === 'R' && free(st, c.region, FP)).region; place(st, 'R', r, best(st, 'R')); place(st, 'R', r, 'l'); } };
+const mixedSH = (st) => armiesOf(st, SH).filter((r) => Object.keys(st.units[r]).filter((n) => side(n) === SH && st.units[r][n].r + st.units[r][n].e > 0).length >= 2);
+EFFECTS.eSH10 = { ok: (st) => mixedSH(st).length > 0, run: (st) => { const r = biggest(st, mixedSH(st), SH); applyHits(st, r, SH, hitsOf(st, 5, 5)); } };
+const coastFP = (st) => armiesOf(st, FP).filter((r) => REG[r].port && !st.besieged[r]);
+EFFECTS.eSH14 = { ok: (st) => atWar(st, 'E') && coastFP(st).length > 0, run: (st) => { place(st, 'E', coastFP(st)[0], best(st, 'E'), 2); } };
+const ithi = ['Osgiliath', 'Ithilien del Sur', 'Ithilien del Norte'];
+EFFECTS.eSH23 = { ok: (st) => ithi.some((r) => M.sideUnits(st, r, SH) > 0), run: (st) => { const r = biggest(st, ithi.filter((x) => M.sideUnits(st, x, SH) > 0), SH); applyHits(st, r, SH, hitsOf(st, 3, 5)); if (M.sideUnits(st, 'Osgiliath', FP) > 0 && M.sideUnits(st, 'Osgiliath', SH) === 0) { place(st, 'G', 'Osgiliath', best(st, 'G')); place(st, 'G', 'Osgiliath', 'l'); } } };
+const nazFront = (st) => Object.keys(st.nazgul).filter((r) => hasNaz(st, r) && M.sideUnits(st, r, SH) > 0 && (M.sideUnits(st, r, FP) > 0 || REG[r].adj.some((x) => M.sideUnits(st, x, FP) > 0)));
+EFFECTS.cPL17 = { ok: (st) => nazFront(st).length > 0, run: (st) => { const r = nazFront(st)[0]; const tgt = M.sideUnits(st, r, FP) > 0 ? r : REG[r].adj.find((x) => M.sideUnits(st, x, FP) > 0); applyHits(st, tgt, FP, hitsOf(st, Math.min(5, st.nazgul[r] + (st.minions?.rey === r ? 1 : 0)), 5)); } };
+EFFECTS.cSH13 = { ok: (st) => !!st.comp?.Boromir && REG[st.comp.Boromir.region].nation === 'G' && free(st, st.comp.Boromir.region, FP), run: (st) => { place(st, 'G', st.comp.Boromir.region, best(st, 'G')); drawFrom(st, FP, 'strat'); drawFrom(st, FP, 'strat'); } };
+const nazNearComp = (st) => Object.keys(st.nazgul).filter((r) => hasNaz(st, r) && [r, ...REG[r].adj].some((x) => Object.values(st.comp || {}).some((c) => c.region === x) && M.sideUnits(st, x, FP) > 0));
+EFFECTS.cSH15 = { ok: (st) => nazNearComp(st).length > 0, run: (st) => { const r = nazNearComp(st)[0]; let k = hitsOf(st, Math.min(5, st.nazgul[r]), 5); k = Math.min(k, st.nazgul[r]); st.nazgul[r] -= k; st.reserves.S.z += k; if (st.nazgul[r] <= 0) delete st.nazgul[r];
+  const fort = Object.keys(REG).find((x) => REG[x].nation === 'S' && M.isStronghold(x) && M.settlementOwner(st, x) === SH); if (st.nazgul[r] && fort) { st.nazgul[fort] = (st.nazgul[fort] || 0) + st.nazgul[r]; delete st.nazgul[r]; } } };
+
+// --- eventos de Búsqueda, Nazgûl y Compañeros (lote 4) ---
+import * as F from './engine4.js';
+const FELL_HERE_PL = (st) => REG[st.fellowship.region].settlement && M.settlementOwner(st, st.fellowship.region) === FP;
+const isCommSpecial = (t) => t.side === FP;
+function huntByCard(st, noReduce, killComp) {
+  const f = st.fellowship; const t = F.drawTile(st); if (t.v === 'eye' || isCommSpecial(t)) return null;
+  const ctl = {}; if (noReduce) ctl.reduce = () => 0;
+  if (killComp) ctl.casualty = () => 'companion';
+  return F.resolveTile(st, t, 0, ctl); }
+const notInPL = (st) => st.fellowship.mordorStep < 0 && !FELL_HERE_PL(st);
+EFFECTS.cPL11 = { ok: notInPL, run: (st) => { huntByCard(st); } };
+EFFECTS.cPL16 = { ok: notInPL, run: (st) => { huntByCard(st, true); } };
+EFFECTS.cPL20 = { ok: (st) => notInPL(st) && st.fellowship.members.length > 0, run: (st) => { huntByCard(st, false, true); } };
+EFFECTS.cPL10 = { ok: (st) => !st.fellowship.hidden && st.fellowship.mordorStep < 0, run: (st) => { const f = st.fellowship; const t = F.drawTile(st); if (t.v === 'eye' || isCommSpecial(t)) return;
+  if (f.guide === 'Gollum') { f.corruption++; return; }
+  const n = typeof t.v === 'number' ? t.v : 0; const ms = f.members.filter((m) => m !== f.guide).concat(f.members.includes(f.guide) ? [f.guide] : []).sort((a, b) => 0);
+  for (let i = 0; i < n && f.members.length > 0; i++) { const m = f.members.filter((x) => x !== f.guide)[0] || f.members[0]; f.members = f.members.filter((x) => x !== m); st.comp[m] = { region: f.region }; if (f.guide === m) f.guide = F.bestGuideCandidates(st)[0]; } } };
+// Nazgûl
+const nazMoveOk = (st) => Object.keys(st.nazgul).length > 0;
+const pLStrong = (st, r) => M.isStronghold(r) && M.settlementOwner(st, r) === FP && !(st.besieged[r]);
+function moveAllNaz(st, to) { for (const r of Object.keys(st.nazgul)) if (r !== to) { M.moveForces(st, r, to, { nazgul: st.nazgul[r] }); } }
+EFFECTS.cPL8 = { ok: (st) => st.fellowship.progress >= 1 && st.fellowship.mordorStep < 0 && nazMoveOk(st) && !pLStrong(st, st.fellowship.region), run: (st) => { const f = st.fellowship; moveAllNaz(st, f.region); f.hidden = false; f.known = f.region; } };
+EFFECTS.cPL9 = { ok: (st) => st.fellowship.progress >= 1 && st.fellowship.mordorStep < 0 && nazMoveOk(st) && !pLStrong(st, st.fellowship.region), run: (st) => { const f = st.fellowship; moveAllNaz(st, f.region);
+  const h = F.huntRoll(st, {}); if (h.hits > 0) { const t = F.drawTile(st); F.resolveTile(st, t, h.hits, {}); } } };
+EFFECTS.cPL2 = { ok: nazMoveOk, run: (st) => { const cands = armiesOf(st, SH).filter((r) => !pLStrong(st, r)); if (!cands.length) return;
+  const to = cands.sort((a, b) => (REG[b].adj.some((x) => M.sideUnits(st, x, FP) > 0) ? 10 : 0) + M.sideUnits(st, b, SH) - ((REG[a].adj.some((x) => M.sideUnits(st, x, FP) > 0) ? 10 : 0) + M.sideUnits(st, a, SH)))[0]; moveAllNaz(st, to); } };
+// Compañeros
+function reachCompanions(st, from, k) { const seen = { [from]: 0 }; let fr = [from]; for (let d = 0; d < k; d++) { const nx = []; for (const x of fr) for (const y of WM.adjN(st, x, 'comp')) { if (seen[y] !== undefined) continue; if (M.sideUnits(st, y, SH) > 0 && !(st.besieged[y] && M.settlementOwner(st, y) === FP)) continue; seen[y] = d + 1; nx.push(y); } fr = nx; } return Object.keys(seen); }
+function scoreDest(st, r, from) { let v = 0; const rg = REG[r]; if (rg.settlement && rg.nation && NATIONS_FP(rg.nation) && M.settlementOwner(st, r) === FP) v += st.pol[rg.nation].active ? 1 : 4; if (r === from) v -= 3; return v + (M.sideUnits(st, r, FP) > 0 ? 1 : 0); }
+const NATIONS_FP = (n) => ['E', 'D', 'N', 'R', 'G'].includes(n);
+const CN = { Legolas: 'E', Gimli: 'D', Boromir: 'G' };
+function actComp(st, r, m) { const rg = REG[r]; if (CN[m] && CN[m] !== rg.nation) return; if (rg.settlement && rg.nation && NATIONS_FP(rg.nation) && M.settlementOwner(st, r) === FP) st.pol[rg.nation].active = true; }
+function sepOne(st, extra, lvlOverride) { const f = st.fellowship; const cand = f.members.filter((m) => m !== f.guide); if (!cand.length) return null;
+  const m = cand.sort((a, b) => (CH_L(b) - CH_L(a)))[0]; const range = f.progress + (lvlOverride ?? CH_L(m)) + extra;
+  const dest = reachCompanions(st, f.region, range).sort((a, b) => scoreDest(st, b, f.region) - scoreDest(st, a, f.region))[0];
+  f.members = f.members.filter((x) => x !== m); st.comp[m] = { region: dest }; actComp(st, dest, m); return [m, dest]; }
+const CH_L = (m) => (CHARS.companions[m]?.level ?? 0);
+import CHARS from './characters.js';
+function moveGroup(st, extra, lvlOverride) { const groups = {}; for (const [m, c] of Object.entries(st.comp)) (groups[c.region] = groups[c.region] || []).push(m); let best = null, bv = -99;
+  for (const [r, ms] of Object.entries(groups)) { const lv = lvlOverride ?? Math.max(...ms.map(CH_L)); for (const d of reachCompanions(st, r, lv + extra)) { const v = scoreDest(st, d, r); if (v > bv) { bv = v; best = [r, ms, d]; } } }
+  if (!best) return null; for (const m of best[1]) { st.comp[m].region = best[2]; actComp(st, best[2], m); } return best; }
+const canSep = (st) => st.fellowship.mordorStep < 0 && st.fellowship.members.filter((m) => m !== st.fellowship.guide).length > 0;
+const hasComp = (st) => Object.keys(st.comp || {}).length > 0;
+EFFECTS.cSH0 = { ok: (st) => canSep(st) || hasComp(st), run: (st) => { if (!(canSep(st) && sepOne(st, 2))) moveGroup(st, 2); } };
+EFFECTS.cSH11 = { ok: (st) => canSep(st) || hasComp(st), run: (st) => { if (!(canSep(st) && sepOne(st, 0, 4))) moveGroup(st, 0, 4); } };
+EFFECTS.cSH8 = { ok: (st) => canSep(st), run: (st) => { sepOne(st, 1); heal(st, 1); } };
+EFFECTS.cSH16 = { ok: canSep, run: (st) => { const r = sepOne(st, 1); if (r && ['Gimli', 'Legolas'].includes(r[0]) && ['Valle', 'Erebor', 'Reino del Bosque'].includes(r[1])) { for (const n of ['D', 'N']) st.pol[n].active = true; for (const n of ['D', 'E', 'N']) M.politicalAdvance(st, n, 1, true); } } };
+const warIf = (st, ns, regs) => { if (Object.values(st.comp).some((c) => regs.includes(c.region))) for (const n of ns) { st.pol[n].active = true; st.pol[n].step = 0; } };
+EFFECTS.eSH9 = { ok: hasComp, run: (st) => { moveGroup(st, 0); warIf(st, ['D'], ['Erebor', 'Ered Luin']); } };
+EFFECTS.eSH19 = { ok: hasComp, run: (st) => { moveGroup(st, 0); warIf(st, ['N'], ['La Comarca', 'Bree']); } };
+
+// --- cartas 'sobre la mesa' (st.table) y eventos varios (lote 5) ---
+const onTable = (st, i) => (st.table?.FP || []).some((x) => x.d === 'char' && x.i === i);
+const members = (st) => st.fellowship.members;
+EFFECTS.cSH3 = { table: true, ok: (st) => members(st).includes('Boromir') && !onTable(st, 3), run: () => {} };
+EFFECTS.cSH12 = { table: true, ok: (st) => (members(st).includes('Gimli') || members(st).includes('Legolas')) && !onTable(st, 12), run: () => {} };
+EFFECTS.cSH17 = { table: true, ok: (st) => members(st).includes('Gandalf el Gris') && !onTable(st, 17), run: () => {} };
+EFFECTS.cSH22 = { table: true, ok: (st) => !onTable(st, 22), run: () => {} };
+EFFECTS.ePL7 = { ok: (st) => ['E', 'D', 'N', 'R', 'G'].some((n) => !atWar(st, n) && (REG[st.fellowship.region].nation === n || Object.values(st.comp || {}).some((c) => REG[c.region].nation === n))),
+  run: (st) => { const n = ['E', 'D', 'N', 'R', 'G'].find((x) => !atWar(st, x) && (REG[st.fellowship.region].nation === x || Object.values(st.comp || {}).some((c) => REG[c.region].nation === x))); st.pol[n].step++; if (st.pol[n].step > 3) st.pol[n].step = 3; 
+    for (const r of Object.keys(st.units)) { const u = st.units[r][n]; if (u && u.r + u.e > 0) { if (u.r > 0) u.r--; else u.e--; st.out = (st.out || 0) + 1; if (u.r + u.e === 0) delete st.units[r][n]; break; } } } };
+EFFECTS.cSH18 = { ok: (st) => !!st.comp?.Trancos && Object.entries(st.units[st.comp.Trancos.region] || {}).some(([n, u]) => side(n) === FP && u.r > 0 && st.reserves[n].e > 0), run: (st) => { const r = st.comp.Trancos.region; const [n, u] = Object.entries(st.units[r]).find(([n, u]) => side(n) === FP && u.r > 0 && st.reserves[n].e > 0); u.r--; st.reserves[n].r++; st.reserves[n].e--; u.e++; drawFrom(st, FP, 'strat'); drawFrom(st, FP, 'strat'); } };
+EFFECTS.cSH10 = { ok: (st) => !!st.comp?.Trancos && M.sideUnits(st, st.comp.Trancos.region, FP) > 0 && ['G', 'R'].includes(REG[st.comp.Trancos.region].nation), run: (st) => { const ts = [F.drawTile(st), F.drawTile(st), F.drawTile(st)]; const eyes = ts.filter((t) => t.v === 'eye');
+  if (eyes.length === 3) { delete st.comp.Trancos; } else for (const t of eyes) { const i = st.hunt.used.lastIndexOf(t); if (i >= 0) st.hunt.used.splice(i, 1); } // ojos descartados de forma permanente
+  if (eyes.length < 3) for (const t of ts) if (t.v !== 'eye') { const i = st.hunt.used.lastIndexOf(t); if (i >= 0) st.hunt.used.splice(i, 1); st.hunt.pool.push(t); }
+  if (eyes.length === 3) for (const t of ts) { const i = st.hunt.used.lastIndexOf(t); if (i >= 0) st.hunt.used.splice(i, 1); st.hunt.pool.push(t); } } };
+const toDests = ['Erech', 'Lamedon', 'Pelargir'];
+EFFECTS.cSH20 = { ok: (st) => !!st.comp?.Trancos && REG[st.comp.Trancos.region].nation === 'R', run: (st) => { const from = st.comp.Trancos.region; const to = toDests.find((d) => REG[d] && M.sideUnits(st, d, SH) === 0) || toDests.find((d) => REG[d]);
+  for (const c of Object.values(st.comp)) if (c.region === from) c.region = to; if (M.sideUnits(st, to, SH) > 0) { const h = roll(st); applyHits(st, to, SH, h); if (M.sideUnits(st, to, SH) > 0) applyHits(st, to, SH, 99); }
+  if (M.sideUnits(st, to, SH) === 0 && free(st, to, FP)) place(st, 'G', to, 'r', 3); } };
+
+const onTblS = (st, d, i) => (st.table?.FP || []).some((x) => x.d === d && x.i === i);
+EFFECTS.eSH15 = { table: true, ok: (st) => !onTblS(st, 'strat', 15), run: (st) => { M.politicalAdvance(st, 'N', 1, true); } };
+EFFECTS.eSH20 = { table: true, ok: (st) => !onTblS(st, 'strat', 20), run: (st) => { M.politicalAdvance(st, 'E', 1, true); } };
+
+const onTblSH = (st, d, i) => (st.table?.SH || []).some((x) => x.d === d && x.i === i);
+EFFECTS.cPL15 = { table: true, ok: (st) => st.fellowship.mordorStep < 0 && !onTblSH(st, 'char', 15), run: () => {} };
+EFFECTS.ePL20 = { table: true, ok: (st) => !onTblSH(st, 'strat', 20), run: () => {} };
+EFFECTS.ePL8 = { table: true, ok: (st) => !onTblSH(st, 'strat', 8) && !!st.besieged['Minas Tirith'] && st.besieged['Minas Tirith'].def === FP,
+  run: (st) => { const l = st.leaders['Minas Tirith'] || {}; const k = Object.keys(l).find((n) => side(n) === FP); if (k) { l[k]--; if (!l[k]) delete l[k]; } } };
+EFFECTS.ePL22 = { ok: (st) => atWar(st, 'H') && ['Rhûn del Este', 'Khand', 'Rhûn del Sur', 'Rhûn del Norte'].some((r) => free(st, r, SH)), run: (st) => { const r = ['Rhûn del Este', 'Khand', 'Rhûn del Sur', 'Rhûn del Norte'].find((x) => free(st, x, SH)); place(st, 'H', r, 'r', 5); } };
+
+// --- lote 6: eventos restantes ---
+const sarumanIn = (st) => !!st.minions?.saruman;
+const wkIn = (st) => !!st.minions?.rey;
+const aragornIn = (st) => !!st.comp?.Aragorn || st.fellowship.members.includes('Aragorn');
+const aragornRegion = (st) => st.comp?.Aragorn?.region || (st.fellowship.members.includes('Aragorn') ? st.fellowship.region : null);
+function recruitNaz(st, r, k) { for (let i = 0; i < k; i++) M.recruit(st, 'S', r, 'z'); }
+EFFECTS.ePL12 = { ok: (st) => wkIn(st), run: (st) => { const from = st.minions.rey; if (from !== 'Angmar') M.moveForces(st, from, 'Angmar', { units: {}, leaders: { S: 2 }, nazgul: 0 }); st.minions.rey = 'Angmar'; place(st, 'S', 'Angmar', 'r', 2); place(st, 'S', 'Angmar', 'e', 1); } };
+EFFECTS.ePL17 = { ok: (st) => sarumanIn(st), run: (st) => { place(st, 'I', 'Tierras Brunas del Norte', 'r', 2); place(st, 'I', 'Tierras Brunas del Sur', 'r', 2); for (let i = 0; i < 2; i++) place(st, 'I', 'Orthanc', st.reserves.I.e > 0 ? 'e' : 'r'); } };
+EFFECTS.ePL21 = { ok: (st) => aragornIn(st), run: (st) => { place(st, 'S', 'Minas Morgul', 'r', 5); recruitNaz(st, 'Minas Morgul', 1); } };
+EFFECTS.ePL1 = { ok: (st) => atWar(st, 'S') && atWar(st, 'H') && M.sideUnits(st, 'Umbar', SH) > 0, run: (st) => {
+  const dst = ['Pelargir', 'Dol Amroth'].sort((a, b) => M.sideUnits(st, b, FP) - M.sideUnits(st, a, FP))[0];
+  const mv = whole(st, 'Umbar', SH); mv.nazgul = 0; M.moveForces(st, 'Umbar', dst, mv); M.captureIfEnemy(st, dst, SH);
+  if (M.sideUnits(st, dst, FP) > 0) { const sieged = !!st.besieged[dst]; applyHits(st, dst, FP, hitsOf(st, Math.min(5, M.sideUnits(st, dst, SH)), 4)); applyHits(st, dst, SH, hitsOf(st, Math.min(5, M.sideUnits(st, dst, FP)), 4)); } } };
+const sieger = (st, nat) => Object.keys(st.besieged).filter((r) => st.besieged[r]?.def === FP && Object.keys(st.units[r] || {}).some((n) => n === nat && (st.units[r][n].r + st.units[r][n].e) > 0));
+EFFECTS.ePL4 = { ok: (st) => sarumanIn(st) && sieger(st, 'I').length > 0, run: (st) => { const r = sieger(st, 'I')[0]; for (let i = 0; i < 3 && M.sideUnits(st, r, FP) > 0; i++) applyHits(st, r, FP, hitsOf(st, Math.min(5, M.sideUnits(st, r, SH)), 5)); } };
+EFFECTS.cPL1 = { ok: (st) => wkIn(st) && st.besieged[st.minions.rey]?.def === FP, run: (st) => { const r = st.minions.rey; for (let i = 0; i < 3 && M.sideUnits(st, r, FP) > 0; i++) applyHits(st, r, FP, hitsOf(st, Math.min(5, M.sideUnits(st, r, SH)), 5)); } };
+const unBesieged = (st) => Object.keys(st.besieged).filter((r) => st.besieged[r]?.def === FP && M.sideUnits(st, r, SH) > 0 && M.sideUnits(st, r, FP) > 0 && REG[r].adj.some((x) => M.sideUnits(st, x, FP) > 0));
+EFFECTS.eSH13 = { ok: (st) => unBesieged(st).length > 0, run: (st) => { const r = unBesieged(st)[0]; const n = Math.max(1, Math.min(5, M.sideUnits(st, r, SH)) - M.sideUnits(st, r, FP)); applyHits(st, r, SH, hitsOf(st, n, 5)); } };
+EFFECTS.eSH11 = { table: true, ok: (st) => { const r = aragornRegion(st); return !!r && !onTblS(st, 'strat', 11) && M.sideUnits(st, r, FP) > 0 && !REG[r].nation; }, run: () => {} };
+EFFECTS.cPL0 = { table: true, ok: (st) => sarumanIn(st) && !onTblSH(st, 'char', 0), run: () => {} };
+EFFECTS.cPL4 = { table: true, ok: (st) => sarumanIn(st) && !onTblSH(st, 'char', 4), run: () => {} };
+EFFECTS.cPL3 = { ok: (st) => !st.fellowship.hidden && st.fellowship.region === 'Moria' && st.fellowship.mordorStep < 0, run: (st) => { const f = st.fellowship; const t = F.drawTile(st); if (t.v === 'eye') return; if (FELL_HERE_PL(st)) t.reveal = false; F.resolveTile(st, t, 0, {}); } };
+EFFECTS.cPL18 = { table: true, ok: (st) => !onTblSH(st, 'char', 18) && !(FELL_HERE_PL(st) && !st.fellowship.hidden), run: () => {} };
+EFFECTS.cPL5 = { ok: (st) => !st.fellowship.hidden && st.fellowship.members.length > 0, run: (st) => { const f = st.fellowship; if (f.guide === 'Gollum') { f.corruption++; return; }
+  const ms = f.members; const m = ms[Math.floor(rand(st) * ms.length)]; const lv = CH_L(m);
+  if (f.corruption + lv >= 12 || (lv >= 2 && f.corruption >= 6)) { f.members = ms.filter((x) => x !== m); if (f.guide === m) f.guide = F.bestGuideCandidates(st)[0]; } else f.corruption += lv; } };
+EFFECTS.cPL6 = { ok: (st) => st.fellowship.progress >= 1 && st.fellowship.mordorStep < 0, run: (st) => { const f = st.fellowship; const to = REG[f.region].adj.filter((x) => M.sideUnits(st, x, SH) === 0 || true)[0]; if (to) { f.region = to; f.hidden = true; f.known = to; } } };
+EFFECTS.cPL14 = { ok: (st) => wkIn(st), run: (st) => { const r = st.minions.rey; recruitNaz(st, r, Math.min(2, st.reserves.S.z)); } };
+EFFECTS.cSH2 = { ok: (st) => st.dice.FP.some((d) => !d.used && d.f === 'char'), run: (st) => { const d = st.dice.FP.find((x) => !x.used && x.f === 'char'); d.f = 'will'; if (st.fellowship.region === 'Lórien' && M.settlementOwner(st, 'Lórien') === FP) heal(st, 1); } };
+const entsOk = (st) => !!st.whiteIn && Object.values(st.comp || {}).some((c) => c.region === 'Fangorn');
+function entsRun(st) { const sh = M.sideUnits(st, 'Orthanc', SH); if (sh > 0) { const h = hitsOf(st, 3, 4); applyHits(st, 'Orthanc', SH, h); if (M.sideUnits(st, 'Orthanc', SH) === 0) { st.nazgul.Orthanc = 0; delete st.nazgul.Orthanc; } }
+  else if (st.minions?.saruman === 'Orthanc') { st.minions.saruman = null; delete st.minions.saruman; const l = st.leaders.Orthanc; if (l?.I) delete l.I; } }
+for (const k of ['cSH6', 'cSH19', 'cSH21']) EFFECTS[k] = { ok: entsOk, run: entsRun };
+// hooks para cartas de mesa
+export const tableHas = (st, s, d, i) => (st.table?.[s] || []).some((x) => x.d === d && x.i === i);
+export function tableDiscard(st, s, d, i) { const t = st.table?.[s] || []; const k = t.findIndex((x) => x.d === d && x.i === i); if (k >= 0) st.cards[s].discard.push(t.splice(k, 1)[0]); return k >= 0; }

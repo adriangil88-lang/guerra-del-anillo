@@ -1,0 +1,1060 @@
+[
+ {
+  "id": 1,
+  "name": "Angmar",
+  "anchors": [
+   [
+    2097,
+    256
+   ]
+  ]
+ },
+ {
+  "id": 2,
+  "name": "Monte Gram",
+  "anchors": [
+   [
+    2482,
+    192
+   ]
+  ]
+ },
+ {
+  "id": 3,
+  "name": "Arnor",
+  "anchors": [
+   [
+    1860,
+    294
+   ]
+  ]
+ },
+ {
+  "id": 4,
+  "name": "Landas de Etten",
+  "anchors": [
+   [
+    2392,
+    442
+   ]
+  ]
+ },
+ {
+  "id": 5,
+  "name": "Ered Luin del Norte",
+  "anchors": [
+   [
+    1424,
+    423
+   ]
+  ]
+ },
+ {
+  "id": 6,
+  "name": "Evendim",
+  "anchors": [
+   [
+    1712,
+    500
+   ]
+  ]
+ },
+ {
+  "id": 7,
+  "name": "Quebradas del Norte",
+  "anchors": [
+   [
+    2046,
+    551
+   ]
+  ]
+ },
+ {
+  "id": 8,
+  "name": "Colinas del Viento",
+  "anchors": [
+   [
+    2443,
+    679
+   ]
+  ]
+ },
+ {
+  "id": 9,
+  "name": "Bree",
+  "anchors": [
+   [
+    2187,
+    717
+   ]
+  ]
+ },
+ {
+  "id": 10,
+  "name": "Ered Luin",
+  "anchors": [
+   [
+    1353,
+    756
+   ]
+  ]
+ },
+ {
+  "id": 11,
+  "name": "Forlindon",
+  "anchors": [
+   [
+    1007,
+    769
+   ]
+  ]
+ },
+ {
+  "id": 12,
+  "name": "Los Gamos",
+  "anchors": [
+   [
+    2007,
+    833
+   ]
+  ]
+ },
+ {
+  "id": 13,
+  "name": "La Comarca",
+  "anchors": [
+   [
+    1764,
+    923
+   ]
+  ]
+ },
+ {
+  "id": 14,
+  "name": "Puertos Grises",
+  "anchors": [
+   [
+    1123,
+    858
+   ],
+   [
+    1276,
+    1128
+   ]
+  ]
+ },
+ {
+  "id": 15,
+  "name": "Colinas de la Torre",
+  "anchors": [
+   [
+    1520,
+    1064
+   ]
+  ]
+ },
+ {
+  "id": 16,
+  "name": "Harlindon",
+  "anchors": [
+   [
+    1007,
+    1230
+   ]
+  ]
+ },
+ {
+  "id": 17,
+  "name": "Bosque Viejo",
+  "anchors": [
+   [
+    2065,
+    1128
+   ]
+  ]
+ },
+ {
+  "id": 18,
+  "name": "Quebradas del Sur",
+  "anchors": [
+   [
+    2430,
+    1128
+   ]
+  ]
+ },
+ {
+  "id": 19,
+  "name": "Ered Luin del Sur",
+  "anchors": [
+   [
+    1597,
+    1346
+   ]
+  ]
+ },
+ {
+  "id": 20,
+  "name": "Cardolan",
+  "anchors": [
+   [
+    2116,
+    1358
+   ]
+  ]
+ },
+ {
+  "id": 21,
+  "name": "Minhiriath",
+  "anchors": [
+   [
+    1776,
+    1666
+   ]
+  ]
+ },
+ {
+  "id": 22,
+  "name": "Tharbad",
+  "anchors": [
+   [
+    2244,
+    1705
+   ]
+  ]
+ },
+ {
+  "id": 23,
+  "name": "Monte Gundabad",
+  "anchors": [
+   [
+    2748,
+    320
+   ]
+  ]
+ },
+ {
+  "id": 24,
+  "name": "Nido de Águilas",
+  "anchors": [
+   [
+    3165,
+    487
+   ]
+  ]
+ },
+ {
+  "id": 25,
+  "name": "Rivendel",
+  "anchors": [
+   [
+    2876,
+    692
+   ]
+  ]
+ },
+ {
+  "id": 26,
+  "name": "Bosque de los Trolls",
+  "anchors": [
+   [
+    2633,
+    782
+   ]
+  ]
+ },
+ {
+  "id": 27,
+  "name": "Paso Alto",
+  "anchors": [
+   [
+    2928,
+    820
+   ]
+  ]
+ },
+ {
+  "id": 28,
+  "name": "Puerta de los Trasgos",
+  "anchors": [
+   [
+    3146,
+    756
+   ]
+  ]
+ },
+ {
+  "id": 29,
+  "name": "Vados del Bruinen",
+  "anchors": [
+   [
+    2774,
+    929
+   ]
+  ]
+ },
+ {
+  "id": 30,
+  "name": "Antiguo Vado",
+  "anchors": [
+   [
+    3300,
+    878
+   ]
+  ]
+ },
+ {
+  "id": 31,
+  "name": "Campos Gladios",
+  "anchors": [
+   [
+    3267,
+    1025
+   ]
+  ]
+ },
+ {
+  "id": 32,
+  "name": "Moria",
+  "anchors": [
+   [
+    2985,
+    1224
+   ]
+  ]
+ },
+ {
+  "id": 33,
+  "name": "Valle Sombrío",
+  "anchors": [
+   [
+    3274,
+    1211
+   ]
+  ]
+ },
+ {
+  "id": 34,
+  "name": "Acebeda",
+  "anchors": [
+   [
+    2691,
+    1256
+   ]
+  ]
+ },
+ {
+  "id": 35,
+  "name": "Lórien",
+  "anchors": [
+   [
+    3158,
+    1493
+   ]
+  ]
+ },
+ {
+  "id": 36,
+  "name": "Carroca",
+  "anchors": [
+   [
+    3441,
+    641
+   ]
+  ]
+ },
+ {
+  "id": 37,
+  "name": "Bosque Negro Septentrional",
+  "anchors": [
+   [
+    3614,
+    384
+   ]
+  ]
+ },
+ {
+  "id": 38,
+  "name": "Brezal Marchito",
+  "anchors": [
+   [
+    3889,
+    391
+   ]
+  ]
+ },
+ {
+  "id": 39,
+  "name": "Bosque Negro Occidental",
+  "anchors": [
+   [
+    3639,
+    653
+   ]
+  ]
+ },
+ {
+  "id": 40,
+  "name": "Reino del Bosque",
+  "anchors": [
+   [
+    3883,
+    820
+   ]
+  ]
+ },
+ {
+  "id": 41,
+  "name": "Rhosgobel",
+  "anchors": [
+   [
+    3511,
+    929
+   ]
+  ]
+ },
+ {
+  "id": 42,
+  "name": "Viejo Camino del Bosque",
+  "anchors": [
+   [
+    3851,
+    942
+   ]
+  ]
+ },
+ {
+  "id": 43,
+  "name": "Estrechos del Bosque",
+  "anchors": [
+   [
+    3755,
+    1064
+   ]
+  ]
+ },
+ {
+  "id": 44,
+  "name": "Bosque Negro Oriental",
+  "anchors": [
+   [
+    3941,
+    1134
+   ]
+  ]
+ },
+ {
+  "id": 45,
+  "name": "Valle Septentrional del Anduin",
+  "anchors": [
+   [
+    3537,
+    1179
+   ]
+  ]
+ },
+ {
+  "id": 46,
+  "name": "Valle Meridional del Anduin",
+  "anchors": [
+   [
+    3473,
+    1423
+   ]
+  ]
+ },
+ {
+  "id": 47,
+  "name": "Dol Guldur",
+  "anchors": [
+   [
+    3710,
+    1538
+   ]
+  ]
+ },
+ {
+  "id": 48,
+  "name": "Bosque Negro Meridional",
+  "anchors": [
+   [
+    3953,
+    1429
+   ]
+  ]
+ },
+ {
+  "id": 49,
+  "name": "Rhovanion Septentrional",
+  "anchors": [
+   [
+    4133,
+    1115
+   ]
+  ]
+ },
+ {
+  "id": 50,
+  "name": "Parth Celebrant",
+  "anchors": [
+   [
+    3261,
+    1679
+   ]
+  ]
+ },
+ {
+  "id": 51,
+  "name": "Tierras Pardas Occidentales",
+  "anchors": [
+   [
+    3723,
+    1730
+   ]
+  ]
+ },
+ {
+  "id": 52,
+  "name": "Tierras Pardas Orientales",
+  "anchors": [
+   [
+    4037,
+    1705
+   ]
+  ]
+ },
+ {
+  "id": 53,
+  "name": "Fangorn",
+  "anchors": [
+   [
+    3037,
+    1826
+   ]
+  ]
+ },
+ {
+  "id": 54,
+  "name": "Estemnet",
+  "anchors": [
+   [
+    3421,
+    1980
+   ]
+  ]
+ },
+ {
+  "id": 55,
+  "name": "Tierras Brunas del Norte",
+  "anchors": [
+   [
+    2620,
+    1583
+   ]
+  ]
+ },
+ {
+  "id": 56,
+  "name": "Tierras Brunas del Sur",
+  "anchors": [
+   [
+    2569,
+    1826
+   ]
+  ]
+ },
+ {
+  "id": 57,
+  "name": "Emyn Muil Orientales",
+  "anchors": [
+   [
+    4107,
+    1948
+   ]
+  ]
+ },
+ {
+  "id": 58,
+  "name": "Erebor",
+  "anchors": [
+   [
+    4210,
+    551
+   ]
+  ]
+ },
+ {
+  "id": 59,
+  "name": "Colinas de Hierro",
+  "anchors": [
+   [
+    4543,
+    512
+   ]
+  ]
+ },
+ {
+  "id": 60,
+  "name": "Valle",
+  "anchors": [
+   [
+    4223,
+    884
+   ]
+  ]
+ },
+ {
+  "id": 61,
+  "name": "Valle del Carnen",
+  "anchors": [
+   [
+    4479,
+    948
+   ]
+  ]
+ },
+ {
+  "id": 62,
+  "name": "Valle del Celduin",
+  "anchors": [
+   [
+    4460,
+    1153
+   ]
+  ]
+ },
+ {
+  "id": 63,
+  "name": "Dorwinion Septentrional",
+  "anchors": [
+   [
+    4601,
+    1346
+   ]
+  ]
+ },
+ {
+  "id": 64,
+  "name": "Rhovanion Meridional",
+  "anchors": [
+   [
+    4280,
+    1423
+   ]
+  ]
+ },
+ {
+  "id": 65,
+  "name": "Rhûn del Norte",
+  "anchors": [
+   [
+    4825,
+    1128
+   ]
+  ]
+ },
+ {
+  "id": 66,
+  "name": "Rhûn del Este",
+  "anchors": [
+   [
+    5178,
+    1025
+   ]
+  ]
+ },
+ {
+  "id": 67,
+  "name": "Dorwinion Meridional",
+  "anchors": [
+   [
+    4594,
+    1679
+   ]
+  ]
+ },
+ {
+  "id": 68,
+  "name": "Tierras de Nadie",
+  "anchors": [
+   [
+    4338,
+    1769
+   ]
+  ]
+ },
+ {
+  "id": 69,
+  "name": "Rhûn del Sur",
+  "anchors": [
+   [
+    5120,
+    1891
+   ]
+  ]
+ },
+ {
+  "id": 70,
+  "name": "Enedwaith",
+  "anchors": [
+   [
+    2052,
+    2079
+   ]
+  ]
+ },
+ {
+  "id": 71,
+  "name": "Quebrada de Rohan",
+  "anchors": [
+   [
+    2366,
+    2117
+   ]
+  ]
+ },
+ {
+  "id": 72,
+  "name": "Drúwaith Iaur",
+  "anchors": [
+   [
+    2123,
+    2438
+   ]
+  ]
+ },
+ {
+  "id": 73,
+  "name": "Andrast",
+  "anchors": [
+   [
+    1950,
+    2855
+   ]
+  ]
+ },
+ {
+  "id": 74,
+  "name": "Anfalas",
+  "anchors": [
+   [
+    2482,
+    2823
+   ]
+  ]
+ },
+ {
+  "id": 75,
+  "name": "Orthanc",
+  "anchors": [
+   [
+    2620,
+    2117
+   ]
+  ]
+ },
+ {
+  "id": 76,
+  "name": "Vados del Isen",
+  "anchors": [
+   [
+    2915,
+    2246
+   ]
+  ]
+ },
+ {
+  "id": 77,
+  "name": "Abismo de Helm",
+  "anchors": [
+   [
+    2851,
+    2438
+   ]
+  ]
+ },
+ {
+  "id": 78,
+  "name": "Erech",
+  "anchors": [
+   [
+    2915,
+    2694
+   ]
+  ]
+ },
+ {
+  "id": 79,
+  "name": "Oestemnet",
+  "anchors": [
+   [
+    3203,
+    2258
+   ]
+  ]
+ },
+ {
+  "id": 80,
+  "name": "Edoras",
+  "anchors": [
+   [
+    3287,
+    2451
+   ]
+  ]
+ },
+ {
+  "id": 81,
+  "name": "Folde",
+  "anchors": [
+   [
+    3453,
+    2361
+   ]
+  ]
+ },
+ {
+  "id": 82,
+  "name": "Emyn Muil Occidentales",
+  "anchors": [
+   [
+    3761,
+    2041
+   ]
+  ]
+ },
+ {
+  "id": 83,
+  "name": "Ciénaga de los Muertos",
+  "anchors": [
+   [
+    3921,
+    2265
+   ]
+  ]
+ },
+ {
+  "id": 84,
+  "name": "Bosque de Druadan",
+  "anchors": [
+   [
+    3671,
+    2400
+   ]
+  ]
+ },
+ {
+  "id": 85,
+  "name": "Minas Tirith",
+  "anchors": [
+   [
+    3748,
+    2797
+   ]
+  ]
+ },
+ {
+  "id": 86,
+  "name": "Osgiliath",
+  "anchors": [
+   [
+    3966,
+    2733
+   ]
+  ]
+ },
+ {
+  "id": 87,
+  "name": "Ithilien del Norte",
+  "anchors": [
+   [
+    4094,
+    2451
+   ]
+  ]
+ },
+ {
+  "id": 88,
+  "name": "Ithilien del Sur",
+  "anchors": [
+   [
+    4094,
+    2964
+   ]
+  ]
+ },
+ {
+  "id": 89,
+  "name": "Lamedon",
+  "anchors": [
+   [
+    3312,
+    2835
+   ]
+  ]
+ },
+ {
+  "id": 90,
+  "name": "Lossarnach",
+  "anchors": [
+   [
+    3601,
+    2951
+   ]
+  ]
+ },
+ {
+  "id": 91,
+  "name": "Dol Amroth",
+  "anchors": [
+   [
+    3069,
+    3098
+   ]
+  ]
+ },
+ {
+  "id": 92,
+  "name": "Pelargir",
+  "anchors": [
+   [
+    3498,
+    3233
+   ]
+  ]
+ },
+ {
+  "id": 93,
+  "name": "Harondor del Oeste",
+  "anchors": [
+   [
+    3774,
+    3451
+   ]
+  ]
+ },
+ {
+  "id": 94,
+  "name": "Harondor del Este",
+  "anchors": [
+   [
+    4017,
+    3367
+   ]
+  ]
+ },
+ {
+  "id": 95,
+  "name": "Umbar",
+  "anchors": [
+   [
+    3255,
+    3848
+   ]
+  ]
+ },
+ {
+  "id": 96,
+  "name": "Cercano Harad",
+  "anchors": [
+   [
+    3953,
+    3848
+   ]
+  ]
+ },
+ {
+  "id": 97,
+  "name": "Dagorlad",
+  "anchors": [
+   [
+    4428,
+    2105
+   ]
+  ]
+ },
+ {
+  "id": 98,
+  "name": "Montañas de Ceniza",
+  "anchors": [
+   [
+    4735,
+    2079
+   ]
+  ]
+ },
+ {
+  "id": 99,
+  "name": "Morannon",
+  "anchors": [
+   [
+    4428,
+    2323
+   ]
+  ]
+ },
+ {
+  "id": 100,
+  "name": "Barad-Dûr",
+  "anchors": [
+   [
+    4876,
+    2361
+   ]
+  ]
+ },
+ {
+  "id": 101,
+  "name": "Minas Morgul",
+  "anchors": [
+   [
+    4376,
+    2733
+   ]
+  ]
+ },
+ {
+  "id": 102,
+  "name": "Gorgoroth",
+  "anchors": [
+   [
+    4633,
+    2900
+   ],
+   [
+    5082,
+    2669
+   ]
+  ]
+ },
+ {
+  "id": 103,
+  "name": "Nurn",
+  "anchors": [
+   [
+    4620,
+    3150
+   ]
+  ]
+ },
+ {
+  "id": 104,
+  "name": "Khand",
+  "anchors": [
+   [
+    4614,
+    3348
+   ]
+  ]
+ },
+ {
+  "id": 105,
+  "name": "Lejano Harad",
+  "anchors": [
+   [
+    4582,
+    3566
+   ]
+  ]
+ }
+]
