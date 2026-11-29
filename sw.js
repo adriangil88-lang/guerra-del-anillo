@@ -1,5 +1,5 @@
 // Service worker único (alcance: raíz del repositorio) — precarga TODA la app para jugar sin conexión
-const V = 'wotr-v3', B = new URL('./', self.location).href;
+const V = 'wotr-v4', B = new URL('./', self.location).href;
 self.addEventListener('install', (e) => e.waitUntil((async () => {
   const c = await caches.open(V);
   let list = []; try { list = await (await fetch(B + 'app/files.json', { cache: 'no-cache' })).json(); } catch (_) {}

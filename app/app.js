@@ -1,4 +1,5 @@
-import { rbFocus, rbHtml } from './rulesb.js';
+import { rbFocus } from './rulesb.js';
+import * as Rb from './rulebook.js';
 import { lordsModel } from './src/lords.js';
 import * as WM from './src/wome.js';
 import { KNAME } from './src/wome_act.js';
@@ -16,6 +17,9 @@ const $ = (s) => document.querySelector(s);
 const NC = { E: '#3f9b5a', D: '#8b5a2b', N: '#5aa7d6', R: '#d9b43c', G: '#e6e2d6', I: '#5b3a7a', S: '#b8322a', H: '#e07a2b' };
 const FACE = { char: ['⚔', 'Personaje'], army: ['🏰', 'Ejército'], muster: ['✦', 'Alistar'], muster_army: ['✦🏰', 'Alis./Ejér.'], event: ['❖', 'Evento'], will: ['☀', 'Voluntad'], eye: ['👁', 'Ojo'], card: ['🂠', 'Robar carta'], balrog: ['🔥', 'Usar Balrog'], 'faction:recruit': ['⚑', 'Facción: reclutar'], 'faction:play': ['⚑', 'Facción: carta'], 'faction:recruit_play': ['⚑', 'Facción: reclutar/carta'], 'faction:recruit_draw': ['⚑', 'Facción: reclutar/robar'], 'faction:eye': ['👁', 'Facción: Ojo'], 'faction:wild': ['⚑', 'Facción: comodín'] };
 const solo = () => cfg.vs !== 'hot';
+const SET = { confirm: true, follow: true, speed: 1 }; try { Object.assign(SET, JSON.parse(localStorage.getItem('wotr_set') || '{}')); } catch (e) {}
+const saveSet = () => { try { localStorage.setItem('wotr_set', JSON.stringify(SET)); } catch (e) {} };
+let UNDO = [], lastLabel = '', afterModal = null;
 const SN = { FP: 'Pueblos Libres', SH: 'La Sombra' };
 let G = null, cfg = { vs: 'ai', human: 'FP', level: 'medium' }, sel = { die: null, from: null, act: null }, oppMark = 0, busy = false, view = { x: 0, y: 0, w: W, h: H };
 
@@ -24,11 +28,12 @@ function seg(id, key) { document.querySelectorAll(`#${id} button`).forEach((b) =
 $('#rivStrBtn').onclick = (e) => { cfg.rivStr = !cfg.rivStr; e.currentTarget.classList.toggle('on', cfg.rivStr); };
 seg('modeSeg', 'vs'); seg('sideSeg', 'human'); seg('lvlSeg', 'level'); $('#altBtn').onclick = () => { const p = $('#altPanel'); p.hidden = !p.hidden; $('#altBtn').textContent = 'Jugar con reglas alternativas ' + (p.hidden ? '▾' : '▴'); }; $('#altEvBtn').onclick = (e) => { cfg.altEvents = !cfg.altEvents; e.currentTarget.classList.toggle('on', cfg.altEvents); }; $('#huntBtn').onclick = (e) => { cfg.huntCards = !cfg.huntCards; e.currentTarget.classList.toggle('on', cfg.huntCards); }; $('#womeBtn').onclick = (e) => { cfg.wome = !cfg.wome; e.currentTarget.classList.toggle('on', cfg.wome); }; $('#lomeBtn').onclick = (e) => { cfg.lome2 = !cfg.lome2; e.currentTarget.classList.toggle('on', cfg.lome2); }; $('#rivBtn').onclick = (e) => { cfg.riv = !cfg.riv; e.currentTarget.classList.toggle('on', cfg.riv); }; $('#naryaBtn').onclick = (e) => { cfg.narya = !cfg.narya; e.currentTarget.classList.toggle('on', cfg.narya); }; $('#lordsBtn').onclick = (e) => { cfg.lords = !cfg.lords; e.currentTarget.classList.toggle('on', cfg.lords); };
 function makeMatch() { return newMatch({ lords: !!cfg.lords, wome: !!cfg.wome, lome: !!cfg.lome2, naryaGuide: !!cfg.narya, rivendell: cfg.riv ? { alt: { Boromir: 1, Gimli: 1, Legolas: 1, Merry: 1, Pippin: 1 }, out: { Boromir: 1, Gimli: 1, Legolas: 1, Merry: 1, Pippin: 1 }, strider: cfg.rivStr ? 'dunadan' : 'ranger' } : null, huntCards: !!cfg.huntCards, altEvents: !!cfg.altEvents, humans: cfg.vs === 'ai' ? [cfg.human] : ['FP', 'SH'] }); }
-$('#startBtn').onclick = () => { if (cfg.vs === 'net') return openLobby(); Learn.setLevel(cfg.level); G = makeMatch(); oppMark = 0; save(); startGame(); };
+$('#startBtn').onclick = () => { if (cfg.vs === 'net') return openLobby(); Learn.setLevel(cfg.level); G = makeMatch(); oppMark = 0; UNDO = []; save(); startGame(); };
 function save() { try { localStorage.setItem('wotr', JSON.stringify({ G, cfg })); } catch (e) {} }
 try { if (localStorage.getItem('wotr')) $('#resumeBtn').hidden = false; } catch (e) {}
-$('#resumeBtn').onclick = () => { try { const d = JSON.parse(localStorage.getItem('wotr')); G = d.G; cfg = d.cfg; oppMark = G.events.length; startGame(); } catch (e) { alert('No se pudo cargar'); } };
-$('#btnMenu').onclick = () => { $('#game').hidden = true; $('#menu').hidden = false; };
+$('#resumeBtn').onclick = () => { try { const d = JSON.parse(localStorage.getItem('wotr')); G = d.G; cfg = d.cfg; oppMark = G.events.length; UNDO = []; startGame(); } catch (e) { alert('No se pudo cargar'); } };
+$('#btnMenu').onclick = () => gameMenu();
+$('#slotsBtn').onclick = () => slotsModal(); $('#rulesMenuBtn').onclick = () => openRules(null);
 
 const upTog = () => { const b = $('#btnTog'); if (b) b.textContent = V3.on ? '2D' : '3D'; };
 $('#btnTog').onclick = () => { V3.on = !V3.on; saveV3(); if (V3.on && GLok && !B3) fitView(); render(); upTog(); };
@@ -148,6 +153,10 @@ function render() {
   if (V3.on) S3.push({ x: fx, y: fy - 20, w: 128, key: 'C_Portadores', chips: '', kind: 'fell', rev: !f.hidden });
   if (GL) { S3.push({ kind: 'trk', vp: G.vp, prog: G.fellowship.progress, mord: G.fellowship.mordorStep, corr: me === 'FP' ? G.fellowship.corruption : null });
     for (const sd of ['FP', 'SH']) (G.dice?.[sd] || []).forEach((d, i) => S3.push({ kind: 'die', s: sd, i, f: d.f, used: !!d.used, sel: sel.die === i && actorOf(G) === sd })); }
+  // marcador político (casillas del tablero: III, II, I, En Guerra)
+  { const BX = [2697, 2697, 2697, 2697], BY = [1210, 1081, 949, 812], KS = W / 2800, grp = {}; for (const [n, p] of Object.entries(G.pol)) (grp[p.step] = grp[p.step] || []).push(n);
+    for (const [stp, ns] of Object.entries(grp)) { const st = Math.min(3, +stp); ns.forEach((n, i) => { const cols = 2, row = Math.floor(i / cols), rows = Math.ceil(ns.length / cols), cn = Math.min(cols, ns.length - row * cols), x = (BX[st] + (i % cols - (cn - 1) / 2) * 34) * KS, y = (BY[st] + (row - (rows - 1) / 2) * 31) * KS, p = G.pol[n];
+      if (GL) S3.push({ kind: 'pol', n, x, y, step: p.step, active: p.active }); else g += `<circle cx="${x}" cy="${y}" r="34" fill="${NC[n]}" stroke="${p.step === 0 ? '#ff4d3a' : p.active ? '#ffd34d' : '#777'}" stroke-width="9"/><text x="${x}" y="${y + 13}" font-size="34" font-weight="bold" text-anchor="middle" fill="${n === 'G' || n === 'R' ? '#111' : '#fff'}">${POLAB[n]}</text>`; }); } }
   // objetivos seleccionables
   for (const r of tgt.pick) { const [x, y] = A(r); if (GL) { S3.push({ kind: 'hl', x, y, c: '#7fb069', r: 125 }); continue; } g += `<circle class="glow" cx="${x}" cy="${y}" r="125" fill="#7fb06944" stroke="#7fb069" stroke-width="14"/>`; }
   for (const r of tgt.to) { const [x, y] = A(r); const atk = tgt.atk.has(r); if (GL) { S3.push({ kind: 'hl', x, y, c: atk ? '#ff6a4d' : '#ffd34d', r: 125 }); continue; } g += `<circle class="glow" cx="${x}" cy="${y}" r="125" fill="${atk ? '#c4452f55' : '#d9a93f55'}" stroke="${atk ? '#ff6a4d' : '#ffd34d'}" stroke-width="14"/>`; }
@@ -160,10 +169,12 @@ function render() {
   renderTop(); renderDock();
 }
 // ---------- escena 3D (WebGL) ----------
+const POLAB = { E: 'El', D: 'En', N: 'No', R: 'Ro', G: 'Go', I: 'Is', S: 'Sa', H: 'SE' };
 const MN_NAME = { rey: 'Rey Brujo', jefe: 'Rey Brujo, Jefe de los Espectros', boca: 'Boca de Sauron', bocaN: 'Boca de Sauron, Númenóreo', gothmog: 'Gothmog' };
 const TROLLR = new Set(['Bosque de los Trolls', 'Moria', 'Puerta de los Trasgos', 'Monte Gundabad']); // regiones de las cartas de Trolls (Cave/Hill Trolls, Bosque de los Trolls)
 const ELK = { S: 'SH_S_e', I: 'SH_I_e', H: 'SH_H_r' }, DISC = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
-const cardFile = (s, d, i) => `cards/${cardKey(s, d, i).replace(/(\D+)(\d+)/, (m, a, b) => a + '_' + b.padStart(2, '0'))}.jpg`;
+const keyFile = (k) => `cards/${k.replace(/(\D+)(\d+)/, (m, a, b) => a + '_' + b.padStart(2, '0'))}.jpg`;
+const cardFile = (s, d, i) => keyFile(cardKey(s, d, i));
 const hand3 = document.createElement('div'); hand3.id = 'hand3d'; wrap.appendChild(hand3);
 function cardsGL(items) {
   const me = perspective(), CW = 150, CH = 270;
@@ -204,6 +215,9 @@ function sceneGL(overlay) {
     if (o.kind === 'die') { const base = o.s === 'FP' ? W * 0.12 : (TRY ? W * 0.66 : W * 0.60), x = base + o.i * 125, z = TRY ? (o.s === 'FP' ? H + 326 : H + 476) : H + 120, yaw = (((o.i * 37 + (o.s === 'FP' ? 11 : 53)) % 90) - 45) * Math.PI / 180, [ic, nm] = FACE[o.f];
       items.push({ t: 'die', x, z, y: TRY ? -34 + (TRY.T_uboat_DiceArea_Uboat.ymin - TRY.T_uboat_Tray_Uboat.ymin) * (o.s === 'FP' ? 55 : 82) : -34, w: 78, h: 78, d: 78, yaw, roll: performance.now() - rollT0 < (window.__rollDur || 1100) + 600 ? { t0: rollT0, delay: o.i * 90 + (o.s === 'SH' ? 250 : 0), dur: window.__rollDur || 1100, fx: W / 2 + (o.i - 2) * 80, fz: H + 900, sx: 9 + o.i * 2.3, sz: -7 - o.i } : null, c: { k: `die${o.s}${o.f}${o.used ? 'u' : ''}`, cw: 128, ch: 128, draw: (c, w, h) => { const fp = o.s === 'FP'; c.fillStyle = o.used ? (fp ? '#27414b' : '#4b2727') : (fp ? '#2f86a8' : '#a83232'); c.fillRect(0, 0, w, h); c.strokeStyle = o.used ? '#7a6a45' : '#f0d58a'; c.lineWidth = 8; c.strokeRect(5, 5, w - 10, h - 10); c.font = '60px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.globalAlpha = o.used ? .5 : 1; c.fillText(ic, w / 2, h / 2 - 8); c.font = 'bold 15px system-ui'; c.fillStyle = '#fff'; c.fillText(nm, w / 2, h - 16); } } });
       diceHit.push({ x, z, s: o.s, i: o.i }); if (o.sel) items.push({ t: 'ring', x, z, y: -32, r: 74, col: [1, .85, .3], a: .95, pulse: true }); continue; }
+    if (o.kind === 'pol') { const col = NC[o.n], ring = o.step === 0 ? '#ff4d3a' : o.active ? '#ffd34d' : '#777', dark = o.n === 'G' || o.n === 'R';
+      items.push({ t: 'slab', x: o.x, y: 1, z: o.y, w: 62, h: 10, d: 62, c: { k: `pol${o.n}${o.step}${o.active ? 1 : 0}`, cw: 128, ch: 128, draw: (c, w, h) => { c.fillStyle = '#17120d'; c.fillRect(0, 0, w, h); c.beginPath(); c.arc(w / 2, h / 2, 56, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 12; c.strokeStyle = ring; c.stroke(); c.fillStyle = dark ? '#111' : '#fff'; c.font = 'bold 54px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(POLAB[o.n], w / 2, h / 2 + 3); } } });
+      if (o.active && o.step > 0) items.push({ t: 'ring', x: o.x, z: o.y, r: 40, col: [1, .83, .3], a: .8 }); continue; }
     if (o.kind === 'siege') { for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * Math.PI; items.push({ t: 'post', x: o.x + 155 * Math.cos(a), z: o.y + 155 * Math.sin(a), r: 4, h: 42, col: [.35, .2, .1] }); items.push({ t: 'post', x: o.x + 155 * Math.cos(a), z: o.y + 155 * Math.sin(a), r: 5, h: 46, col: [.8, .12, .08] }); } continue; }
     if (o.kind === 'ctrl') { const c = o.side === 'FP' ? [.29, .64, .78] : [.88, .38, .25]; items.push({ t: 'disc', x: o.x + 78, z: o.y + 50, r: 18, hh: 6, col: c }); items.push({ t: 'pole', x: o.x + 78, z: o.y + 50, h: 80 }); items.push({ t: 'flag', x: o.x + 78, y: 46, z: o.y + 50, w: 46, h: 32, col: c, face: true }); continue; }
     if (o.kind === 'hl') { items.push({ t: 'ring', x: o.x, z: o.y, r: o.r, col: hex(o.c), a: .95, pulse: true }); continue; }
@@ -244,6 +258,7 @@ function renderDock() {
   const dice = $('#dice'), act = $('#actions'), msg = $('#phaseMsg'); dice.innerHTML = ''; act.innerHTML = '';
   if (G.winner) { msg.textContent = `¡Victoria de ${SN[G.winner.side]}!`; act.innerHTML = '<button onclick="location.reload()">Nueva partida</button>'; return; }
   const who = actorOf(G);
+  { const ub = document.createElement('button'); ub.id = 'undoBtn'; ub.textContent = '↶ Deshacer'; ub.onclick = undo; ub.hidden = !(isHumanTurn() && undoOK()); msg.before(ub); const old = document.querySelectorAll('#undoBtn'); old.forEach((x) => { if (x !== ub) x.remove(); }); }
   msg.textContent = isHumanTurn() ? `Tu turno — ${SN[who]}` : `Piensa la IA (${SN[who]})…`;
   for (const s of ['FP', 'SH']) { if (!G.dice?.[s]) continue; if (cfg.vs === 'ai' && s !== cfg.human && false) continue;
     G.dice[s].forEach((d, i) => { const [ic, nm] = FACE[d.f] || ['⚑', String(d.f)]; const b = document.createElement('button'); b.className = `die ${s === 'FP' ? 'fp' : 'sh'}${d.used ? ' used' : ''}${sel.die === i && who === s ? ' sel' : ''}`; b.innerHTML = `${ic}<small>${nm}${d.sp ? ' ★' : ''}</small>`; if (d.sp) b.title = d.sp;
@@ -298,7 +313,8 @@ function renderDock() {
   for (const a of mine.filter((x) => x.t === 'endNM')) add(act, '✔ Terminar el movimiento de Nazgûl y Siervos', () => step(a));
   if (mine.some((a) => a.t === 'fmove' && a.to)) add(act, 'Mover Comunidad: toca la región vecina', () => {});
 }
-function rulesB() { const B = G.battle; if (!B) return; modal('📖 Reglas de la batalla', rbHtml(rbFocus(B))); }
+function openRules(focus) { modal('📖 Libro de reglas', '<p class="fine">Cargando…</p>'); Rb.mount($('#modalB'), focus).catch(() => { $('#modalB').innerHTML = '<p>No se pudo cargar el libro de reglas (¿sin conexión y sin descargar?).</p>'; }); }
+function rulesB() { const B = G.battle; if (!B) return; openRules(rbFocus(B)); }
 function battlePanel(la, msg, act) {
   const B = G.battle, w = B.wait; const last = B.log.filter((x) => x.attHits !== undefined).slice(-1)[0];
   msg.innerHTML = `<b>⚔ Batalla en ${B.r}</b>` + (last ? ` · ronda ${last.round}: tus impactos ${B.att === w.side ? last.attHits : last.defHits}, del rival ${B.att === w.side ? last.defHits : last.attHits}` : '');
@@ -307,7 +323,7 @@ function battlePanel(la, msg, act) {
   add(act, '📖 Reglas de esta fase', () => rulesB());
   for (const a of la) { const t = w.kind === 'siegeExt' ? (a.v < 0 ? 'Terminar la ronda de asedio' : a.name === 'evil' ? 'Conocimiento maligno (Boca Númenóreo): prolongar 1 ronda sin reducir Élite' : a.name === 'elite' ? 'Reducir una unidad de Élite a Regular y seguir' : 'Descartar un Corsario («El último golpe del destino») y seguir') : w.kind === 'ctb' ? (a.v < 0 ? 'No llamar' : `Llamar: ${CTB_ES[a.name] || a.name}`) : w.kind === 'ctbEnd' ? (a.v ? 'Terminar la batalla' : 'Continuar') : w.kind === 'majesty' ? (a.v ? 'Descartar y prohibir' : 'Mantener') : w.kind === 'card' ? (a.v < 0 ? 'No jugar carta' : `Jugar: ${a.name}`) : w.kind === 'retreatField' ? (a.v ? `Retirarse a ${w.dest}` : 'Seguir combatiendo') : w.kind === 'retreat' ? (a.v ? 'Retirarse al asedio' : 'Combatir en campo') : (a.v ? 'Cesar el ataque' : 'Continuar el ataque'); add(act, t, () => step(a)); }
 }
-function add(p, t, f) { const b = document.createElement('button'); b.textContent = t; b.onclick = f; p.appendChild(b); }
+function add(p, t, f) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { lastLabel = t; f(); }; p.appendChild(b); }
 
 function targets() {
   if (G?.nm && G.nm.side === G.toAct) sel.die = G.nm.die;
@@ -364,15 +380,41 @@ function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = 'b
 
 // ---------- modales ----------
 function modal(t, html) { $('#modalT').textContent = t; $('#modalB').innerHTML = html; $('#modal').hidden = false; }
-function closeModal() { $('#modal').hidden = true; }
+function closeModal() { $('#modal').hidden = true; const f = afterModal; afterModal = null; if (f) f(); }
 $('#modalX').onclick = closeModal; $('#modal').onclick = (e) => { if (e.target.id === 'modal') closeModal(); };
-$('#btnRules').onclick = () => { if (G && G.battle) rulesB(); else modal('📖 Reglas de la batalla', rbHtml(['atacar'])); };
+$('#btnRules').onclick = () => { if (G && G.battle) rulesB(); else openRules(null); };
 $('#btnLog').onclick = () => { const me = solo() ? cfg.human : null; modal('Registro de la partida', G.events.slice(-60).reverse().filter((e) => !(e.secret && e.side !== me && cfg.vs === 'ai' && me === 'FP' ? false : false)).map((e, i) => `<div class="logrow ${e.side} ${G.events.length - 1 - i >= oppMark && e.side !== me ? 'new' : ''}">T${e.turn} · ${e.side === 'FP' ? 'PL' : 'Sombra'}: ${e.secret && me === 'FP' ? 'Búsqueda (resultado oculto)' : e.text}</div>`).join('') || '<p>Sin acciones aún.</p>'); };
 $('#btnHand').onclick = () => { const me = solo() ? cfg.human : (G.phase === 'assign' ? 'SH' : G.toAct); const h = G.cards[me].hand;
   modal(`Tu mano (${h.length}/6)`, h.map((c) => { const t = CARD_TEXT[cardKey(me, c.d, c.i)]; return t ? `<div class="logrow ${me}"><b>${t.title}</b> <small>(${c.d === 'strat' ? 'Estrategia' : 'Personaje'} · ${t.meta})</small><br><span style="font-size:13px;color:#cdbf9f">${t.text}</span></div>` : ''; }).join('') || '<p>Sin cartas.</p>'); };
 $('#btnState').onclick = () => {
   const f = G.fellowship; const pol = Object.entries(G.pol).map(([n, p]) => `<div class="row"><span>${NATIONS[n][0]}${p.active ? '' : ' (pasiva)'}</span><b>${p.step === 0 ? 'En guerra' : 'Casilla ' + p.step}</b></div>`).join('');
   modal('Estado', `<h3>Comunidad</h3><div class="row"><span>Corrupción</span><b>${f.corruption} / 12</b></div><div class="bar"><i style="width:${f.corruption / 12 * 100}%"></i></div><div class="row"><span>Avance oculto</span><b>${f.progress}</b></div><div class="row"><span>Guía</span><b>${f.guide}</b></div><div class="row"><span>Compañeros</span><b>${f.members.length}</b></div><div class="row"><span>Dados en Búsqueda</span><b>${G.huntBox.SH}</b></div><h3>Marcador político</h3>${pol}<h3>Puntos de victoria</h3><div class="row"><span>Pueblos Libres</span><b>${G.vp.FP} / 4</b></div><div class="row"><span>Sombra</span><b>${G.vp.SH} / 10</b></div>`); };
+
+// ---------- menú de partida, ajustes y partidas guardadas ----------
+function gameMenu() {
+  modal('Menú de partida', `<div class="stack"><button id="gmSave">💾 Guardar partida / cargar / exportar</button><button id="gmUndo" ${undoOK() ? '' : 'disabled'}>↶ Deshacer la última acción${undoOK() ? ': ' + UNDO[UNDO.length - 1].label : ' (no disponible)'}</button><button id="gmSet">⚙ Ajustes: confirmación, cámara y velocidad</button><button id="gmRules">📖 Libro de reglas</button><button id="gmHome">🏠 Volver al menú principal (la partida queda guardada)</button></div>`);
+  $('#gmSave').onclick = slotsModal; $('#gmUndo').onclick = () => { closeModal(); undo(); }; $('#gmSet').onclick = settingsModal; $('#gmRules').onclick = () => openRules(G?.battle ? rbFocus(G.battle) : null);
+  $('#gmHome').onclick = () => { closeModal(); save(); $('#game').hidden = true; $('#menu').hidden = false; try { if (localStorage.getItem('wotr')) $('#resumeBtn').hidden = false; } catch (e) {} };
+}
+function settingsModal() {
+  const row = (k, label, opts) => `<div style="margin:10px 0"><div style="color:#a99a7c;font-size:13px;margin-bottom:4px">${label}</div><div class="seg" data-k="${k}">${opts.map(([v, t]) => `<button data-v="${v}" class="${String(SET[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+  modal('Ajustes', row('confirm', 'Confirmar cada acción antes de ejecutarla', [[true, 'Sí'], [false, 'No']]) + row('follow', 'Cámara que sigue los movimientos del rival y las acciones automáticas', [[true, 'Sí'], [false, 'No']]) + row('speed', 'Velocidad de esos movimientos', [[0.5, 'x1/2'], [1, 'Normal'], [2, 'x2']]));
+  document.querySelectorAll('#modalB .seg[data-k] button').forEach((b) => b.onclick = () => { const k = b.parentElement.dataset.k; SET[k] = k === 'speed' ? +b.dataset.v : b.dataset.v === 'true'; saveSet(); b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
+}
+const SLOTS = 5, getSlots = () => { try { return JSON.parse(localStorage.getItem('wotr_slots') || '[]'); } catch (e) { return []; } };
+const putSlots = (a) => { try { localStorage.setItem('wotr_slots', JSON.stringify(a)); return true; } catch (e) { return false; } };
+function loadData(d) { if (!d || !d.G || !d.cfg || !d.G.fellowship) throw new Error('formato'); G = d.G; cfg = d.cfg; oppMark = G.events.length; UNDO = []; busy = false; closeModal(); save(); startGame(); }
+function slotsModal(msg) {
+  const inGame = !!G && !$('#game').hidden, sl = getSlots(), fmt = (t) => new Date(t).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const rows = Array.from({ length: SLOTS }, (_, i) => { const x = sl[i]; return `<div class="logrow ${x ? (x.d.cfg.human || 'FP') : ''}"><b>Ranura ${i + 1}</b>${x ? ` · ${x.name}<br><small>${fmt(x.t)}</small>` : ' · vacía'}<div class="dlgrow" style="margin-top:6px">${x ? `<button data-a="load" data-i="${i}">Cargar</button>` : ''}${inGame ? `<button data-a="save" data-i="${i}">${x ? 'Sobrescribir' : 'Guardar aquí'}</button>` : ''}${x ? `<button data-a="del" data-i="${i}">Borrar</button>` : ''}</div></div>`; }).join('');
+  modal('Partidas guardadas', rows + `<div class="stack" style="margin-top:10px">${inGame ? '<button id="slExp">⬇ Exportar la partida actual a un archivo</button>' : ''}<button id="slImp">⬆ Importar partida desde un archivo</button></div><input id="slFile" type="file" accept=".json,application/json" hidden><p class="fine" style="color:#d9a93f">${msg || ''}</p><p class="fine">Además hay guardado automático tras cada acción («Continuar partida guardada»).</p>`);
+  document.querySelectorAll('#modalB [data-a]').forEach((b) => b.onclick = () => { const i = +b.dataset.i, a = b.dataset.a, arr = getSlots();
+    if (a === 'save') { arr[i] = { t: Date.now(), name: `${SN[cfg.vs === 'ai' ? cfg.human : actorOf(G)]} · turno ${G.turn} · PV ${G.vp.FP}-${G.vp.SH}`, d: { G, cfg } }; slotsModal(putSlots(arr) ? 'Partida guardada en la ranura ' + (i + 1) : 'No hay espacio: borra otra ranura o exporta a archivo'); }
+    else if (a === 'del') { arr[i] = null; putSlots(arr); slotsModal(); }
+    else { try { loadData(arr[i].d); } catch (e) { slotsModal('No se pudo cargar'); } } });
+  if ($('#slExp')) $('#slExp').onclick = () => { try { const u = URL.createObjectURL(new Blob([JSON.stringify({ G, cfg })], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = `guerra-del-anillo-turno${G.turn}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); } catch (e) { slotsModal('No se pudo exportar'); } };
+  $('#slImp').onclick = () => $('#slFile').click(); $('#slFile').onchange = (e) => { const f = e.target.files[0]; if (!f) return; f.text().then((t) => loadData(JSON.parse(t))).catch(() => slotsModal('Archivo no válido')); };
+}
 
 // ---------- bucle de juego ----------
 // Ventana informativa ANTES de las acciones cuyo efecto se resuelve automáticamente (y tabla antes de tiradas)
@@ -381,7 +423,7 @@ function preInfo(a) {
   const who = actorOf(G);
   switch (a.t) {
     case 'attack': case 'sally': case 'siege': return a.t === 'attack' ? `Vas a atacar ${a.to}. Se resolverá la batalla automáticamente ronda a ronda; los dados de combate se resuelven así:${DICE_TBL}Tus impactos sólo se anotan con 5 o 6 (los Líderes permiten repetir fallos).` : null;
-    case 'playCard': { const c = G.cards?.[who]?.hand?.find((h) => h.d === a.card.d && h.i === a.card.i) || a.card; const t = CARD_TEXT?.[cardKey(who, a.card.d, a.card.i)]; return t ? `Vas a jugar «${t.title}»; su efecto se aplicará automáticamente.<br><small>${t.meta || ''}</small>` : null; }
+    case 'playCard': { const c = G.cards?.[who]?.hand?.find((h) => h.d === a.card.d && h.i === a.card.i) || a.card; const t = CARD_TEXT?.[cardKey(who, a.card.d, a.card.i)]; return t ? `<img src="${cardFile(who, a.card.d, a.card.i)}" alt="" style="display:block;margin:0 auto 10px;width:min(56vw,250px);border-radius:8px">Vas a jugar «${t.title}»; su efecto se aplicará automáticamente.<br><small>${t.meta || ''}</small>` : null; }
     case 'wPlay': { const c = WM.card(who, G.wome.hand[who][a.idx]); return `Vas a jugar «${c.title}»; su efecto se aplicará automáticamente salvo las elecciones que te pregunte el juego.`; }
     case 'lEnter': return a.who === 'balrog' ? 'El Balrog entra en Moria: Elfos y Enanos avanzan 1 paso y, si procede, se recluta 1 unidad de Sauron. Todo ocurre automáticamente.' : a.who === 'gothmog' ? 'Gothmog entra en Minas Morgul; el motor lo coloca automáticamente.' : null;
     case 'narya': return 'El Anillo Narya hará pasar a la Nación elegida a «En Guerra» automáticamente.';
@@ -390,11 +432,71 @@ function preInfo(a) {
     default: return null;
   }
 }
+function dieName(a) { const d = a.die != null && G.dice?.[actorOf(G)]?.[a.die]; return d ? (FACE[d.f]?.[1] || '') : ''; }
+function describeAct(a) {
+  const nm = (n) => NATIONS[n]?.[0] || n;
+  try { switch (a.t) {
+    case 'move': case 'cmove': return `Mover ${a.from} → ${a.to}${a.part ? ' (parte del ejército)' : ''}`;
+    case 'attack': return `Atacar ${a.from} → ${a.to}${a.part ? ' (parte del ejército)' : ''}`;
+    case 'fmove': return a.to ? `Mover la Comunidad a ${a.to}` : 'Mover la Comunidad';
+    case 'fhide': return 'Ocultar la Comunidad';
+    case 'siege': return `Asediar ${a.region}`;
+    case 'sally': return `Salida desde ${a.region}`;
+    case 'nazgul': return `Mover Nazgûl ${a.from} → ${a.to}`;
+    case 'mmove': return `Mover ${MN_NAME[a.minion] || a.minion} ${a.from} → ${a.to}`;
+    case 'separate': return `Separar a ${a.name} → ${a.to}`;
+    case 'recruit': return `Reclutar ${a.kind === 'e' ? 'una Élite' : 'un Regular'} de ${nm(a.nation)} en ${a.region}`;
+    case 'pol': return `Avanzar ${nm(a.nation)} en el marcador político`;
+    case 'pass': return 'Pasar el turno';
+    case 'discard': return 'Descartar el dado';
+    case 'drawCard': return a.deck === 'strat' ? 'Robar una carta de Estrategia' : 'Robar una carta de Personaje';
+    case 'playCard': return `Jugar «${CARD_TEXT[cardKey(actorOf(G), a.card.d, a.card.i)]?.title || 'carta'}»`;
+    case 'assign': return `Asignar ${a.n} dado${a.n === 1 ? '' : 's'} a la Casilla de Búsqueda`;
+    case 'endCommunity': return 'Terminar la fase de Comunidad';
+    case 'declare': return 'Declarar la Comunidad (revelar su posición)';
+    case 'endMove': return 'Terminar el movimiento (usar el dado)';
+  } } catch (e) {}
+  return lastLabel || a.t;
+}
+function dialog(html, btns) { let d = document.getElementById('autoPop'); if (!d) { d = document.createElement('div'); d.id = 'autoPop'; d.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:#0008'; document.body.appendChild(d); }
+  d.style.display = 'flex'; d.hidden = false; d.innerHTML = `<div style="background:#2a2118;color:#f1e6cf;border:2px solid #d9a93f;border-radius:14px;padding:18px 22px;max-width:min(440px,90vw);max-height:92vh;overflow:auto;font-size:15px"><div style="margin:0 0 14px">${html}</div><div class="dlgrow">${btns.map((b, i) => `<button data-i="${i}">${b.t}</button>`).join('')}</div></div>`;
+  d.querySelectorAll('button').forEach((b) => b.onclick = () => { d.hidden = true; d.style.display = 'none'; d.innerHTML = ''; const f = btns[+b.dataset.i].f; if (f) f(); }); }
+function announce(text, ok) { dialog(`<p style="margin:0">⚙ ${text}</p>`, [{ t: 'OK', f: ok }]); }
 function step(a, remote) {
-  if (!remote && !(cfg.vs === 'net' && actorOf(G) !== cfg.human) && !a._pre) { const t = preInfo(a); if (t) return void announce(t, () => step({ ...a, _pre: 1 }, remote)); }
+  if (!remote && !(cfg.vs === 'net' && actorOf(G) !== cfg.human) && !a._pre) {
+    const t = preInfo(a);
+    if (SET.confirm) { const d = dieName(a); return void dialog(`<b>${describeAct(a)}</b>${d ? `<br><small style="color:#a99a7c">Usas el dado de ${d}</small>` : ''}${t ? `<div style="margin-top:10px;font-size:14px">${t}</div>` : ''}<p style="margin:10px 0 0;color:#a99a7c;font-size:13px">¿Confirmas esta acción?</p>`, [{ t: 'Confirmar', f: () => step({ ...a, _pre: 1 }, remote) }, { t: 'Cancelar', f: () => render() }]); }
+    if (t) return void announce(t, () => step({ ...a, _pre: 1 }, remote)); }
   if (a._pre) { a = { ...a }; delete a._pre; }
   return step0(a, remote); }
-function step0(a, remote) { sel = { die: null, from: null, act: null, sep: null }; const before = actorOf(G), evN = G.events.length; if (cfg.vs === 'ai' && before === cfg.human) Learn.noteOpp(a); apply(G, a); G.seq = (G.seq || 0) + 1; if (cfg.vs === 'net' && !remote && LINK) LINK.send({ t: 'act', a, seq: G.seq }); save(); { const au = G.events.slice(evN).filter((e) => e.auto); if (au.length) { modal('Acción automática del motor', au.map((e) => `<p>${e.text}</p>`).join('') + '<button id="autoOk" style="width:100%">OK</button>'); $('#autoOk').onclick = closeModal; } } if (cfg.vs === 'hot' && G.phase === 'actions' && actorOf(G) !== before && !G.winner) { oppMark = G.events.length; return handoff(actorOf(G)); } render(); advance(); }
+// ---- deshacer: sólo si la acción no consumió azar ni reveló información (cartas robadas, dados, losetas…)
+const sigOf = (g) => JSON.stringify([g.rngState, g.turn, ['FP', 'SH'].map((s) => (g.cards?.[s]?.strat?.length ?? 0) + '/' + (g.cards?.[s]?.char?.length ?? 0)), g.hunt?.pool?.length, g.huntBox]);
+function undoPrune() { while (UNDO.length && UNDO[UNDO.length - 1].sig !== sigOf(G)) UNDO = []; }
+const undoOK = () => { if (!G || G.winner || busy || cfg.vs !== 'ai' || !UNDO.length) return false; undoPrune(); return UNDO.length > 0; };
+function undo() { if (!undoOK()) return hint('Esta acción no se puede deshacer (hubo azar o información nueva)'); const u = UNDO.pop(); G = JSON.parse(u.j); oppMark = Math.min(oppMark, G.events.length); sel = { die: null, from: null, act: null, sep: null }; busy = false; closeModal(); save(); render(); hint('Acción deshecha: ' + u.label); advance(); }
+// ---- cámara que sigue los movimientos
+const posSnap = () => JSON.stringify([G.units, G.leaders, G.nazgul, G.minions || {}, G.control || {}, G.besieged || {}]);
+function diffRegs(prej) { const a = JSON.parse(prej), now = [G.units, G.leaders, G.nazgul, G.minions || {}, G.control || {}, G.besieged || {}], set = [];
+  [0, 1, 2, 4, 5].forEach((i) => { const A = a[i] || {}, B = now[i] || {}; for (const r of new Set([...Object.keys(A), ...Object.keys(B)])) if (JSON.stringify(A[r]) !== JSON.stringify(B[r]) && !set.includes(r)) set.push(r); });
+  { const A = a[3] || {}, B = now[3]; for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (A[k] !== B[k]) for (const r of [A[k], B[k]]) if (r && !set.includes(r)) set.push(r); }
+  return set.filter((r) => REG[r]); }
+function focusOf(evs, pre, skipRegs) { const mine = cfg.vs === 'ai' ? cfg.human : null, list = [], push = (r) => { if (r && REG[r] && !list.includes(r) && !(skipRegs || []).includes(r)) list.push(r); };
+  for (const e of evs) { if (e.secret || e.hidden) continue; if (mine && e.side === mine && !e.auto) continue; push(e.from); push(e.to); push(e.region); }
+  for (const r of diffRegs(pre)) push(r); return list.slice(0, 6); }
+function camTo(cx, cy, dur) { return new Promise((res) => { const x0 = view.x + view.w / 2, y0 = view.y + view.h / 2, w0 = view.w, tw = Math.min(w0, useGL() ? 4800 : 3400), t0 = performance.now(), ar = view.h / view.w;
+  const fr = (t) => { const p = Math.min(1, (t - t0) / dur), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, w = w0 + (tw - w0) * e; view.w = w; view.h = w * ar; view.x = x0 + (cx - x0) * e - w / 2; view.y = y0 + (cy - y0) * e - view.h / 2; setView(); if (p < 1) requestAnimationFrame(fr); else res(); }; requestAnimationFrame(fr); }); }
+async function follow(list, evs) { if (!SET.follow || cfg.vs === 'hot' || !list.length || $('#game').hidden) return; const f = 1 / SET.speed;
+  for (const e of evs || []) if (e.card && !e.secret && !(cfg.vs === 'ai' && e.side === cfg.human && !e.auto)) cardToast(e.card, e.text, 2600 * f);
+  for (const r of list) { const [x, y] = A(r); await camTo(x, y, 800 * f); await new Promise((r2) => setTimeout(r2, 900 * f)); } }
+function cardToast(key, text, ms) { try { let d = document.getElementById('cardToast'); if (!d) { d = document.createElement('div'); d.id = 'cardToast'; document.body.appendChild(d); } d.innerHTML = `<img src="${keyFile(key)}" alt="">${text || ''}`; d.style.display = ''; clearTimeout(cardToast.t); cardToast.t = setTimeout(() => (d.style.display = 'none'), ms); } catch (e) {} }
+function step0(a, remote) { const mineBefore = cfg.vs === 'ai' && actorOf(G) === cfg.human && !remote;
+  if (mineBefore) { UNDO.push({ j: JSON.stringify(G), sig: sigOf(G), label: describeAct(a) }); if (UNDO.length > 40) UNDO.shift(); }
+  const pre = posSnap(); sel = { die: null, from: null, act: null, sep: null }; const before = actorOf(G), evN = G.events.length; if (cfg.vs === 'ai' && before === cfg.human) Learn.noteOpp(a); apply(G, a); G.seq = (G.seq || 0) + 1; if (cfg.vs === 'net' && !remote && LINK) LINK.send({ t: 'act', a, seq: G.seq }); save();
+  const newEv = G.events.slice(evN); { const au = newEv.filter((e) => e.auto); if (au.length) { modal('Acción automática del motor', au.map((e) => `<p>${e.text}</p>`).join('') + '<button id="autoOk" style="width:100%">OK</button>'); $('#autoOk').onclick = closeModal; } }
+  if (cfg.vs === 'hot' && G.phase === 'actions' && actorOf(G) !== before && !G.winner) { oppMark = G.events.length; return handoff(actorOf(G)); }
+  const fl = SET.follow && cfg.vs !== 'hot' ? focusOf(newEv, pre, [a.from, a.to, a.region]) : [];
+  render(); if (!fl.length) return advance();
+  busy = true; render(); follow(fl, newEv).then(() => { busy = false; render(); advance(); }); }
 function handoff(s) { $('#handT').textContent = `Turno de ${SN[s]}`; $('#handoff').hidden = false; render(); $('#handBtn').onclick = () => { $('#handoff').hidden = true; oppMark = G.events.length - 0; render(); advance(); }; }
 // Acciones sin decisión del jugador humano: las ejecuta el motor automáticamente
 function forcedAction() {
@@ -408,21 +510,20 @@ function describeAuto(a) {
   const T = { pass: 'No puedes hacer nada útil: el motor pasa tu turno.', discard: 'Solo puedes descartar un dado: el motor lo descarta.', endCommunity: 'Fin de la fase de Comunidad: no hay nada que decidir.', assign: 'Asignación de dados a la Caza: única opción posible.', fhide: 'La Comunidad se oculta.', fmove: 'La Comunidad avanza (única opción).', drawCard: 'Robas una carta (única opción).', battleChoice: 'Decisión única en la batalla: el motor la aplica.' };
   return T[a.t] || `Acción única disponible (${a.t}): el motor la ejecuta.`;
 }
-function announce(text, ok) { let d = document.getElementById('autoPop'); if (!d) { d = document.createElement('div'); d.id = 'autoPop'; d.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:#0008'; document.body.appendChild(d); }
-  d.style.display = 'flex'; d.innerHTML = `<div style="background:#2a2118;color:#f1e6cf;border:2px solid #d9a93f;border-radius:14px;padding:18px 22px;max-width:min(420px,88vw);font-size:15px"><p style="margin:0 0 14px">⚙ ${text}</p><button id="autoOk" style="width:100%;padding:10px;font-size:16px">OK</button></div>`; d.hidden = false;
-  document.getElementById('autoOk').onclick = () => { d.hidden = true; d.style.display = 'none'; d.innerHTML = ''; ok(); }; }
 function advance() {
   if (!G) return; if (G.winner) { if (cfg.vs === 'ai' && !G.learned) { G.learned = 1; Learn.end(G.winner.side); save(); const st = Learn.stats(); announce(`La IA ha aprendido de esta partida (${st.games} partidas, ${st.wins} victorias de la IA). Nivel ${cfg.level === 'easy' ? 'Fácil' : cfg.level === 'hard' ? 'Difícil' : 'Medio'}: sigue aprendiendo y adaptándose a tu estilo.`, () => {}); } return; }
-  const fa = forcedAction(); if (fa) { busy = true; render(); return void announce(describeAuto(fa), () => { busy = false; step(fa); }); }
+  const fa = forcedAction(); if (fa) { busy = true; render(); return void announce(describeAuto(fa), () => { busy = false; step({ ...fa, _pre: 1 }); }); }
   if (cfg.vs !== 'ai') return; const who = actorOf(G);
   if (who === cfg.human) { if (!G.events.length) oppMark = 0; return; }
   busy = true; render();
   setTimeout(() => {
-    const ai = who, lv = cfg.level === 'auto' ? 'medium' : cfg.level; if (G.battle) {} else if (G.phase === 'assign') { const a = { t: 'assign', n: chooseAssign(G, lv) }; Learn.noteAI(G, a); apply(G, a); }
+    const ai = who, lv = cfg.level === 'auto' ? 'medium' : cfg.level, pre = posSnap(), evN = G.events.length;
+    if (G.battle) {} else if (G.phase === 'assign') { const a = { t: 'assign', n: chooseAssign(G, lv) }; Learn.noteAI(G, a); apply(G, a); }
     else if (G.phase === 'community') apply(G, chooseCommunity(G, ai));
     else { const a = chooseAction(G, ai, lv); if (a) { Learn.noteAI(G, a); apply(G, a); } }
-    busy = false; save(); render(); advance();
-  }, 650);
+    save(); const newEv = G.events.slice(evN), fl = focusOf(newEv, pre); render();
+    follow(fl, newEv).then(() => { busy = false; render(); advance(); });
+  }, 650 / SET.speed);
 }
 Learn.load();
 // ---------- online (WebRTC sin servidor) ----------

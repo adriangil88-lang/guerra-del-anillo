@@ -261,3 +261,12 @@ El mod solo referencia el placeholder paste.ee/HueaF (8 KB, compartido con mucha
 - Camino del Oeste: casilla dibujada en el mar al oeste de Puertos Grises cuando la carta está en mesa (anchor [620,960]).
 - Entrenamiento por niveles (train_levels 12 iteraciones).
 - Reglas de batalla consultables (app/rulesb.js): botón 📖 en la barra superior y «Reglas de esta fase» en el panel de batalla; abre abierta la sección que toca (carta, tirada, bajas, cesar, retirada, asedio, salida…).
+
+## Etapa 10 (29-nov) — peticiones tras probar en iPad
+- Cartas reescaladas 2× (Lanczos + nitidez) en app/cards (el original del mod es 300×535; el texto no puede ser vectorial).
+- Popup de «Jugar carta» con la imagen de la carta; cartas del rival/auto se muestran en un aviso mientras la cámara las sigue.
+- user-select/callout desactivados salvo inputs. Menú «⋯» de partida: guardar (5 ranuras + exportar/importar .json), deshacer, ajustes, reglas.
+- Confirmación de cada acción (Ajustes → Sí/No). Deshacer sólo si no se consumió azar (rngState), no se robó carta ni loseta (firma sigOf).
+- Cámara que sigue eventos del rival y cambios automáticos (diffRegs); velocidad x1/2, normal, x2.
+- Marcador político renderizado sobre las 4 casillas del tablero (III, II, I, En Guerra), 3D y 2D.
+- Libro de reglas con buscador (app/rulebook.js + rulesbook.json generado por tools/mkrulebook.py): base, batalla, LoME, Consejo de Rivendel, WoME.
