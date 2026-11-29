@@ -80,4 +80,6 @@
 <div id="modal" class="screen" hidden><div class="sheet"><div class="sheet-h"><b id="modalT"></b><button id="modalX">✕</button></div><div id="modalB"></div></div></div>
 <div id="handoff" class="screen" hidden><div class="menu-card"><h2 id="handT"></h2><p>Pasa el dispositivo al otro jugador y pulsa para continuar.</p><button class="primary" id="handBtn">Continuar</button></div></div>
 <script type="module" src="app.js"></script>
+<script>window.OFFLINE_CFG={key:'wotr',data:'wotr-data',list:async function(){var l=await (await fetch('files.json')).json();return l.filter(function(f){return f!=='files.json'})}};</script>
+<script src="offline.js"></script>
 </body></html>

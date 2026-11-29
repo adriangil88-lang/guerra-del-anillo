@@ -564,9 +564,7 @@ function openAI() { const st = Learn.stats();
   $('#aiReset').onclick = () => { Learn.reset(); closeModal(); }; }
 if ($('#aiBtn')) $('#aiBtn').onclick = openAI;
 { const upd = () => { $('#aiOpts').style.display = cfg.vs === 'hot' ? 'none' : ''; $('#lvlBox').style.display = cfg.vs === 'ai' ? '' : 'none'; $('#startBtn').textContent = cfg.vs === 'net' ? 'Online: crear o unirse' : 'Empezar partida'; $('#aiBtn').style.display = cfg.vs === 'net' ? 'none' : ''; }; document.querySelectorAll('#modeSeg button').forEach((b) => b.addEventListener('click', upd)); upd(); }
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.addEventListener('message', (e) => { const d = e.data || {}; if (d.offline) { let b = document.getElementById('offBadge'); if (!b) { b = document.createElement('div'); b.id = 'offBadge'; b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;background:#241d12;color:#f1e6cf;border:1px solid #d9a93f;border-radius:8px;padding:4px 8px;font:12px sans-serif;pointer-events:none'; document.body.appendChild(b); } b.textContent = d.offline === 'ready' ? '✔ Listo para jugar sin conexión' : `Descargando para uso sin conexión… ${d.done}/${d.total}`; if (d.offline === 'ready') setTimeout(() => b.remove(), 6000); } });
-  navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../', updateViaCache: 'none' }).catch(() => {});
 window.__dbg = { step: (a) => step(a), onRegion: (r) => onRegion(r), pick: (a) => armyPick(a), B3: () => B3, sv: (v) => { Object.assign(view, v); setView(); }, B3x: 0, zoom, get G() { return G; }, cfg: () => cfg, render: () => render() };
 
 $('#btnView').onclick = () => {

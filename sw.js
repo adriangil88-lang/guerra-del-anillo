@@ -1,23 +1,23 @@
-// Service worker único (alcance: raíz del repositorio) — precarga TODA la app para jugar sin conexión
-const V = 'wotr-v4', B = new URL('./', self.location).href;
-self.addEventListener('install', (e) => e.waitUntil((async () => {
-  const c = await caches.open(V);
-  let list = []; try { list = await (await fetch(B + 'app/files.json', { cache: 'no-cache' })).json(); } catch (_) {}
-  const urls = [B, B + 'index.html', B + 'app/', B + 'app/index.html'].concat(list.map((f) => B + 'app/' + f));
-  let done = 0; const say = async (m) => { for (const cl of await self.clients.matchAll({ includeUncontrolled: true })) cl.postMessage(m); };
-  const q = urls.slice(); const worker = async () => { while (q.length) { const u = q.shift(); try { const r = await fetch(u, { cache: 'reload' }); if (r.ok) await c.put(u, r); } catch (_) {} done++; if (done % 20 === 0) say({ offline: 'progress', done, total: urls.length }); } };
-  await Promise.all([worker(), worker(), worker(), worker()]); say({ offline: 'ready', done, total: urls.length });
-  self.skipWaiting();
-})()));
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith((async () => {
-    const c = await caches.open(V); const hit = await c.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then((r) => { if (r.ok && e.request.url.startsWith(B)) c.put(e.request, r.clone()); return r; }).catch(() => null);
-    if (hit) { e.waitUntil(net); return hit; }
-    const r = await net; if (r) return r;
-    if (e.request.mode === 'navigate') return (await c.match(B + 'app/')) || Response.error();
-    return Response.error();
-  })());
-});
+// Service worker único (alcance: raíz del repositorio). GENERADO por tools/mk_sw.py (no editar a mano).
+//  - V: archivos base; instalación ATÓMICA (si falla una descarga no se instala y se conserva la versión anterior).
+//  - DATA: recursos pesados (cards, models, tiles, units, board.jpg) en caché persistente: no se borra al actualizar;
+//    solo se eliminan los que ya no figuran en app/files.json. Los descarga y verifica app/offline.js.
+const V='wotr-v5',DATA='wotr-data',B=new URL('./',self.location).href;
+const BASE=["", "index.html", "app/", "app/index.html", "app/files.json", "app/app.js", "app/gl3d.js", "app/icon-192.png", "app/icon-512.png", "app/manifest.webmanifest", "app/offline.js", "app/rulebook.js", "app/rulesb.js", "app/rulesbook.json", "app/src/ai.js", "app/src/ai_weights.js", "app/src/ai_weights_lv.js", "app/src/ai_weights_wome.js", "app/src/altcards.js", "app/src/cards.js", "app/src/cardtext.js", "app/src/characters.js", "app/src/combatcards.js", "app/src/data.js", "app/src/engine1.js", "app/src/engine2.js", "app/src/engine3.js", "app/src/engine4.js", "app/src/game.js", "app/src/learn.js", "app/src/lome.js", "app/src/lome_events.js", "app/src/lords.js", "app/src/net.js", "app/src/rivendell.js", "app/src/wome.js", "app/src/wome_act.js", "app/src/wome_ctb.js", "app/src/wome_data.js", "app/src/wome_dual.js", "app/src/wome_fx.js", "app/style.css"];
+const ASSET=/\/app\/(cards|models|tiles|units)\/|\/app\/board\.jpg$/;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function getOk(u){let last;for(let i=0;i<4;i++){try{const r=await fetch(u,{cache:'reload'});if(r.ok)return r;last=new Error(u+' '+r.status)}catch(e){last=e}await sleep(400*(i+1))}throw last}
+self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);const q=BASE.map(f=>B+f);
+  const w=async()=>{while(q.length){const u=q.shift();await c.put(u,await getOk(u))}};
+  await Promise.all([w(),w(),w(),w()]);
+  await self.skipWaiting()})())});
+async function prune(){try{const r=await (await caches.open(V)).match(B+'app/files.json');if(!r)return;const ok=new Set((await r.json()).map(f=>B+'app/'+f));const d=await caches.open(DATA);
+  for(const q of await d.keys())if(!ok.has(q.url))await d.delete(q)}catch(_){}}
+self.addEventListener('activate',e=>{e.waitUntil((async()=>{
+  for(const k of await caches.keys())if(k!==V&&k!==DATA)await caches.delete(k);
+  await prune();await self.clients.claim()})())});
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin||!r.url.startsWith(B))return;
+  e.respondWith((async()=>{const hit=await caches.match(r,{ignoreSearch:true});if(hit)return hit;
+    try{const res=await fetch(r);if(res.status===200){const into=ASSET.test(u.pathname)?DATA:V;const cp=res.clone();caches.open(into).then(c=>c.put(r,cp)).catch(()=>{})}return res}
+    catch(_){if(r.mode==='navigate'){for(const f of ['app/','app/index.html','index.html']){const h=await caches.match(B+f);if(h)return h}}
+      return new Response('',{status:504,statusText:'Sin conexion'})}})())});

@@ -270,3 +270,8 @@ El mod solo referencia el placeholder paste.ee/HueaF (8 KB, compartido con mucha
 - Cámara que sigue eventos del rival y cambios automáticos (diffRegs); velocidad x1/2, normal, x2.
 - Marcador político renderizado sobre las 4 casillas del tablero (III, II, I, En Guerra), 3D y 2D.
 - Libro de reglas con buscador (app/rulebook.js + rulesbook.json generado por tools/mkrulebook.py): base, batalla, LoME, Consejo de Rivendel, WoME.
+
+## Service worker / modo sin conexión (IMPORTANTE)
+Tras cada build ejecutar `python3 tools/mk_sw.py`: regenera `app/files.json` (todos los archivos de app/) y `sw.js` (sube la versión V).
+No regenerar `sw.js` con otro script: éste tiene instalación atómica y caché persistente `wotr-data`; el anterior dejaba la caché vacía
+si fallaba la red durante una actualización. `app/offline.js` descarga, verifica y avisa («✔ Instalación completa»).
