@@ -226,7 +226,7 @@ const wkIn = (st) => !!st.minions?.rey;
 const aragornIn = (st) => !!st.comp?.Aragorn || st.fellowship.members.includes('Aragorn');
 const aragornRegion = (st) => st.comp?.Aragorn?.region || (st.fellowship.members.includes('Aragorn') ? st.fellowship.region : null);
 function recruitNaz(st, r, k) { for (let i = 0; i < k; i++) M.recruit(st, 'S', r, 'z'); }
-EFFECTS.ePL12 = { ok: (st) => wkIn(st), run: (st) => { const from = st.minions.rey; if (from !== 'Angmar') M.moveForces(st, from, 'Angmar', { units: {}, leaders: { S: 2 }, nazgul: 0 }); st.minions.rey = 'Angmar'; place(st, 'S', 'Angmar', 'r', 2); place(st, 'S', 'Angmar', 'e', 1); } };
+EFFECTS.ePL12 = { ok: (st) => wkIn(st) && M.sideUnits(st, 'Angmar', FP) === 0, run: (st) => { const from = st.minions.rey; if (from !== 'Angmar') M.moveForces(st, from, 'Angmar', { units: {}, leaders: { S: 2 }, nazgul: 0 }); st.minions.rey = 'Angmar'; place(st, 'S', 'Angmar', 'r', 2); place(st, 'S', 'Angmar', 'e', 1); } };
 EFFECTS.ePL17 = { ok: (st) => sarumanIn(st), run: (st) => { if (ownedFree(st, 'Tierras Brunas del Norte', SH)) place(st, 'I', 'Tierras Brunas del Norte', 'r', 2); if (ownedFree(st, 'Tierras Brunas del Sur', SH)) place(st, 'I', 'Tierras Brunas del Sur', 'r', 2); if (ownedFree(st, 'Orthanc', SH)) for (let i = 0; i < 2; i++) place(st, 'I', 'Orthanc', st.reserves.I.e > 0 ? 'e' : 'r'); } };
 EFFECTS.ePL21 = { ok: (st) => aragornIn(st), run: (st) => { if (ownedFree(st, 'Minas Morgul', SH)) { place(st, 'S', 'Minas Morgul', 'r', 5); recruitNaz(st, 'Minas Morgul', 1); } } };
 EFFECTS.ePL1 = { ok: (st) => atWar(st, 'S') && atWar(st, 'H') && M.sideUnits(st, 'Umbar', SH) > 0, run: (st) => {
