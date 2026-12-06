@@ -8,7 +8,7 @@ import TRAINED_WOME from './ai_weights_wome.js';
 import TRAINED_LV from './ai_weights_lv.js';
 
 export const LEARN = { W: {}, prior: {}, mult: {} }; // aprendizaje en el dispositivo (learn.js lo rellena)
-export const DEFAULT_W = { dist: 1.5, vp: 6, units: 0.6, step: 1.2, corr: 2.2, prog: 0.5, settle: 1.5, leadership: 0.3, pressure: 0.25, fig: 0.4, facHand: 0.15 };
+export const DEFAULT_W = { dist: 1.5, vp: 6, units: 0.6, step: 1.2, corr: 2.2, prog: 0.5, settle: 1.5, leadership: 0.3, pressure: 0.25, fig: 0.4, facHand: 0.15, bRet: 1, bCease: 0.5, bCard: 0.8, bSelf: 0.5 };
 
 function fastClone(st) { const ev = st.events, lb = st.lastBattle; st.events = []; st.lastBattle = null; const c = clone(st); st.events = ev; st.lastBattle = lb; c.events = []; return c; }
 const KS = { deadmen: 'FP', eagles: 'FP', ents: 'FP', corsairs: 'SH', spiders: 'SH', dunl: 'SH' };
@@ -62,6 +62,7 @@ function splitVariants(st, s, acts) {
   } return out; }
 export function chooseAction(st, s, level = 'medium', W = null, rnd = Math.random) {
   if (!W) { W = st.wome?.on ? { ...DEFAULT_W, ...TRAINED, ...TRAINED_WOME } : { ...DEFAULT_W, ...TRAINED }; Object.assign(W, TRAINED_LV[level] || {}); for (const k in LEARN.W) W[k] = LEARN.W[k]; for (const k in LEARN.mult) if (W[k] !== undefined) W[k] *= LEARN.mult[k]; }
+  { const w = W || {}; st.bpar = { ...(st.bpar || {}), [s]: { ret: w.bRet ?? 1, cease: w.bCease ?? 0.5, card: w.bCard ?? 0.8, self: w.bSelf ?? 0.5 } }; }
   let acts = legalActions(st, s); if (!acts.length) return null;
   if (level !== 'easy') acts = acts.concat(splitVariants(st, s, acts));
   if (level === 'easy') {

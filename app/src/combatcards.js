@@ -18,7 +18,7 @@ export const COMBAT = {
   'La furia de los Ents': { req: (c) => inRohanLike(c.r), fx: (c) => own(c, 2) },
   'Posición ventajosa': { req: (c) => c.nationFP, fx: (c) => ({ [c.mySlot === 'A' ? 'modD' : 'modA']: -1 }) },
   'Muro de escudos': { req: () => true, fx: (c) => ({ cancel: c.mySlot }) },
-  'Gran hueste': { req: (c) => c.mine.units >= 2 * c.opp.units, fx: (c) => ({ [c.mySlot === 'A' ? 'autoA' : 'autoD']: 1 }) },
+  'Gran hueste': { req: () => true, fx: (c) => ({ great: c.mySlot }) },
   'Confusión': { req: () => true, fx: (c) => ({ onesSelf: c.mySlot === 'A' ? 'D' : 'A' }) },
   'Sin cuartel': { req: () => true, fx: (c) => ({ noQuarter: c.mySlot }) },
   'Carga': { req: (c) => c.mine.elite > 0, fx: () => ({ preElite: 1 }) },
@@ -60,6 +60,7 @@ export function chooseCombatCard(st, s, ctx, level = 'medium') {
     if (nm === 'Exploradores' && ctx.mine.units >= ctx.opp.units) continue;
     if (['Asalto implacable','Embestida'].includes(nm) && ctx.mine.units < 4) continue;
     const v = nm === 'Lucha enconada' ? (ctx.mine.units >= ctx.opp.units ? 1 : 0.2) : nm === 'Batalla desesperada' ? 0.5 : 1;
+    if (v < Math.max(0, 1 - (st.bpar?.[s]?.card ?? 0.8))) continue;
     if (v > bv) { bv = v; best = h; } }
   return best;
 }

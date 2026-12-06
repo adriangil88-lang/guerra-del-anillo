@@ -62,6 +62,7 @@ export function combatRound(st, r, attSide, opts = {}) {
   if (opts.noQuarter === 'A' && ra.hits >= 1) ra.hits++; if (opts.noQuarter === 'D' && rd.hits >= 1) rd.hits++;
   rd.hits += ra.self; ra.hits += rd.self;
   ra.hits += opts.autoA || 0; rd.hits += opts.autoD || 0;
+  if (opts.great) { const ua = Math.max(0, A.units - rd.hits), ud = Math.max(0, D.units - ra.hits); if (opts.great === 'A' && ua > 0 && ua >= 2 * ud) ra.hits++; if (opts.great === 'D' && ud > 0 && ud >= 2 * ua) rd.hits++; } // Gran hueste: tras retirar bajas, al menos el doble
   if (opts.cancel === 'A' && rd.hits >= 2) rd.hits--; if (opts.cancel === 'D' && ra.hits >= 2) ra.hits--;
   out.attHits = ra.hits; out.defHits = rd.hits; out.rolls = { att: ra, def: rd };
   return out;
@@ -99,8 +100,8 @@ export function applyHits(st, r, s, hits, prefer = null) {
 
 // Política automática (primera versión): decisiones del jugador se añadirán como estados pendientes
 const pol = {
-  defRetreat: (st, r, rounds, A, D) => D.units + 0.5 * D.lead <= A.units + 0.5 * A.lead,
-  attCease: (st, r, rounds, A, D) => A.units + 0.5 * A.lead < 0.5 * (D.units + 0.5 * D.lead),
+  defRetreat: (st, r, rounds, A, D, sd) => D.units + 0.5 * D.lead <= (st.bpar?.[sd]?.ret ?? 1) * (A.units + 0.5 * A.lead),
+  attCease: (st, r, rounds, A, D, sd) => A.units + 0.5 * A.lead < (st.bpar?.[sd]?.cease ?? 0.5) * (D.units + 0.5 * D.lead),
 };
 export function cleanupSieges(st) {
   for (const r of Object.keys(st.besieged || {})) {
@@ -152,7 +153,7 @@ export function battleRun(st) {
       const A = sideForce(st, r, att), D = sideForce(st, r, def);
       if (B.holds && isStronghold(r) && !st.besieged[r] && D.units > 0) {
         if (isHuman(st, def) && B.picks.retreat === undefined) { B.wait = { side: def, kind: 'retreat' }; return; }
-        const go = B.picks.retreat !== undefined ? B.picks.retreat : pol.defRetreat(st, r, B.rounds, A, D);
+        const go = B.picks.retreat !== undefined ? B.picks.retreat : pol.defRetreat(st, r, B.rounds, A, D, def);
         B.picks.retreat = undefined;
         if (go) { st.besieged[r] = { def }; trimGarrison(st, r, def); B.log.push({ ended: 'siege' }); return battleEnd(st); }
       }
@@ -212,7 +213,7 @@ export function battleRun(st) {
       const dead = () => sideForce(st, r, att).units === 0 || sideForce(st, r, def).units === 0;
       // ataques/impactos previos a la tirada
       for (const [sd, slot, en] of slots) { const f = flags[slot]; if (!f) continue;
-        if (f.selfPre !== undefined) { const nP = Math.min(B.picks['n' + slot] ?? f.selfPre, sideForce(st, r, sd).units); if (nP > 0) { applyHits(st, r, sd, nP); opts[slot === 'A' ? 'modAtt' : 'modDef'] = (opts[slot === 'A' ? 'modAtt' : 'modDef'] || 0) + nP; extra.push({ side: sd, self: nP }); } }
+        if (f.selfPre !== undefined) { const nP = Math.min(B.picks['n' + slot] ?? Math.round(f.selfPre * ((st.bpar?.[sd]?.self ?? 0.5) / 0.5)), sideForce(st, r, sd).units); if (nP > 0) { applyHits(st, r, sd, nP); opts[slot === 'A' ? 'modAtt' : 'modDef'] = (opts[slot === 'A' ? 'modAtt' : 'modDef'] || 0) + nP; extra.push({ side: sd, self: nP }); } }
         if (f.durin) { const h = xdice(3, (d) => d >= 4); if (h) applyHits(st, r, en, h); extra.push({ side: sd, pre: h, durin: true }); }
         if (dead()) break;
         if (f.preElite || f.preLead) { const F = sideForce(st, r, sd); const n = Math.min(5, f.preElite ? F.elite : F.lead); const h = xdice(n, (d) => d >= 5); if (h) applyHits(st, r, en, h); extra.push({ side: sd, pre: h }); }
@@ -248,7 +249,7 @@ export function battleRun(st) {
       // ataques tras las bajas
       for (const [sd, slot, en] of slots) { if (dead()) break; const f = flags[slot];
         if (f.postElite) { const n = Math.min(5, sideForce(st, r, sd).elite); const h = xdice(n, (d) => d >= 5); if (h) applyHits(st, r, en, h); extra.push({ side: sd, post: h }); }
-        if (f.selfPost !== undefined) { const k = Math.min(B.picks['n' + slot] ?? f.selfPost, sideForce(st, r, sd).units); if (k) { applyHits(st, r, sd, k); const h = xdice(k, (d) => d >= 4); if (h) applyHits(st, r, en, h); extra.push({ side: sd, self: k, post: h }); } } }
+        if (f.selfPost !== undefined) { const k = Math.min(B.picks['n' + slot] ?? Math.round(f.selfPost * ((st.bpar?.[sd]?.self ?? 0.5) / 0.5)), sideForce(st, r, sd).units); if (k) { applyHits(st, r, sd, k); const h = xdice(k, (d) => d >= 4); if (h) applyHits(st, r, en, h); extra.push({ side: sd, self: k, post: h }); } } }
       B.log.push({ round: B.rounds, attHits: res.attHits, defHits: res.defHits, rolls: res.rolls, defLoss: ld, attLoss: la, cards: used, extra });
       B.picks = {};
       const A2 = sideForce(st, r, att), D2 = sideForce(st, r, def);
@@ -263,7 +264,7 @@ export function battleRun(st) {
       const opts = [...(evil ? ['evil'] : []), ...(nat ? ['elite'] : []), ...(cors ? ['corsair'] : [])];
       if (!opts.length) { B.log.push({ ended: 'siege round' }); return battleEnd(st); }
       if (isHuman(st, att) && B.picks.sx === undefined) { B.wait = { side: att, kind: 'siegeExt', options: opts }; return; }
-      const ch = B.picks.sx !== undefined ? B.picks.sx : (!pol.attCease(st, r, B.rounds, A2, D2) ? (evil ? 'evil' : cors ? 'corsair' : 'elite') : null);
+      const ch = B.picks.sx !== undefined ? B.picks.sx : (!pol.attCease(st, r, B.rounds, A2, D2, att) ? (evil ? 'evil' : cors ? 'corsair' : 'elite') : null);
       B.picks.sx = undefined;
       if (!ch) { B.log.push({ ended: 'siege round' }); return battleEnd(st); }
       if (ch === 'evil') { B.evilUsed = true; B.log.push({ round: B.rounds, extra: [{ side: att, evil: true }] }); } else if (ch === 'corsair') { WM.removeFig(st, 'corsairs', r, 1); } else { st.units[r][nat].e--; st.units[r][nat].r++; B.log.push({ round: B.rounds, extra: [{ side: att, reduced: nat }] }); }
@@ -283,7 +284,7 @@ export function battleRun(st) {
       if (B.noCease) { B.step = 'retreatField'; } else {
       const A2 = sideForce(st, r, att), D2 = sideForce(st, r, def);
       if (isHuman(st, att) && B.picks.cease === undefined && !B.forceStop?.[att]) { B.wait = { side: att, kind: 'cease' }; return; }
-      const stop = B.forceStop?.[att] ? true : B.picks.cease !== undefined ? B.picks.cease : pol.attCease(st, r, B.rounds, A2, D2);
+      const stop = B.forceStop?.[att] ? true : B.picks.cease !== undefined ? B.picks.cease : pol.attCease(st, r, B.rounds, A2, D2, att);
       B.picks.cease = undefined;
       if (stop) { B.log.push({ ended: 'attacker ceases' }); return battleEnd(st); }
       B.step = 'retreatField';

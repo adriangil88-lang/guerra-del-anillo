@@ -21,7 +21,7 @@ export const handLim = (st, s) => 6 + (altOn(st, s, 'Bill the Pony') ? 2 : 0);
 export function trimHand(st, s, force) { if (!force) return; const c = st.cards[s]; const lim = handLim(st, s); while (c.hand.length > lim) { const k = Math.floor(rand(st) * c.hand.length); c.discard.push(c.hand.splice(k, 1)[0]); } }
 
 const free = (st, r, s) => M.sideUnits(st, r, M.other(s)) === 0;
-export function place(st, n, r, kind, k = 1) { let c = 0; for (let x = 0; x < k; x++) { const res = st.reserves[n]; if (res[kind] > 0) { res[kind]--; if (kind === 'r' || kind === 'e') { const u = M.unitsAt(st, r); u[n] = u[n] || { r: 0, e: 0 }; u[n][kind]++; } else if (kind === 'l') { const l = M.leadersAt(st, r); l[n] = (l[n] || 0) + 1; } c++; } } M.enforceStacking(st, r, side(n)); return c; }
+export function place(st, n, r, kind, k = 1) { let c = 0; if (kind !== 'l' || true) { if (M.sideUnits(st, r, M.other(side(n))) > 0 && !st.besieged[r]) return 0; } for (let x = 0; x < k; x++) { const res = st.reserves[n]; if (res[kind] > 0) { res[kind]--; if (kind === 'r' || kind === 'e') { const u = M.unitsAt(st, r); u[n] = u[n] || { r: 0, e: 0 }; u[n][kind]++; } else if (kind === 'l') { const l = M.leadersAt(st, r); l[n] = (l[n] || 0) + 1; } c++; } } M.enforceStacking(st, r, side(n)); return c; }
 export const best = (st, n, r) => (st.reserves[n].e > 0 ? 'e' : 'r');
 const atWar = (st, n) => M.atWar(st, n);
 export const heal = (st, k) => { const f = st.fellowship; f.corruption = Math.max(0, f.corruption - k); };

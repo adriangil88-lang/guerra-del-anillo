@@ -64,7 +64,7 @@ const D = [
   ['SP Event-S3', 0, SH, 'strat', 'Mûmakil Herd', 'Persistente: con ≥3 Élites de Sureños y Orientales en batalla, +1 calavera en la 1ª ronda.', () => true, () => {}, 1],
   ['SP Event-S3', 2, SH, 'strat', 'Olog-Hai', 'Persistente: con ≥3 Élites de Sauron en batalla, +1 calavera en la 1ª ronda.', () => true, () => {}, 1],
   ['SP Event-C+S4', 8, SH, 'strat', "Wargs' Ambush", 'Persistente: con ≥3 Élites de Isengard en batalla, +1 calavera en la 1ª ronda.', () => true, () => {}, 1],
-  ['SP Event-C+S4', 1, SH, 'char', 'The Watcher in the Water', 'Cond: Moria no conquistada. Persistente: si la Comunidad revelada se mueve a Moria, 2 de daño de Caza.', (st) => M.settlementOwner(st, 'Moria') !== SH, () => {}, 1],
+  ['SP Event-C+S4', 1, SH, 'char', 'The Watcher in the Water', 'Cond: Moria no conquistada. Persistente: si la Comunidad revelada se mueve a Moria, 2 de daño de Caza.', (st) => M.settlementOwner(st, 'Moria') !== FP, () => {}, 1],
   ['SP Event-C3', 4, SH, 'char', 'Shelob', 'Cond: Minas Morgul no conquistada. Persistente: si la Comunidad revelada se mueve a Minas Morgul, 3 de daño de Caza.', (st) => M.settlementOwner(st, 'Minas Morgul') !== FP, () => {}, 1],
   ['SP Event-C1', 0, SH, 'char', "Don't Follow the Lights!", 'Persistente: si la Comunidad revelada se mueve a Ithilien del Norte o Dagorlad, 2 de corrupción.', () => true, () => {}, 1],
   ['SP Event-C1', 3, SH, 'char', 'Black Gate Heavily Guarded', 'Cond: Morannon no conquistada. Persistente: la Comunidad no puede entrar en Mordor por Morannon.', (st) => M.settlementOwner(st, 'Morannon') !== FP, () => {}, 1],
