@@ -199,6 +199,7 @@ export function forgoilBegin(st, from, to) { const n = st.wome.fig.dunl[from] ||
 export function forgoilEnd(st) { const t = st.forgoilTmp; if (!t) return; st.forgoilTmp = null;
   // los Montañeses caídos son los primeros Regulares de Isengard perdidos; los supervivientes vuelven a ser figuras en la región donde terminó el Ejército
   const regs = [t.to, t.from].filter((r) => (st.units[r]?.I?.r || 0) > 0); const after = regs.reduce((a, r) => a + st.units[r].I.r, 0); const lost = Math.max(0, t.base - after);
+  st.reserves.I.r = Math.max(0, st.reserves.I.r - Math.min(lost, t.n)); // los Montañeses caídos no son piezas de Isengard: no pasan a sus refuerzos
   let surv = Math.max(0, t.n - lost); const where = regs[0] || t.from;
   if (surv > 0 && st.units[where]?.I) { surv = Math.min(surv, st.units[where].I.r); st.units[where].I.r -= surv; if (!st.units[where].I.r && !st.units[where].I.e) delete st.units[where].I; W.placeFig(st, 'dunl', where, surv); }
   W.checkFactions(st); }

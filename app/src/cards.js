@@ -4,7 +4,7 @@ import * as WM from './wome.js';
 import * as M from './engine2.js';
 import CT from './cardtext.js';
 import { rand } from './engine4.js';
-import { applyHits } from './engine3.js';
+import { applyHits, battleStart } from './engine3.js';
 export const CARD_TEXT = CT;
 const DECK = { FP: { strat: 'eSH', char: 'cSH' }, SH: { strat: 'ePL', char: 'cPL' } };
 export const cardKey = (s, d, i) => (i >= 100 ? `a${s}${i}` : `${DECK[s][d]}${i}`);
@@ -226,12 +226,13 @@ const aragornIn = (st) => !!st.comp?.Aragorn || st.fellowship.members.includes('
 const aragornRegion = (st) => st.comp?.Aragorn?.region || (st.fellowship.members.includes('Aragorn') ? st.fellowship.region : null);
 function recruitNaz(st, r, k) { for (let i = 0; i < k; i++) M.recruit(st, 'S', r, 'z'); }
 EFFECTS.ePL12 = { ok: (st) => wkIn(st), run: (st) => { const from = st.minions.rey; if (from !== 'Angmar') M.moveForces(st, from, 'Angmar', { units: {}, leaders: { S: 2 }, nazgul: 0 }); st.minions.rey = 'Angmar'; place(st, 'S', 'Angmar', 'r', 2); place(st, 'S', 'Angmar', 'e', 1); } };
-EFFECTS.ePL17 = { ok: (st) => sarumanIn(st), run: (st) => { place(st, 'I', 'Tierras Brunas del Norte', 'r', 2); place(st, 'I', 'Tierras Brunas del Sur', 'r', 2); for (let i = 0; i < 2; i++) place(st, 'I', 'Orthanc', st.reserves.I.e > 0 ? 'e' : 'r'); } };
-EFFECTS.ePL21 = { ok: (st) => aragornIn(st), run: (st) => { place(st, 'S', 'Minas Morgul', 'r', 5); recruitNaz(st, 'Minas Morgul', 1); } };
+EFFECTS.ePL17 = { ok: (st) => sarumanIn(st), run: (st) => { if (ownedFree(st, 'Tierras Brunas del Norte', SH)) place(st, 'I', 'Tierras Brunas del Norte', 'r', 2); if (ownedFree(st, 'Tierras Brunas del Sur', SH)) place(st, 'I', 'Tierras Brunas del Sur', 'r', 2); if (ownedFree(st, 'Orthanc', SH)) for (let i = 0; i < 2; i++) place(st, 'I', 'Orthanc', st.reserves.I.e > 0 ? 'e' : 'r'); } };
+EFFECTS.ePL21 = { ok: (st) => aragornIn(st), run: (st) => { if (ownedFree(st, 'Minas Morgul', SH)) { place(st, 'S', 'Minas Morgul', 'r', 5); recruitNaz(st, 'Minas Morgul', 1); } } };
 EFFECTS.ePL1 = { ok: (st) => atWar(st, 'S') && atWar(st, 'H') && M.sideUnits(st, 'Umbar', SH) > 0, run: (st) => {
   const dst = ['Pelargir', 'Dol Amroth'].sort((a, b) => M.sideUnits(st, b, FP) - M.sideUnits(st, a, FP))[0];
-  const mv = whole(st, 'Umbar', SH); mv.nazgul = 0; M.moveForces(st, 'Umbar', dst, mv); M.captureIfEnemy(st, dst, SH);
-  if (M.sideUnits(st, dst, FP) > 0) { const sieged = !!st.besieged[dst]; applyHits(st, dst, FP, hitsOf(st, Math.min(5, M.sideUnits(st, dst, SH)), 4)); applyHits(st, dst, SH, hitsOf(st, Math.min(5, M.sideUnits(st, dst, FP)), 4)); } } };
+  const sieged0 = !!st.besieged[dst]; const mv = whole(st, 'Umbar', SH); mv.nazgul = 0; M.moveForces(st, 'Umbar', dst, mv); M.captureIfEnemy(st, dst, SH);
+  // batalla real (motor de batalla): el atacante no puede cesar salvo que el ejército PL ya estuviera asediado
+  if (M.sideUnits(st, dst, FP) > 0) { st.pendingFrom = 'Umbar'; st.cardBattle = true; battleStart(st, dst, SH, SH, { noCease: !sieged0, cardAttack: 'Corsarios de Umbar' }); } } };
 const sieger = (st, nat) => Object.keys(st.besieged).filter((r) => st.besieged[r]?.def === FP && Object.keys(st.units[r] || {}).some((n) => n === nat && (st.units[r][n].r + st.units[r][n].e) > 0));
 EFFECTS.ePL4 = { ok: (st) => sarumanIn(st) && sieger(st, 'I').length > 0, run: (st) => { const r = sieger(st, 'I')[0]; for (let i = 0; i < 3 && M.sideUnits(st, r, FP) > 0; i++) applyHits(st, r, FP, hitsOf(st, Math.min(5, M.sideUnits(st, r, SH)), 5)); } };
 EFFECTS.cPL1 = { ok: (st) => wkIn(st) && st.besieged[st.minions.rey]?.def === FP, run: (st) => { const r = st.minions.rey; for (let i = 0; i < 3 && M.sideUnits(st, r, FP) > 0; i++) applyHits(st, r, FP, hitsOf(st, Math.min(5, M.sideUnits(st, r, SH)), 5)); } };

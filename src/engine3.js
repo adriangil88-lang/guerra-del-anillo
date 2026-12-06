@@ -331,6 +331,11 @@ export function battleApplyChoice(st, value) {
 }
 function battleEnd(st) { const B = st.battle;
   if (altOn(st, FP, 'Arwen') && !st.arwenUsed && st.dice?.FP && sideUnits(st, B.r, FP) > 0 && sideUnits(st, B.r, SH) === 0 && Object.entries(st.comp || {}).some(([n, c]) => c.region === B.r && /^(Aragorn|Trancos|Elessar)/.test(n))) { st.arwenUsed = true; st.dice.FP.push({ f: DICE_FACES_FP[roll(st) - 1], used: false }); } // Arwen (alt.)
+  // Si el atacante cesa (o no puede continuar) y el defensor sigue en la región sin quedar asediado, el ejército atacante vuelve a su región de origen
+  if (st.pendingFrom && !B.siege && !B.sally && st.pendingFrom !== B.r && !st.besieged?.[B.r] && sideUnits(st, B.r, B.def) + Object.keys(leadersAt(st, B.r)).filter((n) => side(n) === B.def).length > 0) {
+    const mv = { units: {}, leaders: {}, nazgul: 0 }; for (const [n, u] of Object.entries(st.units[B.r] || {})) if (side(n) === B.att && u.r + u.e > 0) mv.units[n] = { r: u.r, e: u.e };
+    for (const [n, c] of Object.entries(st.leaders[B.r] || {})) if (side(n) === B.att && c > 0) mv.leaders[n] = c; if (B.att === SH && st.nazgul[B.r]) mv.nazgul = st.nazgul[B.r];
+    if (Object.keys(mv.units).length || Object.keys(mv.leaders).length || mv.nazgul) { moveForces(st, B.r, st.pendingFrom, mv); B.log.push({ returned: st.pendingFrom }); } }
   cleanupSieges(st); st.lastBattle = { r: B.r, att: B.att, log: B.log, actor: B.actor, from: st.pendingFrom }; st.battle = null; }
 
 // compatibilidad (batalla automática sin pausas)
