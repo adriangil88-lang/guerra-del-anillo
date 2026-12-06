@@ -365,7 +365,7 @@ export function apply(st, a) {
   const bf = LE.beforeApply(st, a, s0); const hadImm = !!st.imm; if (hadImm && !['pick'].includes(a.t) && !st.battle) st.toAct = st.imm.side;
   apply0(st, a);
   LE.afterApply(st, a, s0, bf);
-  if (!st.pick) for (const sd of [FP, SH]) if (st.cards[sd].hand.length > 6) C.trimHand(st, sd); // máx. 6 cartas en mano: el exceso se descarta de inmediato
+  if (!st.pick && !st.battle) for (const sd of [FP, SH]) if (st.cards[sd].hand.length > C.handLim(st, sd)) { LE.startPick(st, sd, `Mano máxima: descarta ${st.cards[sd].hand.length - C.handLim(st, sd)} carta(s)`, st.cards[sd].hand.map((x, i) => ({ id: i, label: LE.cardTitle(sd, x) })), 'trim', { side: sd }); break; } // máx. 6 cartas en mano: el exceso se descarta de inmediato
   if (!st.battle) for (const r of Object.keys(st.units)) for (const sd of [FP, SH]) M.enforceStacking(st, r, sd); // límite de 10 unidades por región: al final de cualquier acción el exceso vuelve a refuerzos
   if (st.smeagolDrawn && !st.huntPending) { st.smeagolDrawn = false; if (LE.wwgbOpts) { const o = LE.wwgbOpts(st); if (o) LE.startPick(st, SH, 'No volveremos atrás: ¿añadir 2 de Corrupción?', o, 'wwgb'); } }
   if (st.rear && !st.battle) putRear(st);

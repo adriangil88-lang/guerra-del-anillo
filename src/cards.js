@@ -16,7 +16,8 @@ export function initDecks(st) {
 function sh(st, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(st) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function drawFrom(st, s, d) { const c = st.cards[s]; if (!c[d].length) return false; c.hand.push({ d, i: c[d].pop() }); return true; }
 export function drawTurn(st, s) { const c = st.cards[s]; drawFrom(st, s, 'strat'); drawFrom(st, s, 'char'); trimHand(st, s); }
-export function trimHand(st, s) { const c = st.cards[s]; const lim = 6 + (altOn(st, s, 'Bill the Pony') ? 2 : 0); while (c.hand.length > lim) { const k = Math.floor(rand(st) * c.hand.length); c.discard.push(c.hand.splice(k, 1)[0]); } }
+export const handLim = (st, s) => 6 + (altOn(st, s, 'Bill the Pony') ? 2 : 0);
+export function trimHand(st, s, force) { if (!force) return; const c = st.cards[s]; const lim = handLim(st, s); while (c.hand.length > lim) { const k = Math.floor(rand(st) * c.hand.length); c.discard.push(c.hand.splice(k, 1)[0]); } }
 
 const free = (st, r, s) => M.sideUnits(st, r, M.other(s)) === 0;
 export function place(st, n, r, kind, k = 1) { let c = 0; for (let x = 0; x < k; x++) { const res = st.reserves[n]; if (res[kind] > 0) { res[kind]--; if (kind === 'r' || kind === 'e') { const u = M.unitsAt(st, r); u[n] = u[n] || { r: 0, e: 0 }; u[n][kind]++; } else if (kind === 'l') { const l = M.leadersAt(st, r); l[n] = (l[n] || 0) + 1; } c++; } } M.enforceStacking(st, r, side(n)); return c; }

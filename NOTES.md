@@ -281,3 +281,6 @@ si fallaba la red durante una actualización. `app/offline.js` descarga, verific
 
 ## Auditor de autojuego (tools/audit.mjs) — 6-dic-2026
 `node tools/audit.mjs <partidas> <semilla0>` (con `MORDOR=1` parte con la Comunidad en Morannon/Minas Morgul). Partidas IA/aleatorias deterministas con todas las combinaciones de expansiones; tras cada acción comprueba invariantes y transiciones del reglamento (conservación de piezas, límite 10 por región y 5 en baluarte asediado, activación por ejército enemigo, reglas de Comunidad/Mordor/Búsqueda, reclutar, política, victoria militar, tiradas de batalla) y lista la cobertura. Fallos reales corregidos: atacante que cesa vuelve a su origen; reclutar/cartas respetan límite 10 y asentamiento libre; Corsarios de Umbar usa la batalla real; anillos LoME sincronizados; curar solo en Ciudad/Baluarte; Ojo en Mordor cuenta dados PL; +1 Corrupción en Mordor solo si no se intenta mover/ocultar; límite de 6 cartas tras cada acción; captura del asentamiento tras Salida.
+
+### Descarte por exceso de mano (6-dic)
+El exceso de mano ya no es aleatorio: `apply` abre un `pick` ('trim') para que el jugador (o la IA) elija qué descartar. Pesos de IA reentrenados (easy/medium/hard, 25 iteraciones).
