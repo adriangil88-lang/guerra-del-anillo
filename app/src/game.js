@@ -360,12 +360,15 @@ export function endTurn(st) {
   st.phase = 'community'; st.toAct = FP; C.drawTurn(st, FP); C.drawTurn(st, SH);
 }
 
+function trimSweep(st) {
+  if (!st.pick && !st.battle) for (const sd of [FP, SH]) if (st.cards[sd].hand.length > C.handLim(st, sd)) { LE.startPick(st, sd, `Mano máxima: descarta ${st.cards[sd].hand.length - C.handLim(st, sd)} carta(s)`, st.cards[sd].hand.map((x, i) => ({ id: i, label: LE.cardTitle(sd, x) })), 'trim', { side: sd }); break; }
+}
 export function apply(st, a) {
   const s0 = a.t === 'battleChoice' ? st.battle.actor : a.t === 'huntChoice' ? (st.huntPending?.actor || FP) : st.pick ? st.pick.side : st.imm && !st.battle ? st.imm.side : st.toAct;
   const bf = LE.beforeApply(st, a, s0); const hadImm = !!st.imm; if (hadImm && !['pick'].includes(a.t) && !st.battle) st.toAct = st.imm.side;
   apply0(st, a);
   LE.afterApply(st, a, s0, bf);
-  if (!st.pick && !st.battle) for (const sd of [FP, SH]) if (st.cards[sd].hand.length > C.handLim(st, sd)) { LE.startPick(st, sd, `Mano máxima: descarta ${st.cards[sd].hand.length - C.handLim(st, sd)} carta(s)`, st.cards[sd].hand.map((x, i) => ({ id: i, label: LE.cardTitle(sd, x) })), 'trim', { side: sd }); break; } // máx. 6 cartas en mano: el exceso se descarta de inmediato
+  trimSweep(st);
   if (!st.battle) for (const r of Object.keys(st.units)) for (const sd of [FP, SH]) M.enforceStacking(st, r, sd); // límite de 10 unidades por región: al final de cualquier acción el exceso vuelve a refuerzos
   if (st.smeagolDrawn && !st.huntPending) { st.smeagolDrawn = false; if (LE.wwgbOpts) { const o = LE.wwgbOpts(st); if (o) LE.startPick(st, SH, 'No volveremos atrás: ¿añadir 2 de Corrupción?', o, 'wwgb'); } }
   if (st.rear && !st.battle) putRear(st);
@@ -374,4 +377,5 @@ export function apply(st, a) {
   if (st.imm && st.dice[st.imm.side][st.imm.idx]?.used && !st.second && !st.battle) delete st.imm;
   if (st.imm && !st.pick && !st.battle && !st.huntPending) st.toAct = st.imm.side;
   if (st.phase === 'actions' && !st.winner && !st.imm && !st.pick && !st.forgoil && !st.fmv && !st.battle && !st.huntPending && !st.second && !st.nm && !st.lome?.choose?.length && realUnused(st, FP).length === 0 && realUnused(st, SH).length === 0) endTurn(st);
+  trimSweep(st);
 }

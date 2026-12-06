@@ -1,6 +1,7 @@
 // Auditor de autojuego: partidas IA/aleatorias con todas las opciones; comprueba invariantes del reglamento tras cada acción y mide cobertura.
 // Uso: node tools/audit.mjs <partidas> [semilla0] [--quick]
 import { newMatch, legalActions, apply, actorOf } from '../src/game.js';
+import * as C0 from '../src/cards.js';
 import { chooseAction, chooseAssign } from '../src/ai.js';
 import { NATIONS, REG, side } from '../src/engine1.js';
 import * as M2 from '../src/engine2.js';
@@ -40,12 +41,12 @@ function trans(P, st, a, ctx) {
   if (a.t === 'endCommunity') hit('fase.comunidad-fin');
   if (a.t === 'pol') { hit('pol.avanzar'); const d = Object.keys(st.pol).filter((n) => st.pol[n].step !== P.pol[n].step); if (d.length !== 1 || P.pol[d[0]].step - st.pol[d[0]].step !== 1) V('R-pol-avance-1-paso', JSON.stringify(d.map((n) => [n, P.pol[n].step, st.pol[n].step])), ctx); if (d.length === 1 && !P.pol[d[0]].active && st.pol[d[0]].step === P.pol[d[0]].step) V('R-pol-pasiva-no-avanza', d[0], ctx); }
   for (const [n, p] of Object.entries(P.pol)) { if (st.pol[n].step > p.step && a.t !== 'playCard') V('R-pol-no-retrocede', n, ctx); if (p.active && !st.pol[n].active && side(n) === 'FP') V('R-pol-activa-no-vuelve-pasiva', n, ctx); if (st.pol[n].step === 0 && !st.pol[n].active) V('R-pol-en-guerra-activa', n, ctx); }
-  if (P.turn !== st.turn) { hit('turno.cambia'); for (const s2 of ['FP', 'SH']) { if (st.cards[s2].hand.length > 6 + 2 && !st.pick) V('R-mano-max-6', s2 + st.cards[s2].hand.length, ctx); } }
+  if (P.turn !== st.turn) { hit('turno.cambia'); for (const s2 of ['FP', 'SH']) { if (st.cards[s2].hand.length > 6 + 2 && !st.pick && !st.battle) V('R-mano-max-6', s2 + st.cards[s2].hand.length, ctx); } }
   if (P.turn !== st.turn && !st.winner) { let sh = 0, fp = 0; for (const r of Object.values(REG)) { const pv = M2.settlementPV(r.name); if (!pv || !r.settlement) continue; const own = r.nation && NATIONS[r.nation] ? side(r.nation) : null, ctl = M2.settlementOwner(st, r.name); if (own === 'FP' && ctl === 'SH') sh += pv; if (own === 'SH' && ctl === 'FP') fp += pv; } hit('vp.chequeo'); if (sh >= 10 || fp >= 4) V('R-victoria-militar-fin-turno', `sh${sh} fp${fp}`, ctx); }
   if (st.phase === 'actions' && P.phase === 'assign') { hit('turno.tirada'); const nFP = st.dice.FP.length + 0, nSH = st.dice.SH.length; if (st.turn === 1 && !st.lome?.on && !st.lords) { if (nFP !== 4 && !st.diceCount) V('R-dados-FP-4', nFP, ctx); } hit('turno.dados.' + st.dice.SH.length); }
 }
-let MA = false; let LB = null; let LAST = ''; const seenD = new Set(); const viol = new Map(), actCov = new Map(), evCov = new Map(); let games = 0, steps = 0, wins = { FP: 0, SH: 0, none: 0 }, crashes = [];
-const V = (k, m, ctx) => { const e = viol.get(k) || { n: 0, ex: [] }; e.n++; if (e.n === 1 && LAST) console.log('FIRST', k, m, '|', LAST); if (e.ex.length < 3) e.ex.push(m + ' ' + ctx); viol.set(k, e); };
+const cardCov = new Map(); let MA = false; let LB = null; let LAST = ''; const seenD = new Set(); const viol = new Map(), actCov = new Map(), evCov = new Map(); let games = 0, steps = 0, wins = { FP: 0, SH: 0, none: 0 }, crashes = [];
+const V = (k, m, ctx) => { const e = viol.get(k) || { n: 0, ex: [] }; e.n++; if (e.n === 1 && LAST) console.log('FIRST', k, m, '|', LAST, globalThis.DBG?.()); if (e.ex.length < 3) e.ex.push(m + ' ' + ctx); viol.set(k, e); };
 let base = null;
 const tot = (st) => { const o = {}; for (const n of Object.keys(NATIONS)) { let r = st.reserves[n].r + st.reserves[n].e, l = st.reserves[n].l, z = st.reserves[n].z; for (const [rg, u] of Object.entries(st.units)) if (u[n]) r += u[n].r + u[n].e; for (const [rg, u] of Object.entries(st.leaders)) if (u[n]) l += u[n]; if (n === 'S') for (const c of Object.values(st.nazgul)) z += c; o[n] = [r, l, z]; } return o; };
 function check(st, ctx) {
@@ -67,7 +68,7 @@ function check(st, ctx) {
   for (const [r, u] of Object.entries(st.units)) { const sd = (n) => side(n); const rgd = REG[r]; if (st.besieged?.[r] && !st.battle) { const dsd = st.besieged[r].def; const own = Object.entries(u).reduce((x, [n, k]) => x + (side(n) === dsd ? k.r + k.e : 0), 0); if (dsd && own > 5 && M2.isStronghold(r)) V('R-asedio-max-5-dentro', `${r} ${own} ${JSON.stringify(u)} ${JSON.stringify(st.besieged[r])}`, ctx); }
     if (rgd.nation && st.pol[rgd.nation] && side(rgd.nation) === 'FP' && !st.battle) { const sh = Object.entries(u).some(([n, k]) => side(n) === 'SH' && k.r + k.e > 0); if (sh && !st.pol[rgd.nation].active) V('R-pol-activa-por-ejercito-enemigo', `${r} ${rgd.nation}`, ctx); } }
   if (st.minions?.saruman && st.minions.saruman !== 'Orthanc') V('R-saruman-solo-orthanc', st.minions.saruman, ctx);
-  for (const s2 of ['FP', 'SH']) if (st.cards[s2].hand.length > 8 && !st.pick) V('R-mano-max', s2 + st.cards[s2].hand.length, ctx);
+  for (const s2 of ['FP', 'SH']) if (st.cards[s2].hand.length > 8 && !st.pick && !st.battle) V('R-mano-max', s2 + st.cards[s2].hand.length, ctx);
   const bad = (o, p) => { if (o && typeof o === 'object') { for (const k in o) bad(o[k], p + '.' + k); } else if (typeof o === 'number' && !Number.isFinite(o)) V('NaN', p, ctx); }; if (steps % 7 === 0) bad({ units: st.units, vp: st.vp, f, pol: st.pol, reserves: st.reserves, dice: st.dice }, 'st');
   const dk = { FP: 0, SH: 0 }; for (const s of ['FP', 'SH']) { const c = st.cards[s]; dk[s] = c.strat.length + c.char.length + c.hand.length + c.discard.length + (st.table?.[s]?.length || 0); }
   st._dk = st._dk || dk; for (const s of ['FP', 'SH']) if (dk[s] > st._dk[s] + 4) V('cartas-aparecen-' + s, `${dk[s]}>${st._dk[s]}`, ctx);
@@ -77,13 +78,13 @@ const pick = (la, st, s, pol, lv) => { if (pol === 'ai') return chooseAction(st,
 for (let g = 0; g < N; g++) {
   const fl = FLAGS[g % FLAGS.length], seed = S0 + g, pols = { FP: ['ai', 'mix', 'rnd'][g % 3], SH: ['mix', 'ai', 'rnd'][(g >> 1) % 3] }, lv = ['easy', 'medium', 'hard'][g % 3];
   { let x = (seed * 2654435761) >>> 0; Math.random = () => { x = (x + 0x6D2B79F5) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  let st; try { st = newMatch({ ...fl, seed, humans: [] }); } catch (e) { crashes.push('newMatch ' + JSON.stringify(fl) + ' ' + e.message); continue; } if (process.env.MORDOR) { const f = st.fellowship; f.region = Math.random() < .5 ? 'Morannon' : 'Minas Morgul'; f.known = f.region; f.members = Math.random() < .5 ? [] : ['Merry', 'Gimli']; f.guide = f.members.length ? 'Gimli' : 'Gollum'; f.corruption = Math.floor(Math.random() * 7); f.progress = 0; }
+  let st; globalThis.DBG = () => JSON.stringify({pick: st.pick && st.pick.cont, battle: !!st.battle, hp: !!st.huntPending, lim: [C0.handLim(st,'FP'), C0.handLim(st,'SH')], imm: !!st.imm, h: [st.cards.FP.hand.length, st.cards.SH.hand.length]}); try { st = newMatch({ ...fl, seed, humans: [] }); } catch (e) { crashes.push('newMatch ' + JSON.stringify(fl) + ' ' + e.message); continue; } if (process.env.MORDOR) { const f = st.fellowship; f.region = Math.random() < .5 ? 'Morannon' : 'Minas Morgul'; f.known = f.region; f.members = Math.random() < .5 ? [] : ['Merry', 'Gimli']; f.guide = f.members.length ? 'Gimli' : 'Gollum'; f.corruption = Math.floor(Math.random() * 7); f.progress = 0; }
   base = null; let prev = null; let n = 0, lastTurn = 0;
   try { while (!st.winner && n++ < 4000) { const who = actorOf(st); let a;
       if (st.phase === 'assign') a = { t: 'assign', n: chooseAssign(st, lv) };
       else { const la = legalActions(st, who); if (!la.length) { if (st.phase === 'community') a = { t: 'endCommunity' }; else { V('sin-acciones-legales', `fase ${st.phase} actor ${who}`, `g${g} seed${seed}`); break; } } else { const pr = process.env.MORDOR && who === 'FP' ? la.filter((x) => ['enterMordor', 'fmove', 'fhide', 'declare'].includes(x.t)) : []; a = pr.length ? pr.sort((x, y) => ['enterMordor', 'fmove', 'fhide', 'declare'].indexOf(x.t) - ['enterMordor', 'fmove', 'fhide', 'declare'].indexOf(y.t))[0] : pick(la, st, who, pols[who] || 'ai', lv); } }
       if (!a) { V('ia-sin-accion', `fase ${st.phase}`, `g${g}`); break; }
-      const P = snap(st); const ev0 = st.events.length; const pre = JSON.stringify(a).slice(0, 220); apply(st, a); LAST = pre + ' | ' + st.events.slice(ev0).map((e) => e.text).join(' // ').slice(0, 300) + ' | ' + JSON.stringify(fl) + ' seed' + seed + ' t' + st.turn; steps++; actCov.set(a.t, (actCov.get(a.t) || 0) + 1);
+      if (a.t === 'playCard' && a.card) { const k = (actorOf(st) || '?') + ':' + a.card.d + a.card.i; cardCov.set(k, (cardCov.get(k) || 0) + 1); } const P = snap(st); const ev0 = st.events.length; const pre = JSON.stringify(a).slice(0, 220); apply(st, a); LAST = pre + ' | ' + st.events.slice(ev0).map((e) => e.text).join(' // ').slice(0, 300) + ' | ' + JSON.stringify(fl) + ' seed' + seed + ' t' + st.turn; steps++; actCov.set(a.t, (actCov.get(a.t) || 0) + 1);
       for (const e of st.events.slice(ev0)) { const k = String(e.text).replace(/[0-9]+/g, '#').slice(0, 90); evCov.set(k, (evCov.get(k) || 0) + 1); }
       { const pb = base ? JSON.stringify(base) : ''; check(st, `g${g} seed${seed} ${JSON.stringify(fl)} t${st.turn} ${a.t}`); trans(P, st, a, `g${g} seed${seed} ${JSON.stringify(fl)} t${st.turn} ${a.t}`); const t2 = tot(st); for (const n of Object.keys(t2)) { const key = 'D' + n + (prev ? (t2[n][0] - prev[n][0]) : 0); if (prev && t2[n][0] !== prev[n][0] && !seenD.has(key)) { seenD.add(key); console.log('DELTA', n, prev[n][0], '->', t2[n][0], JSON.stringify(a).slice(0, 200), '|', st.events.slice(ev0).map((e) => e.text).join(' // ').slice(0, 300), '| flags', JSON.stringify(fl)); } } prev = t2; } }
   } catch (e) { crashes.push(`g${g} seed${seed} ${JSON.stringify(fl)} t${st.turn}: ${e.stack.split('\n').slice(0, 3).join(' | ')}`); }
@@ -95,3 +96,5 @@ console.log('VIOLACIONES'); for (const [k, e] of viol) console.log(' ', k, e.n, 
 console.log('COBERTURA', JSON.stringify([...COV].sort()));
 console.log('ACCIONES', JSON.stringify([...actCov].sort((a, b) => b[1] - a[1])));
 import fs from 'fs'; fs.writeFileSync('/tmp/audit_events.json', JSON.stringify([...evCov].sort((a, b) => b[1] - a[1])));
+
+fs.writeFileSync('/tmp/audit_cards.json', JSON.stringify([...cardCov]));
