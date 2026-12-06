@@ -17,10 +17,13 @@ export function startPick(st, side, titleTxt, opts, cont, data = {}) {
   st.pick = { side, title: titleTxt, opts, cont, data }; return true;
 }
 export function pickDone(st, id) { const p = st.pick; st.pick = null; cont_(st, p.cont, p.data, id); }
-export const HOOK = {};
+import { HOOK } from './hook.js';
+export { HOOK };
+HOOK.startPick = (...a) => startPick(...a);
 export const cardTitle = title;
 function cont_(st, cont, data, id) {
   if (cont.startsWith('ships')) return HOOK.ships(st, cont, data, id, startPick);
+  if (cont === 'chain') return HOOK.chain(st, data, id);
   if (cont === 'cardChoice') return HOOK.cardChoice(st, data, id);
   if (cont === 'gates') { if (id === 'yes') gatesUse(st); else st.gatesWin = 0; return; }
   switch (cont) {
@@ -121,6 +124,6 @@ export function forceActs(st, mine) { const a = [];
     if (altOn(st, SH, 'The Gates are Closed') && (d.f === 'will' || (d.f === 'char' && ['Gandalf el Gris', 'Gollum'].includes(st.fellowship.guide)))) a.push({ t: 'forceDiscard', die: d.i, card: 'The Gates are Closed' });
     if (altOn(st, SH, 'The Lore of the Elven Rings')) { if (d.f === 'will') a.push({ t: 'forceDiscard', die: d.i, card: 'The Lore of the Elven Rings' }); else if (st.rings.FP > 0 && !st.ringUsed.FP) a.push({ t: 'forceDiscard', die: d.i, card: 'The Lore of the Elven Rings', ring: true }); } }
   return a; }
-export function forceApply(st, a) { discTable(st, SH, a.card); if (a.ring) { st.rings.FP--; st.rings.SH++; st.ringUsed.FP = true; } evt(st, FP, `Fuerza el descarte de «${a.card}»`); }
+export function forceApply(st, a) { discTable(st, SH, a.card); if (a.ring) { st.rings.FP--; st.rings.SH++; st.ringUsed.FP = true; if (st.lome?.rings) { const rg = a.ringName || Object.keys(st.lome.rings).find((k) => st.lome.rings[k] === FP); if (rg) st.lome.rings[rg] = SH; } } evt(st, FP, `Fuerza el descarte de «${a.card}»`); }
 export function wwgbOpts(st) { if (!altOn(st, SH, "We Won't Go Back")) return null; const o = [{ id: 'none', label: 'No hacer nada' }, { id: 'self', label: 'Descartar «No volveremos atrás»' }];
   st.cards.SH.hand.forEach((x, i) => { if (x.d === 'char') o.push({ id: String(i), label: `Descartar «${title(SH, x)}» de la mano` }); }); return o; }

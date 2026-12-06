@@ -56,6 +56,7 @@ function check(st, ctx) {
   const f = st.fellowship; if (f.corruption < 0 || (f.corruption > 12 && !st.winner)) V('corrupcion-rango', f.corruption, ctx); if (f.progress < 0 || f.progress > 12) V('progreso-rango', f.progress, ctx);
   for (const [n, p] of Object.entries(st.pol)) if (p.step < 0 || p.step > 3) V('politica-rango', n + p.step, ctx);
   if (st.vp.FP < 0 || st.vp.SH < 0) V('pv-negativo', JSON.stringify(st.vp), ctx);
+  if (st.lome?.on) { const cf = Object.values(st.lome.rings).filter((x) => x === 'FP').length, cs = Object.values(st.lome.rings).filter((x) => x === 'SH').length; if (cf !== st.rings.FP || cs !== st.rings.SH) V('anillos-lome', JSON.stringify([st.lome.rings, st.rings]), ctx); }
   if (st.rings.FP < 0 || st.rings.SH < 0 || st.rings.FP + st.rings.SH > 3) V('anillos', JSON.stringify(st.rings), ctx);
   if (st.huntBox.SH < 0 || st.huntBox.FP < 0) V('casilla-busqueda-neg', JSON.stringify(st.huntBox), ctx);
   if (f.members.length > 8) V('comunidad>8', f.members.length, ctx);
@@ -65,7 +66,7 @@ function check(st, ctx) {
   if (!st.battle && !st.fmv && !st.forgoil) for (const [rg, u] of Object.entries(st.units)) { const c = { FP: 0, SH: 0 }; for (const [n, x] of Object.entries(u)) c[side(n)] += x.r + x.e; if (c.FP > 10 || c.SH > 10) V('apilamiento>10', `${rg} ${JSON.stringify(c)}`, ctx); if (c.FP && c.SH && !st.besieged?.[rg]) V('ejercitos-enemigos-misma-region-sin-asedio', JSON.stringify(st.lastBattle || {}).slice(0, 900) + rg + JSON.stringify(u) + JSON.stringify(st.leaders[rg]||{}), ctx); }
   for (const s of ['FP', 'SH']) { if (st.dice[s].length > 13) V('dados>10', s + st.dice[s].length, ctx); }
 
-  for (const [r, u] of Object.entries(st.units)) { const sd = (n) => side(n); const rgd = REG[r]; if (st.besieged?.[r] && !st.battle) { const dsd = st.besieged[r].def; const own = Object.entries(u).reduce((x, [n, k]) => x + (side(n) === dsd ? k.r + k.e : 0), 0); if (dsd && own > 5 && M2.isStronghold(r)) V('R-asedio-max-5-dentro', `${r} ${own} ${JSON.stringify(u)} ${JSON.stringify(st.besieged[r])}`, ctx); }
+  for (const [r, u] of Object.entries(st.units)) { const sd = (n) => side(n); const rgd = REG[r]; if (st.besieged?.[r] && !st.battle) { const dsd = st.besieged[r].def; const own = Object.entries(u).reduce((x, [n, k]) => x + (side(n) === dsd ? k.r + k.e : 0), 0); if (dsd && own > (st.supDef === r ? 6 : 5) && M2.isStronghold(r)) V('R-asedio-max-5-dentro', `${r} ${own} ${JSON.stringify(u)} ${JSON.stringify(st.besieged[r])}`, ctx); }
     if (rgd.nation && st.pol[rgd.nation] && side(rgd.nation) === 'FP' && !st.battle) { const sh = Object.entries(u).some(([n, k]) => side(n) === 'SH' && k.r + k.e > 0); if (sh && !st.pol[rgd.nation].active) V('R-pol-activa-por-ejercito-enemigo', `${r} ${rgd.nation}`, ctx); } }
   if (st.minions?.saruman && st.minions.saruman !== 'Orthanc') V('R-saruman-solo-orthanc', st.minions.saruman, ctx);
   for (const s2 of ['FP', 'SH']) if (st.cards[s2].hand.length > 8 && !st.pick && !st.battle) V('R-mano-max', s2 + st.cards[s2].hand.length, ctx);

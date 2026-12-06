@@ -114,7 +114,7 @@ export function legalActions(st, s = st.toAct) {
       if (st.reserves.S.r > 0) acts.push({ t: 'gothRecruit', die: d.i, region: gr, kind: 'r' });
       if (st.reserves.S.e > 0 && (st.units[gr]?.S?.r || 0) > 0) acts.push({ t: 'gothRecruit', die: d.i, region: gr, kind: 'up' }); } } } }
   if (s === SH && st.minions?.saruman && M.settlementOwner(st, 'Orthanc') === SH && !st.besieged?.Orthanc) for (const d of mine.filter((x) => x.f === 'muster' && !x.sp)) { // La Voz de Saruman
-    const sets = Object.keys(REG).filter((r) => REG[r].nation === 'I' && REG[r].settlement && M.settlementOwner(st, r) === SH);
+    const sets = Object.keys(REG).filter((r) => REG[r].nation === 'I' && REG[r].settlement && M.settlementOwner(st, r) === SH && M.sideUnits(st, r, FP) === 0 && !st.besieged?.[r]);
     if (st.reserves.I.r > 0) acts.push({ t: 'sarVoice', die: d.i, kind: 'rec', regions: sets.slice(0, st.reserves.I.r) });
     if ((st.units.Orthanc?.I?.r || 0) >= 2 && st.reserves.I.e >= 2) acts.push({ t: 'sarVoice', die: d.i, kind: 'up' }); }
   if (st.lome?.on && s === SH && st.lome.inPlay.balrog) { const L = st.lome; for (const d of mine.filter((x) => x.f === 'balrog')) {
@@ -220,7 +220,7 @@ function putRear(st) { const R = st.rear; if (!R) return; st.rear = null; const 
   for (const [n, x] of Object.entries(R.units)) { const u = (U[n] ||= { r: 0, e: 0 }); u.r += x.r; u.e += x.e; }
   const Ld = (st.leaders[r] ||= {}); for (const [n, c] of Object.entries(R.leaders)) Ld[n] = (Ld[n] || 0) + c; if (R.naz) st.nazgul[r] = (st.nazgul[r] || 0) + R.naz; }
 function apply0(st, a) {
-  const s = a.t === 'battleChoice' ? st.battle.actor : a.t === 'huntChoice' ? (st.huntPending?.actor || FP) : st.toAct; 
+  const s = a.side ? a.side : a.t === 'battleChoice' ? st.battle.actor : a.t === 'huntChoice' ? (st.huntPending?.actor || FP) : st.toAct; 
   const useDie = (i) => { const dd = st.dice[s][i]; dd.used = true; if (dd.tok) RV.tokUsed(st, dd); }; const wasHid = st.fellowship.hidden;
   if (a.die !== undefined && s === SH && st.dice[s][a.die]?.f === 'muster' && !st.dice[s][a.die].sp && ['move', 'attack', 'siege', 'sally'].includes(a.t)) { if (st.minions?.boca && st.msgrTurn !== st.turn) st.msgrTurn = st.turn; else st.gsTurn = st.turn; }
   switch (a.t) {
@@ -363,7 +363,13 @@ export function endTurn(st) {
 function trimSweep(st) {
   if (!st.pick && !st.battle) for (const sd of [FP, SH]) if (st.cards[sd].hand.length > C.handLim(st, sd)) { LE.startPick(st, sd, `Mano máxima: descarta ${st.cards[sd].hand.length - C.handLim(st, sd)} carta(s)`, st.cards[sd].hand.map((x, i) => ({ id: i, label: LE.cardTitle(sd, x) })), 'trim', { side: sd }); break; }
 }
-LE.HOOK.cardChoice = (st, data, id) => apply(st, { ...data.a, choice: id, noDie: true });
+LE.HOOK.armyDests = (st, s, r) => { const uu = st.units[r] || {}; const nations = Object.keys(uu).filter((n) => side(n) === s && uu[n].r + uu[n].e > 0); const out = [];
+  for (const to of REG[r].adj) { if (!M.canEnter(st, r, to, nations)) continue; if (s === SH && (st.table?.FP || []).some((c) => blockedByTable(c, to))) continue;
+    if (M.enemyArmyPresent(st, to, s)) { if (nations.some((n) => M.atWar(st, n))) out.push({ to, att: true }); } else out.push({ to, att: false }); } return out; };
+LE.HOOK.armyGo = (st, s, from, to, att) => { const mv = mkMv(st, from, s, {}, att); M.moveForces(st, from, to, mv);
+  for (const c of Object.values(st.comp || {})) if (s === FP && c.region === from) c.region = to;
+  if (att) { st.pendingFrom = from; battleStart(st, to, s, s); if (st.battle) return; finalizeBattle(st, from, s); } else { M.captureIfEnemy(st, to, s); M.enforceStacking(st, to, s); ev(st, s, `Mueve ${from} → ${to}`, { from, to, kind: 'move' }); } };
+LE.HOOK.cardChoice = (st, data, id) => apply(st, { ...data.a, side: data.side, choice: id, noDie: true });
 export function apply(st, a) {
   const s0 = a.t === 'battleChoice' ? st.battle.actor : a.t === 'huntChoice' ? (st.huntPending?.actor || FP) : st.pick ? st.pick.side : st.imm && !st.battle ? st.imm.side : st.toAct;
   const bf = LE.beforeApply(st, a, s0); const hadImm = !!st.imm; if (hadImm && !['pick'].includes(a.t) && !st.battle) st.toAct = st.imm.side;
