@@ -287,3 +287,8 @@ El exceso de mano ya no es aleatorio: `apply` abre un `pick` ('trim') para que e
 
 ### Cartas: elecciones del jugador (6-dic)
 Eventos de reclutamiento con varias opciones (Éomer, Olog-Hai, Semi-Orcos, Barcos de Círdan, Sombras en las Montañas Nubladas, Furia de los Dunlendinos) abren un `pick` ('cardChoice') para elegir región y tipo de unidad; antes el motor decidía. Furia de los Dunlendinos ya incluye el movimiento opcional de hasta 4 unidades de Isengard. Pendiente: Fosos de Mordor (qué 3 Baluartes), La Sabiduría de Elrond (qué Nación), Éomer en otros asentamientos de Rohan ya cubierto.
+
+### Auditoría carta a carta (6-dic): huecos conocidos
+Elección ya del jugador: Éomer, Olog-Hai, Semi-Orcos, Barcos de Círdan, Sombras en las Montañas Nubladas, Furia de los Dunlendinos (+mover 4), Fosos de Mordor, Sabiduría de Elrond, Ataque de los Nazgûl (descartar carta de mesa o tirada).
+Aún decide el motor (heurística): Espectros del Anillo (solo agrupa Nazgûl; falta mover 2 Ejércitos/atacar), Búsqueda/Ataque de los Nazgûl (mueve todos a la Comunidad), Disolución de la Comunidad (qué Compañeros separar), Terribles Encantamientos y Espíritu de Mordor (objetivo), Durante un Día y una Noche / Sombra se Alarga / Se Reúnen / Se Mueve (rutas), Capitán Negro, cartas de Compañeros (cSH0/8/11/16).
+Pendiente: revisar cSH/cPL restantes y cartas de combate frase a frase.

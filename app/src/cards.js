@@ -282,3 +282,18 @@ const brunasSrc = (st) => Object.keys(REG).filter((r) => r.startsWith('Tierras B
 patch('ePL3', (st) => brunas(st).flatMap((r) => [{ id: `${r}||0`, label: `${r} · solo reclutar` }, ...(brunasSrc(st).some((b) => st.units[b]?.I && st.units[b].I.r + st.units[b].I.e > 0) ? [{ id: `${r}||1`, label: `${r} · reclutar y mover hasta 4 unidades desde Tierras Brunas` }] : [])]),
   (st, s, ch) => { const { r, m } = ch ? pk(ch) : { r: brunas(st).sort((a, b) => M.sideUnits(st, b, SH) - M.sideUnits(st, a, SH))[0], m: '0' }; place(st, 'I', r, 'r', 2);
     if (m === '1') { let left = 4; for (const b of brunasSrc(st)) { if (!REG[b].adj.includes(r)) continue; const u = st.units[b]?.I; while (u && left > 0 && u.e > 0) { u.e--; M.unitsAt(st, r).I = M.unitsAt(st, r).I || { r: 0, e: 0 }; M.unitsAt(st, r).I.e++; left--; } while (u && left > 0 && u.r > 0) { u.r--; M.unitsAt(st, r).I = M.unitsAt(st, r).I || { r: 0, e: 0 }; M.unitsAt(st, r).I.r++; left--; } } M.enforceStacking(st, r, SH); } });
+
+// Fosos de Mordor: el jugador elige 3 Baluartes de Sauron (cada elección = un Baluarte; se repite hasta 3)
+const SAURON_SH = ['Barad-Dûr', 'Minas Morgul', 'Morannon', 'Dol Guldur', 'Moria', 'Monte Gundabad', 'Angmar'];
+patch('ePL9', (st) => { const ok = SAURON_SH.filter((r) => ownedFree(st, r, SH)); return ok.length <= 3 ? [] : ok.map((r) => ({ id: r, label: r })); },
+  (st, s, ch) => { const ok = SAURON_SH.filter((r) => ownedFree(st, r, SH)); const first = ch ? [ch, ...ok.filter((r) => r !== ch)] : ok; let k = 0; for (const r of first) if (k < 3) { place(st, 'S', r, 'r', 2); k++; } });
+// La Sabiduría de Elrond: el jugador elige la Nación PL a activar y avanzar
+const elrondNats = (st) => ['E', 'D', 'N', 'R', 'G'].filter((x) => st.pol[x].step > 0);
+patch('eSH2', (st) => elrondNats(st).map((n) => ({ id: n, label: { E: 'Elfos', D: 'Enanos', N: 'El Norte', R: 'Rohan', G: 'Gondor' }[n] })),
+  (st, s, ch) => { const n = ch || elrondNats(st).sort((a, b) => st.pol[a].step - st.pol[b].step)[0]; if (n) M.politicalAdvance(st, n, 1, true); });
+
+// El Ataque de los Nazgûl: el jugador PL elige entre descartar una carta de Evento de Personaje PL de la mesa o hacer la tirada de Búsqueda
+patch('cPL9', (st) => { const t = (st.table?.FP || []).map((x, i) => ({ x, i })).filter((o) => o.x.d === 'char'); if (!t.length) return []; return [{ id: 'roll', label: 'Hacer la tirada de Búsqueda' }, ...t.map((o) => ({ id: 'T' + o.i, label: `Descartar «${CARD_TEXT[cardKey(FP, 'char', o.x.i)]?.title || o.x.i}» de la mesa` }))]; },
+  (st, s, ch) => { const f = st.fellowship; moveAllNaz(st, f.region);
+    if (ch && ch[0] === 'T') { const x = st.table.FP.splice(+ch.slice(1), 1)[0]; st.cards.FP.discard.push(x); return; }
+    const h = F.huntRoll(st, {}); if (h.hits > 0) { const t = F.drawTile(st); F.resolveTile(st, t, h.hits, {}); } });
