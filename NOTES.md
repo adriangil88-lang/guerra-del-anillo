@@ -284,3 +284,6 @@ si fallaba la red durante una actualización. `app/offline.js` descarga, verific
 
 ### Descarte por exceso de mano (6-dic)
 El exceso de mano ya no es aleatorio: `apply` abre un `pick` ('trim') para que el jugador (o la IA) elija qué descartar. Pesos de IA reentrenados (easy/medium/hard, 25 iteraciones).
+
+### Cartas: elecciones del jugador (6-dic)
+Eventos de reclutamiento con varias opciones (Éomer, Olog-Hai, Semi-Orcos, Barcos de Círdan, Sombras en las Montañas Nubladas, Furia de los Dunlendinos) abren un `pick` ('cardChoice') para elegir región y tipo de unidad; antes el motor decidía. Furia de los Dunlendinos ya incluye el movimiento opcional de hasta 4 unidades de Isengard. Pendiente: Fosos de Mordor (qué 3 Baluartes), La Sabiduría de Elrond (qué Nación), Éomer en otros asentamientos de Rohan ya cubierto.

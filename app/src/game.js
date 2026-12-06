@@ -283,7 +283,7 @@ function apply0(st, a) {
     case 'compAdv': { useDie(a.die); M.politicalAdvance(st, a.nation, 1, true); ev(st, FP, `${a.who} hace avanzar a ${NATIONS[a.nation][0]} un paso en la pista política`, { kind: 'pol' }); break; }
     case 'pol': { useDie(a.die); M.politicalAdvance(st, a.nation, 1, true); if (side(a.nation) === FP && st.table?.SH) { const k = st.table.SH.find((c) => c.i === 20 && c.d === 'strat'); if (k) { st.table.SH = st.table.SH.filter((c) => c !== k); st.cards.SH.discard.push(k); } } ev(st, s, `Avanza ${NATIONS[a.nation][0]}`, { kind: 'pol' }); break; }
     case 'drawCard': { useDie(a.die); C.drawFrom(st, s, a.deck || 'strat'); C.trimHand(st, s); ev(st, s, 'Roba una carta', { kind: 'card' }); break; }
-    case 'playCard': { useDie(a.die); const k = C.playCard(st, s, a.card); const pal = s === SH && st.dice.SH[a.die]?.f === 'event' && C.tableHas(st, SH, 'char', 4); if (pal) C.drawFrom(st, SH, st.cards.SH.char.length ? 'char' : 'strat');
+    case 'playCard': { if (!a.noDie) useDie(a.die); if (a.choice === undefined) { const os = C.cardOpts(st, s, a.card); if (os.length > 1) { LE.startPick(st, s, `${C.CARD_TEXT[C.cardKey(s, a.card.d, a.card.i)]?.title}: elige`, os, 'cardChoice', { side: s, a }); break; } if (os.length === 1) a = { ...a, choice: os[0].id }; } const k = C.playCard(st, s, a.card, a.choice); const pal = s === SH && st.dice.SH[a.die]?.f === 'event' && C.tableHas(st, SH, 'char', 4); if (pal) C.drawFrom(st, SH, st.cards.SH.char.length ? 'char' : 'strat');
       if (s === FP && st.fellowship.guide === 'Gandalf el Gris' && st.dice.FP[a.die]?.f === 'event' && st.cards.FP[a.card.d]?.length) { C.drawFrom(st, FP, a.card.d); C.trimHand(st, FP); ev(st, FP, 'Gandalf Guía: roba una carta del mismo tipo', { kind: 'card' }); } // Guía: Gandalf el Gris
       else if (s === SH && st.lome?.on && st.lome.inPlay.wkChief && st.minions?.jefe === st.fellowship.region && a.card.d === 'char' && st.cards.SH.char.length) { C.drawFrom(st, SH, 'char'); ev(st, SH, 'Lanza del Terror: el Jefe de los Espectros está con la Comunidad: roba otra carta de Evento de personaje', { kind: 'card' }); } ev(st, s, `Juega: ${C.CARD_TEXT[k]?.title || k}`, { kind: 'card', card: k }); if (st.cardBattle) { st.cardBattle = false; if (st.battle) return; finalizeBattle(st, null, s); } break; }
     case 'huntChoice': { F.resolveHuntChoice(st, a.v); break; }
@@ -363,6 +363,7 @@ export function endTurn(st) {
 function trimSweep(st) {
   if (!st.pick && !st.battle) for (const sd of [FP, SH]) if (st.cards[sd].hand.length > C.handLim(st, sd)) { LE.startPick(st, sd, `Mano máxima: descarta ${st.cards[sd].hand.length - C.handLim(st, sd)} carta(s)`, st.cards[sd].hand.map((x, i) => ({ id: i, label: LE.cardTitle(sd, x) })), 'trim', { side: sd }); break; }
 }
+LE.HOOK.cardChoice = (st, data, id) => apply(st, { ...data.a, choice: id, noDie: true });
 export function apply(st, a) {
   const s0 = a.t === 'battleChoice' ? st.battle.actor : a.t === 'huntChoice' ? (st.huntPending?.actor || FP) : st.pick ? st.pick.side : st.imm && !st.battle ? st.imm.side : st.toAct;
   const bf = LE.beforeApply(st, a, s0); const hadImm = !!st.imm; if (hadImm && !['pick'].includes(a.t) && !st.battle) st.toAct = st.imm.side;

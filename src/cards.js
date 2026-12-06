@@ -56,10 +56,11 @@ export const EFFECTS = {
   cPL21: { ok: (st) => st.dice.SH.some((d) => !d.used), run: (st) => { let k = 0; for (const d of st.dice.SH) if (!d.used && k < 3) { d.used = true; k++; st.huntBox.SH++; } } },
 };
 export const playable = (st, s, card) => { const e = EFFECTS[cardKey(s, card.d, card.i)]; return !!e && e.ok(st, s); };
-export function playCard(st, s, card) {
+export function cardOpts(st, s, card) { const e = EFFECTS[cardKey(s, card.d, card.i)]; return e?.opts ? e.opts(st, s) : []; }
+export function playCard(st, s, card, choice) {
   const key = cardKey(s, card.d, card.i); const c = st.cards[s];
   const k = c.hand.findIndex((h) => h.d === card.d && h.i === card.i); if (k < 0) return false;
-  EFFECTS[key].run(st, s); const cd = c.hand.splice(k, 1)[0]; if (EFFECTS[key].table) { st.table = st.table || { FP: [], SH: [] }; st.table[s].push(cd); } else c.discard.push(cd); return key;
+  EFFECTS[key].run(st, s, choice); const cd = c.hand.splice(k, 1)[0]; if (EFFECTS[key].table) { st.table = st.table || { FP: [], SH: [] }; st.table[s].push(cd); } else c.discard.push(cd); return key;
 }
 
 // --- losetas especiales de Búsqueda (entran al reservar al entrar en Mordor) ---
@@ -257,3 +258,27 @@ for (const k of ['cSH6', 'cSH19', 'cSH21']) EFFECTS[k] = { ok: entsOk, run: ents
 // hooks para cartas de mesa
 export const tableHas = (st, s, d, i) => (st.table?.[s] || []).some((x) => x.d === d && x.i === i);
 export function tableDiscard(st, s, d, i) { const t = st.table?.[s] || []; const k = t.findIndex((x) => x.d === d && x.i === i); if (k >= 0) st.cards[s].discard.push(t.splice(k, 1)[0]); return k >= 0; }
+
+// --- elecciones del jugador en eventos de reclutamiento (el motor no decide por él) ---
+const KN = { r: 'Regular', e: 'Élite' };
+const kindsOf = (st, n) => ['r', 'e'].filter((k) => st.reserves[n][k] > 0);
+const regKind = (st, n, regs, tag) => regs.flatMap((r) => kindsOf(st, n).map((k) => ({ id: `${r}|${k}`, label: `${tag || ''}${r} · ${KN[k]}` })));
+const pk = (ch) => { const [r, k, m] = String(ch).split('|'); return { r, k, m }; };
+const wk = (st, f) => { const o = EFFECTS[f]; return o; };
+const patch = (key, optsFn, runFn) => { EFFECTS[key].opts = optsFn; EFFECTS[key].run = runFn; };
+patch('eSH3', (st) => regKind(st, 'R', Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP))),
+  (st, s, ch) => { const { r, k } = ch ? pk(ch) : { r: 'Edoras', k: best(st, 'R') }; place(st, 'R', r, k); place(st, 'R', r, 'l'); });
+patch('ePL0', (st) => regKind(st, 'I', armiesOf(st, SH)),
+  (st, s, ch) => { const { r, k } = ch ? pk(ch) : { r: armyRegion(st, SH), k: best(st, 'I') }; place(st, 'I', r, k); });
+patch('ePL16', (st) => regKind(st, 'S', armiesOf(st, SH)),
+  (st, s, ch) => { const { r, k } = ch ? pk(ch) : { r: armyRegion(st, SH), k: best(st, 'S') }; place(st, 'S', r, k); });
+patch('eSH14', (st) => coastFP(st).map((r) => ({ id: r, label: r })),
+  (st, s, ch) => { place(st, 'E', ch || coastFP(st)[0], best(st, 'E'), 2); });
+// Colinas: ePL18 elige Monte Gram o Moria
+patch('ePL18', (st) => ['Monte Gram', 'Moria'].filter((r) => free(st, r, SH)).map((r) => ({ id: r, label: r })),
+  (st, s, ch) => { const r = ch || (free(st, 'Monte Gram', SH) ? 'Monte Gram' : 'Moria'); place(st, 'S', r, best(st, 'S'), 2); if (st.reserves.S.z > 0) { st.reserves.S.z--; st.nazgul[r] = (st.nazgul[r] || 0) + 1; } });
+// ePL3: región libre adyacente a Tierras Brunas; opcionalmente mover hasta 4 unidades de Isengard desde las Tierras Brunas
+const brunasSrc = (st) => Object.keys(REG).filter((r) => r.startsWith('Tierras Brunas'));
+patch('ePL3', (st) => brunas(st).flatMap((r) => [{ id: `${r}||0`, label: `${r} · solo reclutar` }, ...(brunasSrc(st).some((b) => st.units[b]?.I && st.units[b].I.r + st.units[b].I.e > 0) ? [{ id: `${r}||1`, label: `${r} · reclutar y mover hasta 4 unidades desde Tierras Brunas` }] : [])]),
+  (st, s, ch) => { const { r, m } = ch ? pk(ch) : { r: brunas(st).sort((a, b) => M.sideUnits(st, b, SH) - M.sideUnits(st, a, SH))[0], m: '0' }; place(st, 'I', r, 'r', 2);
+    if (m === '1') { let left = 4; for (const b of brunasSrc(st)) { if (!REG[b].adj.includes(r)) continue; const u = st.units[b]?.I; while (u && left > 0 && u.e > 0) { u.e--; M.unitsAt(st, r).I = M.unitsAt(st, r).I || { r: 0, e: 0 }; M.unitsAt(st, r).I.e++; left--; } while (u && left > 0 && u.r > 0) { u.r--; M.unitsAt(st, r).I = M.unitsAt(st, r).I || { r: 0, e: 0 }; M.unitsAt(st, r).I.r++; left--; } } M.enforceStacking(st, r, SH); } });

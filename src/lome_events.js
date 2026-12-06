@@ -21,6 +21,7 @@ export const HOOK = {};
 export const cardTitle = title;
 function cont_(st, cont, data, id) {
   if (cont.startsWith('ships')) return HOOK.ships(st, cont, data, id, startPick);
+  if (cont === 'cardChoice') return HOOK.cardChoice(st, data, id);
   if (cont === 'gates') { if (id === 'yes') gatesUse(st); else st.gatesWin = 0; return; }
   switch (cont) {
     case 'windT': { const x = st.table.SH.splice(id, 1)[0]; st.cards.SH.discard.push(x); evt(st, FP, `Viento del Oeste: se descarta «${title(SH, x)}» de la mesa`); break; }
