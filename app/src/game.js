@@ -91,6 +91,7 @@ export function legalActions(st, s = st.toAct) {
   if (st.battle) { const w = st.battle.wait; if (!w || w.side !== s) return [];
     if (w.kind === 'card') return [...w.options.map((o, i) => ({ t: 'battleChoice', v: i, name: o.name })), { t: 'battleChoice', v: -1, name: null }];
     if (w.kind === 'ctb' || w.kind === 'siegeExt') return [...w.options.map((o, i) => ({ t: 'battleChoice', v: i, name: o })), { t: 'battleChoice', v: -1, name: null }];
+    if (w.kind === 'selfN') return Array.from({ length: w.max + 1 }, (_, i) => ({ t: 'battleChoice', v: i, kind: 'selfN' }));
     return [{ t: 'battleChoice', v: true, kind: w.kind, dest: w.dest }, { t: 'battleChoice', v: false, kind: w.kind }]; }
   if (st.phase === 'community') {
     const a = [{ t: 'endCommunity' }];
@@ -366,9 +367,9 @@ function trimSweep(st) {
 LE.HOOK.armyDests = (st, s, r) => { const uu = st.units[r] || {}; const nations = Object.keys(uu).filter((n) => side(n) === s && uu[n].r + uu[n].e > 0); const out = [];
   for (const to of REG[r].adj) { if (!M.canEnter(st, r, to, nations)) continue; if (s === SH && (st.table?.FP || []).some((c) => blockedByTable(c, to))) continue;
     if (M.enemyArmyPresent(st, to, s)) { if (nations.some((n) => M.atWar(st, n))) out.push({ to, att: true }); } else out.push({ to, att: false }); } return out; };
-LE.HOOK.armyGo = (st, s, from, to, att) => { const mv = mkMv(st, from, s, {}, att); M.moveForces(st, from, to, mv);
+LE.HOOK.armyGo = (st, s, from, to, att, bopts) => { const mv = mkMv(st, from, s, {}, att); M.moveForces(st, from, to, mv);
   for (const c of Object.values(st.comp || {})) if (s === FP && c.region === from) c.region = to;
-  if (att) { st.pendingFrom = from; battleStart(st, to, s, s); if (st.battle) return; finalizeBattle(st, from, s); } else { M.captureIfEnemy(st, to, s); M.enforceStacking(st, to, s); ev(st, s, `Mueve ${from} → ${to}`, { from, to, kind: 'move' }); } };
+  if (att) { st.pendingFrom = from; battleStart(st, to, s, s, bopts); if (st.battle) return; finalizeBattle(st, from, s); } else { M.captureIfEnemy(st, to, s); M.enforceStacking(st, to, s); ev(st, s, `Mueve ${from} → ${to}`, { from, to, kind: 'move' }); } };
 LE.HOOK.cardChoice = (st, data, id) => apply(st, { ...data.a, side: data.side, choice: id, noDie: true });
 export function apply(st, a) {
   const s0 = a.t === 'battleChoice' ? st.battle.actor : a.t === 'huntChoice' ? (st.huntPending?.actor || FP) : st.pick ? st.pick.side : st.imm && !st.battle ? st.imm.side : st.toAct;

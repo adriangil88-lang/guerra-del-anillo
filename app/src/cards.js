@@ -430,3 +430,8 @@ patch('cPL17', (st) => nazFront(st).flatMap((r) => (M.sideUnits(st, r, FP) > 0 ?
   (st, s, ch) => { const [r, tgt0] = ch ? ch.split('|') : [nazFront(st)[0], null]; const tgt = tgt0 || (M.sideUnits(st, r, FP) > 0 ? r : REG[r].adj.find((x) => M.sideUnits(st, x, FP) > 0)); applyHits(st, tgt, FP, hitsOf(st, Math.min(5, st.nazgul[r] + (st.minions?.rey === r ? 1 : 0)), 5)); });
 patch('eSH10', (st) => mixedSH(st).map((r) => ({ id: r, label: `${r} (${M.sideUnits(st, r, SH)} unid.)` })), (st, s, ch) => { const r = ch || biggest(st, mixedSH(st), SH); applyHits(st, r, SH, hitsOf(st, 5, 5)); });
 patch('eSH23', (st) => ithi.filter((x) => M.sideUnits(st, x, SH) > 0).map((r) => ({ id: r, label: r })), (st, s, ch) => { const r = ch || biggest(st, ithi.filter((x) => M.sideUnits(st, x, SH) > 0), SH); applyHits(st, r, SH, hitsOf(st, 3, 5)); if (M.sideUnits(st, 'Osgiliath', FP) > 0 && M.sideUnits(st, 'Osgiliath', SH) === 0) { place(st, 'G', 'Osgiliath', best(st, 'G')); place(st, 'G', 'Osgiliath', 'l'); } });
+
+// ---- Ayuda Inesperada: ataque PL desde región adyacente contra el Ejército de la Sombra que asedia; la Sombra tira 1 dado menos por unidad PL dentro ----
+const ayuda = (st) => unBesieged(st).flatMap((r) => REG[r].adj.filter((a) => M.sideUnits(st, a, FP) > 0 && !st.besieged[a] && HOOK.armyDests(st, FP, a).some((x) => x.to === r && x.att)).map((a) => ({ id: `${r}|${a}`, label: `Atacar el asedio de ${r} desde ${a}` })));
+patch('eSH13', ayuda, (st, s, ch) => { const [r, a] = ch.split('|'); HOOK.armyGo(st, FP, a, r, true, { penD: M.sideUnits(st, r, FP) }); });
+EFFECTS.eSH13.ok = (st) => ayuda(st).length > 0;
