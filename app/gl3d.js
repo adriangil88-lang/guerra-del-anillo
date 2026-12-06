@@ -172,8 +172,8 @@ void main(){ vec2 n=gl_FragCoord.xy/u_res*2.-1.; vec4 a=u_ivp*vec4(n,-1.,1.), b=
     out.push({ g: this.geo.box, m: mm(W * 3, 60, H * 3, -W, -T - 60, -H), mode: 2, recv: 1, cast: false });                       // mesa
     out.push({ g: this.geo.box, m: mm(W, T - 2, H, 0, -T, 0), col: [.10, .07, .05, 1], recv: 1, cast: true });                      // canto del tablero
     const full = this.tilesN === this.tiles.length;
-    if (this.boardTex && !full) out.push({ g: this.quad, m: mm(W, 1, H, 0, 0, 0), tex: this.boardTex, recv: 1, cast: false, shin: .10, unit: 2 });
-    for (const tl of this.tiles) if (tl.t) out.push({ g: this.quad, m: (() => { const P = 4 * W / 5690, x0 = tl.c * W / 6 - (tl.c ? P : 0), x1 = (tl.c + 1) * W / 6 + (tl.c < 5 ? P : 0), z0 = tl.r * H / 4 - (tl.r ? P : 0), z1 = (tl.r + 1) * H / 4 + (tl.r < 3 ? P : 0); return mm(x1 - x0, 1, z1 - z0, x0, full ? 0 : 0.6, z0); })(), tex: tl.t, recv: 1, cast: false, shin: .10, unit: 2 });
+    if (!this.hideMap && this.boardTex && !full) out.push({ g: this.quad, m: mm(W, 1, H, 0, 0, 0), tex: this.boardTex, recv: 1, cast: false, shin: .10, unit: 2 });
+    for (const tl of this.tiles) if (tl.t && !this.hideMap) out.push({ g: this.quad, m: (() => { const P = 4 * W / 5690, x0 = tl.c * W / 6 - (tl.c ? P : 0), x1 = (tl.c + 1) * W / 6 + (tl.c < 5 ? P : 0), z0 = tl.r * H / 4 - (tl.r ? P : 0), z1 = (tl.r + 1) * H / 4 + (tl.r < 3 ? P : 0); return mm(x1 - x0, 1, z1 - z0, x0, full ? 0 : 0.6, z0); })(), tex: tl.t, recv: 1, cast: false, shin: .10, unit: 2 });
     if (this.ovReady) out.push({ g: this.quad, m: mm(W, 1, H, 0, 1.2, 0), tex: this.ovTex, recv: 0, cast: false, blend: true });
     for (const it of this.items) {
       if (it.t === 'disc') out.push({ g: this.geo.cyl, m: mm(it.r, it.hh || 7, it.r, it.x, 0, it.z), col: [...it.col, 1], recv: 1, cast: true, shin: .25 });

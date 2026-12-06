@@ -71,3 +71,4 @@ img,canvas,svg{-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-user-se
 .dlgrow{display:flex;gap:8px}.dlgrow button{flex:1;padding:10px;font-size:16px}
 #cardToast{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:30;pointer-events:none;background:#000b;border:2px solid #d9a93f;border-radius:12px;padding:8px;text-align:center;color:#f1e6cf;font-size:13px}
 #cardToast img{display:block;width:min(46vw,210px);border-radius:8px;margin:0 auto 4px}
+#actions button.on{background:var(--gold);color:#20170a;border-color:var(--gold);font-weight:bold}

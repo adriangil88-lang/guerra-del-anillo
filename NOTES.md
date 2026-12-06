@@ -275,3 +275,6 @@ El mod solo referencia el placeholder paste.ee/HueaF (8 KB, compartido con mucha
 Tras cada build ejecutar `python3 tools/mk_sw.py`: regenera `app/files.json` (todos los archivos de app/) y `sw.js` (sube la versión V).
 No regenerar `sw.js` con otro script: éste tiene instalación atómica y caché persistente `wotr-data`; el anterior dejaba la caché vacía
 si fallaba la red durante una actualización. `app/offline.js` descarga, verifica y avisa («✔ Instalación completa»).
+## 6-dic-2026 (v5)
+- Fichas del mod: marcadores políticos (act/pas), anillos élficos (anillo/ojo), progreso (oculta/revelada) y corrupción sobre la pista; casillas de Comunidad (figuras) y Guía (carta compuesta); botón 👁 Capas (mapa/unidades, sombreado de naciones, fortificaciones y asentamientos con regmask.png); nombres exactos de fases; "Robar carta de Evento"; acciones del dado seleccionables (modos); cartas regeneradas desde 400×713 a 800×1426.
+- Pendiente de confirmar: cara activa/pasiva de fichas políticas (supuesta: borde coloreado=Activa), orden de anillos vilya/nenya/narya = dorado/azul/rojo.
