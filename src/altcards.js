@@ -80,8 +80,12 @@ const D = [
   ['FP Event-C2', 1, FP, 'char', 'Phial of Galadriel', 'Baraja la loseta «Redoma de Galadriel» (cura 2) en la bolsa de Caza.', () => true, (st) => { st.hunt.pool.push({ v: -2, name: 'Redoma', side: FP, once: true }); }],
   ['FP Event-C2', 5, FP, 'char', 'Sting', 'Mira la bolsa de Caza y descarta la loseta más dañina.', (st) => st.hunt.pool.length > 0, (st) => { const w = (t) => (t.v === 'eye' ? 2 : t.v); let k = 0; st.hunt.pool.forEach((t, i) => { if (w(t) > w(st.hunt.pool[k])) k = i; }); st.hunt.used.push(st.hunt.pool.splice(k, 1)[0]); }],
   ['FP Event-C+S4', 4, FP, 'char', 'Torches', 'Mira 3 losetas de Caza al azar: la menos dañina será la próxima y las otras vuelven a la bolsa. Elimina un Nazgûl.', (st) => st.hunt.pool.length >= 3, (st) => torchStart(st)],
+  ['FP Event-S1', 4, FP, 'strat', 'Beornings', 'Si Carroca no está conquistada: coloca a Grimbeorn (Líder) y 1 Élite del Norte allí.', (st) => ownedFree(st, 'Carroca', FP), (st) => { place(st, 'N', 'Carroca', 'e'); place(st, 'N', 'Carroca', 'l'); }],
+  ['FP Event-S3', 4, FP, 'strat', 'Rangers of Faramir', 'Si hay un Ejército PL en Osgiliath: coloca 1 Élite de Gondor y a Faramir (Líder) allí.', (st) => M.sideUnits(st, 'Osgiliath', FP) > 0, (st) => { place(st, 'G', 'Osgiliath', 'e'); place(st, 'G', 'Osgiliath', 'l'); }],
+  ['FP Event-S1', 6, FP, 'strat', "Círdan's Vessels", 'Si los Elfos están en guerra: coloca 2 Élites Elfas en una región costera de una Nación PL.', (st) => M.atWar(st, 'E') && portsFree(st).length > 0, (st) => { place(st, 'E', portsFree(st)[0], 'e', 2); }],
 ];
 const rohanFree = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP));
+const portsFree = (st) => Object.keys(REG).filter((r) => REG[r].port && REG[r].settlement && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation) && ownedFree(st, r, FP));
 const NR = ['Colinas del Viento', 'Bree', 'Bosque Viejo', 'La Comarca'];
 const rangersR = (st) => NR.find((r) => M.sideUnits(st, r, SH) > 0) ?? null;
 const nazTotal = (st) => Object.values(st.nazgul || {}).reduce((a, b) => a + b, 0);
@@ -103,6 +107,7 @@ PT('The Spirit of Mordor', (st) => o1(Object.keys(st.units).filter((r) => ['S', 
   (st, s, ch) => { const r = ch || Object.keys(st.units).find((x) => ['S', 'I', 'H'].some((n) => st.units[x]?.[n]?.r > 0)); if (!r) return; for (const n of ['S', 'I', 'H']) { const u = st.units[r]?.[n]; if (u?.r > 0) { u.r--; st.reserves[n].r++; } } });
 const ambushR = (st) => Object.keys(st.units).filter((r) => M.sideUnits(st, r, SH) > 0 && !REG[r].settlement);
 PT('Éomer, Son of Eomund', (st) => o1(rohanFree(st)), (st, s, ch) => { const r = ch || rohanFree(st)[0]; if (r) { place(st, 'R', r, 'e'); place(st, 'R', r, 'l'); } });
+PT("Círdan's Vessels", (st) => o1(portsFree(st)), (st, s, ch) => { const r = ch || portsFree(st)[0]; if (r) place(st, 'E', r, 'e', 2); });
 PT('Ambush', (st) => o1(ambushR(st)), (st, s, ch) => { const r = ch || ambushR(st)[0]; if (r) applyHits(st, r, SH, 2); });
 const terrorOpts = (st) => { const o = []; for (const r of Object.keys(st.nazgul)) if (st.nazgul[r] > 0) for (const [n, u] of Object.entries(st.units[r] || {})) if (side(n) === FP && u.r > 0) o.push({ id: `${r}|${n}`, label: `Regular de ${n} en ${r}` }); return o; };
 PT('Magic of Terror', terrorOpts, (st, s, ch) => { const [r, n] = (ch || terrorOpts(st)[0]?.id || '|').split('|'); const u = st.units[r]?.[n]; if (u?.r > 0) { u.r--; st.reserves[n].r++; } });

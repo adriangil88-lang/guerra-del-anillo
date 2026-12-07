@@ -267,3 +267,4 @@ El mod solo referencia el placeholder paste.ee/HueaF (8 KB, compartido con mucha
 - audit.mjs: ignora el chequeo de anillos LoME mientras hay un pick pendiente (Tres Anillos) y las piezas de Isengard durante `forgoilTmp` (Dunlendings temporales); nueva variable ONLY=<n> para rejugar una sola partida.
 - Autopartidas 100 CARDS=1 (seed 39000) y 100 HUM=1 (seed 39500): 0 crashes, 0 violaciones.
 - Pendiente: ~70 eventos alt de PrintSheets (data/lords_events.md) sin implementar (p. ej. Beornings, Rangers of Faramir, Army of the Dead, Celeborn…).
+- Alt nuevos (ids 162-164): Beornings, Rangers of Faramir, Círdan's Vessels (elección de puerto). Imágenes con `tools/mk_alt_img.py "<hoja>" <pos> <out>` (celdas 428x600 en X=[82,513,944] Y=[41,644,1246], escaladas a 600x1072). Combates alt de estas cartas aún sin implementar.
