@@ -296,3 +296,8 @@ Pendiente: cartas de combate frase a frase; Terribles Encantamientos cuenta al R
 ### Cartas de combate (6-dic)
 Corregidos los requisitos: «Uno para el Señor Oscuro» y «Es un regalo» (defensor en la región de la Comunidad, sin exigir ser defensor), «Brujería de Orthanc» (defensor en Baluarte, cualquiera que sea el rol), Ucornos/Furia de los Ents/Bosque sin nombre/Posición ventajosa (sin exigir ser defensor), «Mûmakil» (Élite de Hombres del Sur y del Este), «Resistencia valiente» (máx. 5 dados). «Asalto implacable» y «Embestida»: el jugador humano elige cuántos impactos se inflige (espera `selfN`). «Ayuda Inesperada» ahora es una batalla real con -1 dado de la Sombra por unidad PL dentro (`penD`).
 `tools/cardtest.mjs`: pruebas dirigidas de cartas casi injugables en autojuego.
+
+## Audit LoME (7-dic): elecciones que el motor tomaba solo
+- «Hoja del Oesternesse», «Palabras de poder» y «Servidor de la Sombra»: el jugador elige el Súbdito/Compañero objetivo (B.wait kind 'target'); la IA toma el de mayor Liderazgo (heurística, pendiente de pasarlo al autoaprendizaje).
+- «Tres Anillos para los Reyes Elfos»: el jugador elige qué Anillo recupera (pick 'ringsBack'), primero de los fuera de juego y, si no hay, de los de la Sombra.
+- Límite conocido: «Palabras de poder» no anula aún las habilidades especiales del Compañero, solo su Liderazgo.

@@ -31,6 +31,13 @@ export function sideForce(st, r, s) { // fuerza combatiente de un bando en la re
 function distTo(a, b) { const d = { [a]: 0 }; const q = [a]; while (q.length) { const x = q.shift(); if (x === b) return d[x]; if (d[x] >= 3) continue; for (const y of REG[x].adj) if (d[y] === undefined) { d[y] = d[x] + 1; q.push(y); } } return 9; }
 export function minionLeadHere(st, r) { let l = 0, n = 0; const ML = { rey: 2, saruman: 1, boca: 3, jefe: 1, bocaN: 2 }; for (const [k, v] of Object.entries(st.minions || {})) if (v === r) { l += ML[k] || 1; n++; }
   const L = st.lome; if (L?.on) { if (L.inPlay.balrog && L.pos?.balrog === r) { l += 3; n++; } if (L.inPlay.gothmog && L.pos?.gothmog === r) { l += 1; n++; } } return { lead: l, n }; }
+const ML_ = { rey: 2, saruman: 1, boca: 3, jefe: 1, bocaN: 2 }, MN_NAME = { rey: 'Rey Brujo', saruman: 'Saruman', boca: 'Boca de Sauron', jefe: 'Jefe', bocaN: 'Boca de Sauron' };
+export function targetOpts(st, r, name) {
+  const o = [];
+  if (name === 'Palabras de poder') { for (const [n, c] of Object.entries(st.comp || {})) if (c.region === r) o.push({ id: n, label: `${n} (Liderazgo ${CH.companions[n]?.lead || 0})`, lead: CH.companions[n]?.lead || 0 }); }
+  else { for (const [k, v] of Object.entries(st.minions || {})) if (v === r) o.push({ id: k, label: `${MN_NAME[k] || k} (Liderazgo ${ML_[k] || 1})`, lead: ML_[k] || 1 });
+    if (name === 'Servidor de la Sombra') { const L = st.lome; if (L?.on) { if (L.inPlay.balrog && L.pos?.balrog === r) o.push({ id: 'balrog', label: 'El Balrog (Liderazgo 3)', lead: 3 }); if (L.inPlay.gothmog && L.pos?.gothmog === r) o.push({ id: 'gothmog', label: 'Gothmog (Liderazgo 1)', lead: 1 }); } } }
+  return o; }
 export function sideLeadersOnly(st, r, s) { let n = 0; for (const [k, c] of Object.entries(st.leaders[r] || {})) if (side(k) === s) n += c; return n; }
 // Una ronda de combate. opts: {hitAtt (5|6), hitDef(5), modAtt, modDef, maxDefDice, maxAttDice}
 export function combatRound(st, r, attSide, opts = {}) {
@@ -169,6 +176,10 @@ export function battleRun(st) {
       }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['n' + slot] !== undefined) continue; if (!['Asalto implacable', 'Embestida'].includes(c.name)) continue;
         if (isHuman(st, sd)) { const F0 = sideForce(st, r, sd); B.wait = { side: sd, kind: 'selfN', slot, name: c.name, max: Math.min(c.name === 'Asalto implacable' ? 2 : 4, F0.units) }; return; } }
+      for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['t' + slot] !== undefined) continue; if (!['Hoja del Oesternesse', 'Palabras de poder', 'Servidor de la Sombra'].includes(c.name)) continue;
+        const to = targetOpts(st, r, c.name); if (to.length <= 1) { B.picks['t' + slot] = to[0]?.id ?? null; continue; }
+        if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'target', slot, name: c.name, options: to }; return; }
+        B.picks['t' + slot] = to.reduce((a, b) => (b.lead > a.lead ? b : a)).id; }
       B.step = 'ctb'; B.ctbNow = { [att]: [], [def]: [] };
     }
     if (B.step === 'ctb') {
@@ -190,7 +201,9 @@ export function battleRun(st) {
       const SPECIAL = ['scout', 'mumakil', 'hauntPost', 'forest', 'cancelEnemyCard', 'lossLead', 'leadMod', 'noLeadEnemy', 'leadLossEnemy', 'leadLossSelf', 'lessDiceEnemy', 'preElite', 'preLead', 'postElite', 'selfPre', 'selfPost', 'heroic', 'deadly', 'leadAuto', 'minionKill', 'orderly', 'durin', 'fear'];
       const fxs = { A: null, D: null };
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue;
-        fxs[slot] = applyCardFx(st, sd, pk.card, mkctx(st, r, sd, slot, A, D)); used.push({ side: sd, name: pk.name }); }
+        const cx = mkctx(st, r, sd, slot, A, D), tg = B.picks['t' + slot], to = targetOpts(st, r, pk.name).find((x) => x.id === tg);
+        if (to && pk.name === 'Palabras de poder') cx.oppCompMax = to.lead; if (to && pk.name === 'Servidor de la Sombra') cx.minionLead = to.lead; B.tgt = { ...(B.tgt || {}), [slot]: tg };
+        fxs[slot] = applyCardFx(st, sd, pk.card, cx); used.push({ side: sd, name: pk.name }); }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { if (!B.picks[key] || !fxs[slot]) continue; // persistentes alt. que reaccionan a jugar carta de combate
         if (sd === FP && altOn(st, FP, 'Captains of the Free Peoples') && Object.values(st.comp || {}).some((c) => c.region === r)) { applyHits(st, r, other(sd), 1); }
         if (sd === SH && altOn(st, SH, 'The Power of Minas Morgul') && (st.nazgul[r] || 0) > 0 && !B.mmDrew) { B.mmDrew = true; cardsDraw(st); } }
@@ -243,7 +256,7 @@ export function battleRun(st) {
         else if (cn.length) { RV.kill(st, cn[0][0], r); extra.push({ side: sd, haunt: cn[0][0] }); } }
       // Golpe mortal: un Nazgûl adicional si la repetición del líder impacta
       for (const [sd, slot, en] of slots) { if (!flags[slot].deadly) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; if (rh >= 1 && en === SH && !(st.nazgul[r] > 0) && Object.keys(st.minions || {}).find((x) => st.minions[x] === r)) { const k = Object.keys(st.minions).find((x) => st.minions[x] === r); const MN = { saruman: ['I', 1], rey: ['S', 2], boca: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2] }[k]; delete st.minions[k]; const l = st.leaders[r]; if (l?.[MN[0]]) { l[MN[0]] = Math.max(0, l[MN[0]] - MN[1]); if (!l[MN[0]]) delete l[MN[0]]; } extra.push({ side: sd, deadly: k }); } else if (rh >= 1 && en === SH && st.nazgul[r] > 0) { st.nazgul[r]--; if (!st.nazgul[r]) delete st.nazgul[r]; st.reserves.S.z++; extra.push({ side: sd, deadly: 'nazgul' }); } }
-      for (const [sd, slot, en] of slots) { if (!flags[slot].minionKill) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; const k = rh >= 1 && Object.keys(st.minions || {}).find((x) => st.minions[x] === r);
+      for (const [sd, slot, en] of slots) { if (!flags[slot].minionKill) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; const tk = B.picks['t' + slot]; const k = rh >= 1 && ((tk && st.minions?.[tk] === r) ? tk : Object.keys(st.minions || {}).find((x) => st.minions[x] === r));
         if (k) { const MN = { saruman: ['I', 1], rey: ['S', 2], boca: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2] }[k]; delete st.minions[k]; const l = st.leaders[r]; if (l?.[MN[0]]) { l[MN[0]] = Math.max(0, l[MN[0]] - MN[1]); if (!l[MN[0]]) delete l[MN[0]]; } extra.push({ side: sd, minionKill: k }); } }
       for (const [sd, slot, en] of slots) for (const t of B.ctbNow?.[sd] || []) { if (dead()) break; const lg = WC.ctbPost(st, r, sd, t); if (lg.hits) applyHits(st, r, en, lg.hits); if (lg.dice || lg.moved !== undefined) extra.push(lg); }
       // ataques tras las bajas
@@ -328,6 +341,7 @@ export function battleApplyChoice(st, value) {
   else if (w.kind === 'card') { const key = w.slot === 'A' ? 'cardA' : 'cardD'; B.picks[key] = value == null || value < 0 ? null : { card: w.options[value].card, name: w.options[value].name }; }
   else if (w.kind === 'ctb') B.picks[w.slot === 'A' ? 'ctbA' : 'ctbD'] = value == null || value < 0 ? null : w.options[value];
   else if (w.kind === 'siegeExt') B.picks.sx = value == null || value < 0 ? null : w.options[value];
+  else if (w.kind === 'target') B.picks['t' + w.slot] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
   else if (w.kind === 'selfN') B.picks['n' + w.slot] = Math.max(0, Math.min(+value || 0, w.max));
   else if (w.kind === 'majesty') B.picks.mg = !!value;
   else if (w.kind === 'ctbEnd') B.picks['end' + w.side] = !!value;

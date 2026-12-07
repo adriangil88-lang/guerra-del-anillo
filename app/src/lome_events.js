@@ -27,6 +27,7 @@ function cont_(st, cont, data, id) {
   if (cont === 'cardChoice') return HOOK.cardChoice(st, data, id);
   if (cont === 'gates') { if (id === 'yes') gatesUse(st); else st.gatesWin = 0; return; }
   switch (cont) {
+    case 'ringsBack': { st.lome.rings[id] = 'FP'; evt(st, FP, `Tres Anillos: recupera ${RN[id]}`); ringsBack(st, data.n - 1); break; }
     case 'windT': { const x = st.table.SH.splice(id, 1)[0]; st.cards.SH.discard.push(x); evt(st, FP, `Viento del Oeste: se descarta «${title(SH, x)}» de la mesa`); break; }
     case 'windH': { const x = st.cards.SH.hand.splice(id, 1)[0]; st.cards.SH.discard.push(x); evt(st, FP, `Viento del Oeste: la Sombra descarta «${title(SH, x)}» de su mano`); break; }
     case 'rangers': { const r = id, h = d3(st); if (h) applyHits(st, r, SH, h); evt(st, FP, `Montaraces del Norte: ${h} impacto(s) al Ejército de la Sombra en ${r}`);
@@ -63,7 +64,7 @@ const D = [
   [201, FP, 'char', 'Three Rings for the Elven-Kings', 'EVENTO: Tira tres dados y recupera un contador de Anillo Élfico usado por cada resultado de 5+. Toma los contadores que elijas primero de los fuera de juego y, si no bastan, de los que posea el jugador de la Sombra. COMBATE "Retirada ordenada": Juégala si un Líder PL o un Compañero está en una batalla de campo o salida. Antes de retirar las bajas, puedes anular un impacto; si lo haces, al final de la ronda debes cesar el ataque (si atacas) o retirarte (si defiendes), si es posible.',
     (st) => st.rings.SH > 0 || 3 - st.rings.FP - st.rings.SH > 0,
     (st) => { let h = d3(st), got = 0; while (h-- > 0) { const out = 3 - st.rings.FP - st.rings.SH; if (out > 0) { st.rings.FP++; got++; } else if (st.rings.SH > 0) { st.rings.SH--; st.rings.FP++; got++; } else break; }
-      if (st.lome?.rings) { let n = got; for (const from of ['out', 'SH']) for (const k of ['vilya', 'nenya', 'narya']) if (n > 0 && st.lome.rings[k] === from) { st.lome.rings[k] = 'FP'; n--; } }
+      if (st.lome?.rings) ringsBack(st, got);
       evt(st, FP, `Tres Anillos para los Reyes Elfos: recupera ${got} contador(es) de Anillo Élfico`); }],
   [202, FP, 'char', 'Wind from the West', 'EVENTO: Descarta un Evento de la Sombra de la mesa. Si no hay ninguno, puedes mirar los Eventos en la mano de un jugador de la Sombra y descartar una carta. COMBATE "Retirada ordenada": Juégala si un Líder PL o un Compañero está en una batalla de campo o salida. Antes de retirar las bajas, puedes anular un impacto; si lo haces, al final de la ronda debes cesar el ataque (si atacas) o retirarte (si defiendes), si es posible.',
     (st) => (st.table?.SH?.length || 0) > 0 || st.cards.SH.hand.length > 0,
@@ -91,6 +92,9 @@ const D = [
     (st) => (st.nazgul['Dol Guldur'] || 0) > 0,
     (st) => { const r = 'Dol Guldur'; const room = 10 - M.sideUnits(st, r, SH); const k = Math.max(0, Math.min(5, st.nazgul[r] || 0, room, st.reserves.S.r)); if (k) place(st, 'S', r, 'r', k); evt(st, SH, `Sombra de Dol Guldur: ${k} Regular(es) de Sauron en Dol Guldur`); grantFree(st, SH, 'army', 'dolEv'); }],
 ];
+const RN = { vilya: 'Vilya', nenya: 'Nenya', narya: 'Narya' };
+function ringsBack(st, n) { if (n <= 0) return; const R = st.lome.rings; const out = Object.keys(RN).filter((k) => R[k] === 'out'), sh = Object.keys(RN).filter((k) => R[k] === SH || R[k] === 'SH'); const cand = out.length ? out : sh;
+  if (!cand.length) return; startPick(st, FP, `Tres Anillos: Anillo Élfico a recuperar (quedan ${n})`, cand.map((k) => ({ id: k, label: RN[k] })), 'ringsBack', { n }); }
 const rangersT = (st) => Object.keys(REG).filter((r) => M.sideUnits(st, r, SH) > 0 && (REG[r].nation === 'N' || REG[r].adj.some((a) => REG[a].nation === 'N')));
 const madT = (st) => Object.keys(REG).filter((r) => M.sideUnits(st, r, FP) > 0 && ((REG[r].nation === 'S' && M.isStronghold(r)) || REG[r].adj.some((a) => REG[a].nation === 'S' && M.isStronghold(a))));
 export const LOME_CARDS = D.map((d) => ({ id: d[0], side: d[1], deck: d[2], title: d[3] }));

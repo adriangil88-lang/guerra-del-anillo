@@ -91,6 +91,7 @@ export function legalActions(st, s = st.toAct) {
   if (st.battle) { const w = st.battle.wait; if (!w || w.side !== s) return [];
     if (w.kind === 'card') return [...w.options.map((o, i) => ({ t: 'battleChoice', v: i, name: o.name })), { t: 'battleChoice', v: -1, name: null }];
     if (w.kind === 'ctb' || w.kind === 'siegeExt') return [...w.options.map((o, i) => ({ t: 'battleChoice', v: i, name: o })), { t: 'battleChoice', v: -1, name: null }];
+    if (w.kind === 'target') return w.options.map((o, i) => ({ t: 'battleChoice', v: i, kind: 'target', label: o.label }));
     if (w.kind === 'selfN') return Array.from({ length: w.max + 1 }, (_, i) => ({ t: 'battleChoice', v: i, kind: 'selfN' }));
     return [{ t: 'battleChoice', v: true, kind: w.kind, dest: w.dest }, { t: 'battleChoice', v: false, kind: w.kind }]; }
   if (st.phase === 'community') {
