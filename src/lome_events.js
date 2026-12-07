@@ -29,6 +29,9 @@ function cont_(st, cont, data, id) {
   if (cont === 'gates') { if (id === 'yes') gatesUse(st); else st.gatesWin = 0; return; }
   switch (cont) {
     case 'ringsBack': { st.lome.rings[id] = 'FP'; evt(st, FP, `Tres Anillos: recupera ${RN[id]}`); ringsBack(st, data.n - 1); break; }
+    case 'miruvor': { if (id === 'no') break; const x = st.cards.FP.hand.splice(+id, 1)[0]; if (x) { st.cards.FP.discard.push(x); heal(st, 1); evt(st, FP, `Miruvor: descarta «${title(FP, x)}» y cura 1 punto más`); } break; }
+    case 'elrond': HOOK.altStep(st, cont, id, data); break;
+    case 'rangersA': case 'rangersP': HOOK.altStep(st, cont, id, data); break;
     case 'windT': { const x = st.table.SH.splice(id, 1)[0]; st.cards.SH.discard.push(x); evt(st, FP, `Viento del Oeste: se descarta «${title(SH, x)}» de la mesa`); break; }
     case 'windH': { const x = st.cards.SH.hand.splice(id, 1)[0]; st.cards.SH.discard.push(x); evt(st, FP, `Viento del Oeste: la Sombra descarta «${title(SH, x)}» de su mano`); break; }
     case 'rangers': { const r = id, h = d3(st); if (h) applyHits(st, r, SH, h); evt(st, FP, `Montaraces del Norte: ${h} impacto(s) al Ejército de la Sombra en ${r}`);
