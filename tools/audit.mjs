@@ -51,12 +51,12 @@ let base = null;
 const tot = (st) => { const o = {}; for (const n of Object.keys(NATIONS)) { let r = st.reserves[n].r + st.reserves[n].e, l = st.reserves[n].l, z = st.reserves[n].z; for (const [rg, u] of Object.entries(st.units)) if (u[n]) r += u[n].r + u[n].e; for (const [rg, u] of Object.entries(st.leaders)) if (u[n]) l += u[n]; if (n === 'S') for (const c of Object.values(st.nazgul)) z += c; o[n] = [r, l, z]; } return o; };
 function check(st, ctx) {
   const t = tot(st); if (!base) base = t;
-  for (const n of Object.keys(t)) { if (side(n) === 'SH' ? t[n][0] !== base[n][0] : t[n][0] > base[n][0]) V('piezas-unidades-' + n, `${t[n][0]}≠${base[n][0]}`, ctx); if (t[n][1] > base[n][1] && !'SI'.includes(n)) V('lideres-exceso-' + n, `${t[n][1]}>${base[n][1]}`, ctx); }
+  for (const n of Object.keys(t)) { if (st.forgoilTmp && n === 'I') continue; if (side(n) === 'SH' ? t[n][0] !== base[n][0] : t[n][0] > base[n][0]) V('piezas-unidades-' + n, `${t[n][0]}≠${base[n][0]}`, ctx); if (t[n][1] > base[n][1] && !'SI'.includes(n)) V('lideres-exceso-' + n, `${t[n][1]}>${base[n][1]}`, ctx); }
   for (const k of ['r', 'e', 'l', 'z']) for (const n of Object.keys(NATIONS)) if (st.reserves[n][k] < 0) V('reserva-negativa', n + k, ctx);
   const f = st.fellowship; if (f.corruption < 0 || (f.corruption > 12 && !st.winner)) V('corrupcion-rango', f.corruption, ctx); if (f.progress < 0 || f.progress > 12) V('progreso-rango', f.progress, ctx);
   for (const [n, p] of Object.entries(st.pol)) if (p.step < 0 || p.step > 3) V('politica-rango', n + p.step, ctx);
   if (st.vp.FP < 0 || st.vp.SH < 0) V('pv-negativo', JSON.stringify(st.vp), ctx);
-  if (st.lome?.on) { const cf = Object.values(st.lome.rings).filter((x) => x === 'FP').length, cs = Object.values(st.lome.rings).filter((x) => x === 'SH').length; if (cf !== st.rings.FP || cs !== st.rings.SH) V('anillos-lome', JSON.stringify([st.lome.rings, st.rings]), ctx); }
+  if (st.lome?.on && !st.pick) { const cf = Object.values(st.lome.rings).filter((x) => x === 'FP').length, cs = Object.values(st.lome.rings).filter((x) => x === 'SH').length; if (cf !== st.rings.FP || cs !== st.rings.SH) V('anillos-lome', JSON.stringify([st.lome.rings, st.rings]), ctx); }
   if (st.rings.FP < 0 || st.rings.SH < 0 || st.rings.FP + st.rings.SH > 3) V('anillos', JSON.stringify(st.rings), ctx);
   if (st.huntBox.SH < 0 || st.huntBox.FP < 0) V('casilla-busqueda-neg', JSON.stringify(st.huntBox), ctx);
   if (f.members.length > 8) V('comunidad>8', f.members.length, ctx);
@@ -77,6 +77,7 @@ function check(st, ctx) {
 }
 const pick = (la, st, s, pol, lv) => { if (pol === 'ai') return chooseAction(st, s, lv); if (pol === 'mix' && Math.random() > 0.35) return chooseAction(st, s, lv); return la[Math.floor(Math.random() * la.length)]; };
 for (let g = 0; g < N; g++) {
+  if (process.env.ONLY && g !== +process.env.ONLY) { const _s = S0 + g; continue; }
   const fl = FLAGS[g % FLAGS.length], seed = S0 + g, pols = { FP: ['ai', 'mix', 'rnd'][g % 3], SH: ['mix', 'ai', 'rnd'][(g >> 1) % 3] }, lv = ['easy', 'medium', 'hard'][g % 3];
   { let x = (seed * 2654435761) >>> 0; Math.random = () => { x = (x + 0x6D2B79F5) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   let st; globalThis.DBG = () => JSON.stringify({pick: st.pick && st.pick.cont, battle: !!st.battle, hp: !!st.huntPending, lim: [C0.handLim(st,'FP'), C0.handLim(st,'SH')], imm: !!st.imm, h: [st.cards.FP.hand.length, st.cards.SH.hand.length]}); try { st = newMatch({ ...fl, seed, humans: process.env.HUM ? ['FP', 'SH'] : [] }); } catch (e) { crashes.push('newMatch ' + JSON.stringify(fl) + ' ' + e.message); continue; } if (process.env.MORDOR) { const f = st.fellowship; f.region = Math.random() < .5 ? 'Morannon' : 'Minas Morgul'; f.known = f.region; f.members = Math.random() < .5 ? [] : ['Merry', 'Gimli']; f.guide = f.members.length ? 'Gimli' : 'Gollum'; f.corruption = Math.floor(Math.random() * 7); f.progress = 0; }

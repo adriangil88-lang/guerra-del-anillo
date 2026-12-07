@@ -25,7 +25,7 @@ const D = [
   ['FP Event-C3', 6, FP, 'char', 'Free Peoples Ambassadors', 'Cada Nación PL avanza 1 paso hacia la guerra por cada Compañero situado en alguno de sus Asentamientos.', (st) => Object.values(st.comp || {}).some((c) => { const g = REGN(c.region); return g && st.pol[g].step > 0; }), (st) => { for (const c of Object.values(st.comp || {})) { const g = REGN(c.region); if (g && st.pol[g].step > 0) M.politicalAdvance(st, g, 1, true); } }],
   ['FP Event-S3', 2, FP, 'strat', 'Marchwarden of Haldir', 'Coloca 1 Élite y 1 Regular Elfas en Lórien.', (st) => ownedFree(st, 'Lórien', FP), (st) => { place(st, 'E', 'Lórien', 'e'); place(st, 'E', 'Lórien', 'r'); }],
   ['FP Event-S1', 5, FP, 'strat', 'Bowmen of Thranduil', 'Coloca 1 Élite y 1 Regular Elfas en el Reino del Bosque.', (st) => ownedFree(st, 'Reino del Bosque', FP), (st) => { place(st, 'E', 'Reino del Bosque', 'e'); place(st, 'E', 'Reino del Bosque', 'r'); }],
-  ['FP Event-S1', 8, FP, 'strat', 'Éomer, Son of Eomund', 'Coloca 1 Élite y 1 Líder de Rohan en Edoras.', (st) => ownedFree(st, 'Edoras', FP), (st) => { place(st, 'R', 'Edoras', 'e'); place(st, 'R', 'Edoras', 'l'); }],
+  ['FP Event-S1', 8, FP, 'strat', 'Éomer, Son of Eomund', 'Coloca 1 Élite y 1 Líder de Rohan en Edoras.', (st) => rohanFree(st).length > 0, (st) => { const r = rohanFree(st)[0]; place(st, 'R', r, 'e'); place(st, 'R', r, 'l'); }],
   ['FP Event-S2', 2, FP, 'strat', 'Guards of the Citadel', 'Coloca 1 Élite y 1 Líder de Gondor en Minas Tirith.', (st) => ownedFree(st, 'Minas Tirith', FP), (st) => { place(st, 'G', 'Minas Tirith', 'e'); place(st, 'G', 'Minas Tirith', 'l'); }],
   ['FP Event-S2', 7, FP, 'strat', 'Imrahil of Dol Amroth', 'Coloca 1 Élite y 1 Líder de Gondor en Dol Amroth.', (st) => ownedFree(st, 'Dol Amroth', FP), (st) => { place(st, 'G', 'Dol Amroth', 'e'); place(st, 'G', 'Dol Amroth', 'l'); }],
   ['FP Event-S2', 8, FP, 'strat', "King's Guard", 'Coloca 1 Élite y 1 Líder Enanos en Erebor.', (st) => ownedFree(st, 'Erebor', FP), (st) => { place(st, 'D', 'Erebor', 'e'); place(st, 'D', 'Erebor', 'l'); }],
@@ -81,6 +81,7 @@ const D = [
   ['FP Event-C2', 5, FP, 'char', 'Sting', 'Mira la bolsa de Caza y descarta la loseta más dañina.', (st) => st.hunt.pool.length > 0, (st) => { const w = (t) => (t.v === 'eye' ? 2 : t.v); let k = 0; st.hunt.pool.forEach((t, i) => { if (w(t) > w(st.hunt.pool[k])) k = i; }); st.hunt.used.push(st.hunt.pool.splice(k, 1)[0]); }],
   ['FP Event-C+S4', 4, FP, 'char', 'Torches', 'Mira 3 losetas de Caza al azar: la menos dañina será la próxima y las otras vuelven a la bolsa. Elimina un Nazgûl.', (st) => st.hunt.pool.length >= 3, (st) => torchStart(st)],
 ];
+const rohanFree = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP));
 const NR = ['Colinas del Viento', 'Bree', 'Bosque Viejo', 'La Comarca'];
 const rangersR = (st) => NR.find((r) => M.sideUnits(st, r, SH) > 0) ?? null;
 const nazTotal = (st) => Object.values(st.nazgul || {}).reduce((a, b) => a + b, 0);
@@ -101,6 +102,7 @@ const o1 = (arr) => arr.map((x) => ({ id: x, label: x }));
 PT('The Spirit of Mordor', (st) => o1(Object.keys(st.units).filter((r) => ['S', 'I', 'H'].some((n) => st.units[r]?.[n]?.r > 0))),
   (st, s, ch) => { const r = ch || Object.keys(st.units).find((x) => ['S', 'I', 'H'].some((n) => st.units[x]?.[n]?.r > 0)); if (!r) return; for (const n of ['S', 'I', 'H']) { const u = st.units[r]?.[n]; if (u?.r > 0) { u.r--; st.reserves[n].r++; } } });
 const ambushR = (st) => Object.keys(st.units).filter((r) => M.sideUnits(st, r, SH) > 0 && !REG[r].settlement);
+PT('Éomer, Son of Eomund', (st) => o1(rohanFree(st)), (st, s, ch) => { const r = ch || rohanFree(st)[0]; if (r) { place(st, 'R', r, 'e'); place(st, 'R', r, 'l'); } });
 PT('Ambush', (st) => o1(ambushR(st)), (st, s, ch) => { const r = ch || ambushR(st)[0]; if (r) applyHits(st, r, SH, 2); });
 const terrorOpts = (st) => { const o = []; for (const r of Object.keys(st.nazgul)) if (st.nazgul[r] > 0) for (const [n, u] of Object.entries(st.units[r] || {})) if (side(n) === FP && u.r > 0) o.push({ id: `${r}|${n}`, label: `Regular de ${n} en ${r}` }); return o; };
 PT('Magic of Terror', terrorOpts, (st, s, ch) => { const [r, n] = (ch || terrorOpts(st)[0]?.id || '|').split('|'); const u = st.units[r]?.[n]; if (u?.r > 0) { u.r--; st.reserves[n].r++; } });
