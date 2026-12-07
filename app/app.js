@@ -339,6 +339,7 @@ function renderDock() {
   for (const a of mine.filter((x) => x.t === 'sarVoice')) add(act, a.kind === 'rec' ? '🏯 Voz de Saruman: reclutar 1 regular de Isengard en cada asentamiento' : '🏯 Voz de Saruman: 2 regulares de Orthanc pasan a Élite', () => step(a));
   for (const a of mine.filter((x) => x.t === 'forgoil')) add(act, `⚔ Atacar ${a.to} desde ${a.from}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'gatesUse')) add(act, '🚪 Las Puertas están Cerradas: descartar y robar una loseta de Caza adicional', () => step(a));
+  for (const a of mine.filter((x) => x.t === 'wForce')) add(act, a.card === 'Majesty and Glory' ? '✋ Forzar el descarte de «Majestad y gloria» (usa este dado y descarta dos cartas de Evento)' : `✋ Forzar el descarte de «${a.card}» (usa este dado)`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'forceDiscard')) add(act, `✋ Forzar el descarte de «${a.card}» (usa este dado${a.ring ? ' y un Anillo Élfico' : ''})`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'skipImm')) add(act, 'Renunciar a la acción gratuita del Evento', () => step(a));
   for (const a of mine.filter((x) => x.t === 'compAdv')) add(act, `${a.who}: hacer avanzar a ${NATIONS[a.nation][0]} 1 paso (usa este dado)`, () => step(a));

@@ -21,7 +21,7 @@ import * as WCt from '../src/wome_ctb.js';
 T('WoME Alzados por el viento: unidades elegidas', () => { const st = newMatch({ seed: 9, humans: [], wome: true }); const r = 'Dagorlad'; const a = await_REG[r].adj.find((x) => !Object.keys(st.units[x] || {}).some((n) => M.sideUnits(st, x, FP) > 0)); st.units[a] = { S: { r: 2, e: 1 } }; st.units[r] = {}; st.wome.fig.corsairs[r] = 1; const c = WCt.buCands(st, r, []); if (!c.some((x) => x.id === a + '|S|e')) return false; const lg = WCt.ctbPost(st, r, SH, 'Borne up on the Wind', [a + '|S|e', a + '|S|r']); return lg.moved === 2 && st.units[r].S.e === 1 && st.units[r].S.r === 1 && st.units[a].S.r === 1; });
 import * as WAc from '../src/wome_act.js';
 import { EFF as WEFF2 } from '../src/wome_fx.js';
-const FP_idx = (t) => WM_.FCARDS.FP.findIndex((c) => c.title === t);
+const FP_idx2 = (tt) => WM_.FCARDS.SH.findIndex((c) => c.title === tt); const FP_idx = (t) => WM_.FCARDS.FP.findIndex((c) => c.title === t);
 const REG_ok = (r) => false;
 T('WoME Hijos de Ungoliant: mover, elegir y evitar daño', () => { const st = newMatch({ seed: 9, humans: [], wome: true }); const f = st.fellowship; f.hidden = true; f.region = 'Rhovanion Septentrional'; if (REG_ok(f.region)) return false; st.wome.play.spiders = true; st.wome.fig.spiders = { [f.region]: 2 }; st.wome.res.spiders = 6;
   WAc.EFF_ ? 0 : 0; C.EFFECTS && 0; const E = WEFF2['Children of Ungoliant']; E.run(st, SH); if (!st.fmv) return false; WAc.fmvApply(st, { t: 'fmvEnd' }); if (!st.pick || st.pick.side !== SH) return false; LE.pickDone(st, 'yes'); if (!st.pick || st.pick.side !== FP) return false; const c0 = f.corruption; LE.pickDone(st, 'yes'); return f.hidden === false && f.corruption === c0 && st.wome.fig.spiders[f.region] === 1; });
@@ -39,4 +39,6 @@ T('WoME Piedra de Erech / Saruman vecino / En largas filas', () => { const st = 
   WAc.stoneAdvance(st); WAc.stoneAdvance(st); if (WM_.onTable(st, FP, 'The Stone of Erech')) return false;
   const e0 = w.fig.ents.Fangorn; WAc.neighVoice(st); if (w.fig.ents.Fangorn !== e0 + 1) return false;
   WAc.afterFactionPlay(st, FP, { title: 'X' }); if (!st.pick) return false; LE.pickDone(st, 'rec'); return w.onCard['In Long Swift Lines'] === 2; });
+T('WoME descarte forzado: Huge and Horrible y Majestad', () => { const st = newMatch({ seed: 9, humans: [], wome: true }); const w = st.wome; w.table.SH.push(FP_idx2('Huge and Horrible')); const acts = WAc.forceActs(st, FP, [{ i: 0, f: 'will' }]); if (!acts.some((a) => a.card === 'Huge and Horrible')) return false; WAc.forceApply(st, FP, acts.find((a) => a.card === 'Huge and Horrible')); if (WM_.onTable(st, SH, 'Huge and Horrible')) return false;
+  st.table ||= { FP: [], SH: [] }; st.table.FP.push({ d: 'char', i: 303 }); const a2 = WAc.forceActs(st, SH, [{ i: 0, f: 'char' }]); if (!a2.some((a) => a.card === 'Majesty and Glory')) return false; WAc.forceApply(st, SH, a2[0]); if (!st.pick) return false; let g = 0; while (st.pick && g++ < 3) LE.pickDone(st, '0'); return !st.table.FP.some((x) => x.i === 303); });
 console.log(`${ok} ok, ${bad} fallos`);

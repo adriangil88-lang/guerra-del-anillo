@@ -1,6 +1,6 @@
 // Acciones legales y aplicación de WoME (entrada en juego, reclutar, robar, jugar carta de facción).
 import { HOOK } from './hook.js';
-import { REG, FP, SH, side, altOn } from './engine1.js';
+import { REG, FP, SH, side, altOn, ALT_ID } from './engine1.js';
 import * as M from './engine2.js';
 import * as W from './wome.js';
 import { EFF, cardKinds } from './wome_fx.js';
@@ -279,6 +279,19 @@ export function afterFactionPlay(st, s, c) { if (s !== FP || c.title === 'In Lon
 const prevW5 = HOOK.wome; HOOK.wome = (st, cont, data, id) => { if (cont !== 'womeLines') return prevW5(st, cont, data, id);
   if (id === 'rec' && cardTok(st, 'lines')) { recruit(st, 'eagles', ['Nido de Águilas']); W.checkFactions(st); } else if (id === 'move') startMove(st, 'eagles', 99); };
 export const factionTokActs = (st, s, d) => { const out = []; if (s !== FP || !d.f.startsWith('faction:')) return out; if (tokLeft(st, 'stone')) out.push({ t: 'wTok', die: d.i, card: 'stone' }); if (tokLeft(st, 'neigh')) out.push({ t: 'wTok', die: d.i, card: 'neigh' }); return out; };
+// Descartes forzados de cartas de mesa de WoME
+export function forceActs(st, s, mine) { const w = st.wome; if (!w?.on) return []; const out = [];
+  if (s === FP) for (const d of mine) { if (d.sp || d.tok) continue;
+    if (d.f === 'will') for (const t of ['Huge and Horrible', 'Armed by Saruman']) if (W.onTable(st, SH, t)) out.push({ t: 'wForce', die: d.i, card: t });
+    if (altOn(st, SH, 'Strongly Guarded')) { if (d.f === 'will') out.push({ t: 'forceDiscard', die: d.i, card: 'Strongly Guarded' }); else if (st.rings.FP > 0 && !st.ringUsed.FP) out.push({ t: 'forceDiscard', die: d.i, card: 'Strongly Guarded', ring: true }); } }
+  if (s === SH && altOn(st, FP, 'Majesty and Glory') && (st.cards.SH.hand.length >= 2)) for (const d of mine) { if (d.sp || d.tok) continue; if (d.f === 'char') out.push({ t: 'wForce', die: d.i, card: 'Majesty and Glory' }); }
+  return out; }
+export function forceApply(st, s, a) { const w = st.wome;
+  if (a.card === 'Majesty and Glory') return majForce(st, 2);
+  const i = w.table.SH.findIndex((ci) => W.card(SH, ci).title === a.card); if (i >= 0) w.discard.SH.push(w.table.SH.splice(i, 1)[0]); st.events.push({ turn: st.turn, side: FP, text: `Fuerza el descarte de «${a.card}»`, kind: 'card', auto: true }); W.checkFactions(st); }
+function majForce(st, n) { const h = st.cards.SH.hand; if (n === 0) { const k = st.table.FP.findIndex((x) => x.i === ALT_ID['Majesty and Glory']); if (k >= 0) st.cards.FP.discard.push(st.table.FP.splice(k, 1)[0]); st.events.push({ turn: st.turn, side: SH, text: 'Fuerza el descarte de «Majestad y gloria»', kind: 'card', auto: true }); return; }
+  HOOK.startPick(st, SH, `Majestad y gloria: carta de Evento de la Sombra a descartar (faltan ${n})`, h.map((x, k) => ({ id: String(k), label: `${x.d === 'strat' ? 'Estrategia' : 'Personaje'} ${x.i}` })), 'womeMaj', { n }); }
+const prevW6 = HOOK.wome; HOOK.wome = (st, cont, data, id) => { if (cont !== 'womeMaj') return prevW6(st, cont, data, id); const x = st.cards.SH.hand.splice(+id, 1)[0]; if (x) st.cards.SH.discard.push(x); majForce(st, data.n - 1); };
 // Efectos pasivos que se comprueban tras cada acción
 export function passives(st) { const w = st.wome; if (!w?.on) return;
   const i = w.table.FP.findIndex((ci) => W.card(FP, ci).title === 'The Dark Door');

@@ -200,6 +200,7 @@ export function legalActions(st, s = st.toAct) {
   if (st.imm && st.imm.side === s && !st.battle) { const ix = st.imm.idx; const only = acts.filter((x) => x.die === ix); return st.second?.side === s ? [...only.filter((x) => x.t === 'move' && x.die === st.second.die && !st.second.moved.includes(x.from)), { t: 'endMove', die: st.second.die }] : [...only, { t: 'skipImm' }]; }
   
   if (s === FP) acts.push(...LE.forceActs(st, mine));
+  if (st.wome?.on) acts.push(...WA.forceActs(st, s, mine));
   if (st.nm?.side === s) return [...acts.filter((x) => (x.t === 'nazgul' || x.t === 'mmove') && x.die === st.nm.die && !st.nm.done.includes(x.key)), { t: 'endNM', die: st.nm.die }];
   if (st.second?.side === s) return [...acts.filter((x) => x.t === 'move' && x.die === st.second.die && !st.second.moved.includes(x.from)), { t: 'endMove', die: st.second.die }];
   return acts;
@@ -233,6 +234,7 @@ function apply0(st, a) {
     case 'pick': LE.pickDone(st, a.v); return;
     case 'gatesUse': LE.gatesUse(st); return;
     case 'forceDiscard': useDie(a.die); LE.forceApply(st, a); break;
+    case 'wForce': useDie(a.die); WA.forceApply(st, s, a); break;
     case 'skipImm': { st.dice[st.imm.side][st.imm.idx].used = true; delete st.imm; break; }
     case 'pass': st.passed[s] = true; break;
     case 'discard': useDie(a.die); break;
