@@ -57,6 +57,7 @@ export function factionActions(st, s, d) {
   if (fd && s === SH && w.play.corsairs && W.onTable(st, SH, 'Black Sails')) {
     const gondor = !st.fellowship.hidden && (REG[st.fellowship.region].nation === 'G' || ['Harondor del Oeste', 'Osgiliath'].includes(st.fellowship.region)) && Object.values(w.fig.corsairs).some((n) => n > 0);
     for (const mode of ['recruit', 'move']) if (mode === 'move' ? Object.keys(w.fig.corsairs).length > 0 : w.res.corsairs > 0) for (const hit of gondor ? [false, true] : [false]) out.push({ t: 'wBlack', die: d.i, mode, hit }); }
+  if (fd) out.push(...factionTokActs(st, s, d));
   w.hand[s].forEach((ci, idx) => { const c = W.card(s, ci); const ic = c.die; const dieOk = fd ? playOk : (asEvent || (ic === 'character' && asChar) || (ic === 'army' && asArmy) || (ic === 'muster' && asMuster)); if (dieOk && playable(st, s, ci)) out.push({ t: 'wPlay', die: d.i, idx }); });
   return out;
 }
@@ -65,9 +66,10 @@ export function applyW(st, s, a) {
   if (a.t === 'wEnter') enter(st, a.kind);
   else if (a.t === 'wRecruit') recruit(st, a.kind);
   else if (a.t === 'wDraw') W.drawFaction(st, s);
+  else if (a.t === 'wTok') { if (a.card === 'stone') stoneAdvance(st); else neighVoice(st); }
   else if (a.t === 'wBlack') { if (a.mode === 'recruit') W.placeFig(st, 'corsairs', 'Umbar', 1); else startMove(st, 'corsairs', 4);
     if (a.hit) { const r = Object.keys(w.fig.corsairs).find((x) => w.fig.corsairs[x] > 0); if (r) { W.removeFig(st, 'corsairs', r, 1); F.resolveTile(st, { v: 1 }, 0, {}); } } }
-  else if (a.t === 'wPlay') { const ci = w.hand[s].splice(a.idx, 1)[0]; const c = W.card(s, ci); EFF[c.title].run(st, s, c); if (c.type === 'table') w.table[s].push(ci); else if (w.deadReshuffled) { w.deadReshuffled = false; w.deck[s].splice(Math.floor(rnd_(st) * (w.deck[s].length + 1)), 0, ci); } else w.discard[s].push(ci); }
+  else if (a.t === 'wPlay') { const ci = w.hand[s].splice(a.idx, 1)[0]; const c = W.card(s, ci); EFF[c.title].run(st, s, c); if (c.type === 'table') w.table[s].push(ci); else if (w.deadReshuffled) { w.deadReshuffled = false; w.deck[s].splice(Math.floor(rnd_(st) * (w.deck[s].length + 1)), 0, ci); } else w.discard[s].push(ci); afterFactionPlay(st, s, c); }
   W.checkFactions(st);
 }
 // ---- movimiento automático de figuras de facción (elección por heurística; TODO popup/aprendizaje) ----
@@ -158,7 +160,7 @@ EFF['Wraiths of Fear'] = { ok: (st) => st.wome.play.deadmen, run: (st) => { cons
   for (let n = 1; n < have; n++) o.push({ id: String(n), label: `Quitar ${n} figura(s) para mover hasta ${n} región(es)` });
   HOOK.startPick(st, FP, 'Espectros del miedo: figuras a quitar para mover el Ejército de los Muertos', o, 'womeWr1', { home }); } };
 // Continuaciones Ents / Muertos / "juega una carta o baraja"
-const playFree = (st, s, k) => { const w = st.wome; const ci = w.hand[s].splice(k, 1)[0]; const c = W.card(s, ci); EFF[c.title].run(st, s, c); if (c.type === 'table') w.table[s].push(ci); else if (w.deadReshuffled) { w.deadReshuffled = false; w.deck[s].splice(Math.floor(rnd_(st) * (w.deck[s].length + 1)), 0, ci); } else w.discard[s].push(ci); W.checkFactions(st); };
+const playFree = (st, s, k) => { const w = st.wome; const ci = w.hand[s].splice(k, 1)[0]; const c = W.card(s, ci); EFF[c.title].run(st, s, c); if (c.type === 'table') w.table[s].push(ci); else if (w.deadReshuffled) { w.deadReshuffled = false; w.deck[s].splice(Math.floor(rnd_(st) * (w.deck[s].length + 1)), 0, ci); } else w.discard[s].push(ci); afterFactionPlay(st, s, c); W.checkFactions(st); };
 export function afterRecruitCard(st, s, fac) { const w = st.wome; const opts = []; w.hand[s].forEach((ci, k) => { const c = W.card(s, ci); if (['event', 'table'].includes(c.type) && playable(st, s, ci)) opts.push({ id: 'p' + k, label: `Jugar: ${c.title}` }); });
   opts.push({ id: 'reshuffle', label: `Barajar en el mazo las cartas de ${fac} del descarte` }); HOOK.startPick(st, s, 'Juega un Evento de Facción o baraja las cartas de la facción del descarte', opts, 'womeFree', { s, fac }); }
 const prevW3 = HOOK.wome; HOOK.wome = (st, cont, data, id) => { const w = st.wome;
@@ -265,6 +267,18 @@ EFF['The Stone of Erech'] = { ok: () => true, run: (st) => { st.wome.onCard['Sto
 EFF['Saruman is a Neighbour'] = { ok: (st) => !!st.minions?.saruman, run: (st) => { st.wome.onCard['Saruman is a Neighbour'] = 3; } };
 EFF['In Long Swift Lines'] = { ok: (st) => st.wome.play.eagles, run: (st) => { st.wome.onCard['In Long Swift Lines'] = 3; } };
 
+// Cartas de mesa con figuras encima (onCard): Piedra de Erech, Saruman es un vecino, En largas filas veloces
+const TBL = { stone: ['The Stone of Erech', 'Stone of Erech'], neigh: ['Saruman is a Neighbour', 'Saruman is a Neighbour'], lines: ['In Long Swift Lines', 'In Long Swift Lines'] };
+function cardTok(st, id) { const w = st.wome, [title, key] = TBL[id]; if (!W.onTable(st, FP, title) || !(w.onCard[key] > 0)) return false; w.onCard[key]--;
+  if (w.onCard[key] <= 0) { delete w.onCard[key]; const i = w.table.FP.findIndex((ci) => W.card(FP, ci).title === title); if (i >= 0) w.discard.FP.push(w.table.FP.splice(i, 1)[0]); } return true; }
+const tokLeft = (st, id) => W.onTable(st, FP, TBL[id][0]) && (st.wome.onCard[TBL[id][1]] || 0) > 0;
+export function stoneAdvance(st) { if (st.wome?.on && cardTok(st, 'stone')) { recruit(st, 'deadmen'); st.events.push({ turn: st.turn, side: FP, text: 'Piedra de Erech: recluta una figura de los Muertos en el Ejército de los Muertos', kind: 'card', auto: true }); } }
+export function neighVoice(st) { if (st.wome?.on && cardTok(st, 'neigh')) { recruit(st, 'ents'); st.events.push({ turn: st.turn, side: FP, text: 'Saruman es un vecino: recluta un Ent en Fangorn', kind: 'card', auto: true }); } }
+export function afterFactionPlay(st, s, c) { if (s !== FP || c.title === 'In Long Swift Lines' || !tokLeft(st, 'lines') || !st.wome.play.eagles) return;
+  HOOK.startPick(st, FP, 'En largas filas veloces: tras jugar el Evento de Facción', [{ id: 'no', label: 'Nada' }, { id: 'rec', label: 'Reclutar una de las figuras de esta carta en el Nido de Águilas' }, { id: 'move', label: 'Mover todas las Águilas' }], 'womeLines', {}); }
+const prevW5 = HOOK.wome; HOOK.wome = (st, cont, data, id) => { if (cont !== 'womeLines') return prevW5(st, cont, data, id);
+  if (id === 'rec' && cardTok(st, 'lines')) { recruit(st, 'eagles', ['Nido de Águilas']); W.checkFactions(st); } else if (id === 'move') startMove(st, 'eagles', 99); };
+export const factionTokActs = (st, s, d) => { const out = []; if (s !== FP || !d.f.startsWith('faction:')) return out; if (tokLeft(st, 'stone')) out.push({ t: 'wTok', die: d.i, card: 'stone' }); if (tokLeft(st, 'neigh')) out.push({ t: 'wTok', die: d.i, card: 'neigh' }); return out; };
 // Efectos pasivos que se comprueban tras cada acción
 export function passives(st) { const w = st.wome; if (!w?.on) return;
   const i = w.table.FP.findIndex((ci) => W.card(FP, ci).title === 'The Dark Door');

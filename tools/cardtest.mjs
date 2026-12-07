@@ -11,6 +11,7 @@ T('eSH11 La Última Batalla (mesa)', () => { const st = mk(); const rg = Object.
 T('cPL3 El Balrog de Moria', () => { const st = mk(); st.fellowship.region = 'Moria'; st.fellowship.hidden = false; st.fellowship.mordorStep = -1; if (!C.EFFECTS.cPL3.ok(st)) return false; C.EFFECTS.cPL3.run(st, SH); return true; });
 for (const k of ['cSH6', 'cSH21']) T(k + ' ' + C.CARD_TEXT[k].title, () => { const st = mk(); st.whiteIn = true; st.comp.Gandalf = { region: 'Fangorn' }; st.units.Orthanc = { I: { r: 3, e: 1 } }; if (!C.EFFECTS[k].ok(st)) return false; C.EFFECTS[k].run(st, FP); return true; });
 import * as LE from '../src/lome_events.js';
+import * as WM_ from '../src/wome.js';
 T('aFP201 Tres Anillos: elegir Anillo', () => { const st = mk(); st.lome = { on: true, rings: { narya: 'out', nenya: 'out', vilya: 'FP' }, inPlay: {}, rolled: {} }; st.rings = { FP: 1, SH: 0 }; st.pick = null; LE.startPick(st, FP, 't', [{ id: 'narya' }, { id: 'nenya' }], 'ringsBack', { n: 1 }); if (!st.pick) return false; LE.pickDone(st, 'nenya'); return st.lome.rings.nenya === 'FP' && st.lome.rings.narya === 'out'; });
 import { EFF as WEFF } from '../src/wome_fx.js';
 import * as WM from '../src/wome.js';
@@ -20,6 +21,7 @@ import * as WCt from '../src/wome_ctb.js';
 T('WoME Alzados por el viento: unidades elegidas', () => { const st = newMatch({ seed: 9, humans: [], wome: true }); const r = 'Dagorlad'; const a = await_REG[r].adj.find((x) => !Object.keys(st.units[x] || {}).some((n) => M.sideUnits(st, x, FP) > 0)); st.units[a] = { S: { r: 2, e: 1 } }; st.units[r] = {}; st.wome.fig.corsairs[r] = 1; const c = WCt.buCands(st, r, []); if (!c.some((x) => x.id === a + '|S|e')) return false; const lg = WCt.ctbPost(st, r, SH, 'Borne up on the Wind', [a + '|S|e', a + '|S|r']); return lg.moved === 2 && st.units[r].S.e === 1 && st.units[r].S.r === 1 && st.units[a].S.r === 1; });
 import * as WAc from '../src/wome_act.js';
 import { EFF as WEFF2 } from '../src/wome_fx.js';
+const FP_idx = (t) => WM_.FCARDS.FP.findIndex((c) => c.title === t);
 const REG_ok = (r) => false;
 T('WoME Hijos de Ungoliant: mover, elegir y evitar daño', () => { const st = newMatch({ seed: 9, humans: [], wome: true }); const f = st.fellowship; f.hidden = true; f.region = 'Rhovanion Septentrional'; if (REG_ok(f.region)) return false; st.wome.play.spiders = true; st.wome.fig.spiders = { [f.region]: 2 }; st.wome.res.spiders = 6;
   WAc.EFF_ ? 0 : 0; C.EFFECTS && 0; const E = WEFF2['Children of Ungoliant']; E.run(st, SH); if (!st.fmv) return false; WAc.fmvApply(st, { t: 'fmvEnd' }); if (!st.pick || st.pick.side !== SH) return false; LE.pickDone(st, 'yes'); if (!st.pick || st.pick.side !== FP) return false; const c0 = f.corruption; LE.pickDone(st, 'yes'); return f.hidden === false && f.corruption === c0 && st.wome.fig.spiders[f.region] === 1; });
@@ -30,4 +32,11 @@ T('WoME Ents Awaken: jugar o barajar', () => { const st = newMatch({ seed: 9, hu
 import * as WDu from '../src/wome_dual.js';
 T('WoME dual Premonicion de peligro: elegir loseta', () => { const st = newMatch({ seed: 9, humans: [], wome: true }); const n0 = st.hunt.pool.length; const c = C.EFFECTS.aFP301; if (!c.ok(st)) return false; c.run(st, FP); if (!st.pick || st.pick.opts.length !== 3) return false; LE.pickDone(st, '1'); return st.hunt.pool.length === n0 - 1 && !st.pick; });
 T('WoME dual Barcas veloces: elegir destino', () => { const st = newMatch({ seed: 9, humans: [], wome: true }); const c = C.EFFECTS.aFP300; st.fellowship.region = 'Rivendel'; st.fellowship.hidden = true; if (!c.ok(st)) return true; c.run(st, FP); return !!st.pick && st.pick.side === FP; });
+T('WoME Piedra de Erech / Saruman vecino / En largas filas', () => { const st = newMatch({ seed: 9, humans: [], wome: true }); const w = st.wome; w.play.deadmen = true; w.fig.deadmen = { Erech: 2 }; w.res.deadmen = 6; w.play.eagles = true; w.fig.eagles = { 'Nido de Águilas': 1 }; w.res.eagles = 6; w.play.ents = true; w.fig.ents = { Fangorn: 2 }; w.res.ents = 6; st.minions = { ...(st.minions || {}), saruman: 'Orthanc' };
+  const idx = (t) => w.deck.FP.concat(w.hand.FP).find((ci) => WM_.card(FP, ci).title === t);
+  for (const [t, key] of [['The Stone of Erech', 'Stone of Erech'], ['Saruman is a Neighbour', 'Saruman is a Neighbour'], ['In Long Swift Lines', 'In Long Swift Lines']]) { const ci = FP_idx(t); w.table.FP.push(ci); w.onCard[key] = 3; }
+  const n0 = w.fig.deadmen.Erech; WAc.stoneAdvance(st); if (w.fig.deadmen.Erech !== n0 + 1 || w.onCard['Stone of Erech'] !== 2) return false;
+  WAc.stoneAdvance(st); WAc.stoneAdvance(st); if (WM_.onTable(st, FP, 'The Stone of Erech')) return false;
+  const e0 = w.fig.ents.Fangorn; WAc.neighVoice(st); if (w.fig.ents.Fangorn !== e0 + 1) return false;
+  WAc.afterFactionPlay(st, FP, { title: 'X' }); if (!st.pick) return false; LE.pickDone(st, 'rec'); return w.onCard['In Long Swift Lines'] === 2; });
 console.log(`${ok} ok, ${bad} fallos`);

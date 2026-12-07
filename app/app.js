@@ -344,6 +344,7 @@ function renderDock() {
   for (const a of mine.filter((x) => x.t === 'compAdv')) add(act, `${a.who}: hacer avanzar a ${NATIONS[a.nation][0]} 1 paso (usa este dado)`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'lEnter')) add(act, a.who === 'gothmog' ? '👁 Hacer entrar a Gothmog en Minas Morgul (dado de Reclutamiento)' : a.who === 'balrog' ? '🔥 Hacer entrar al Balrog en Moria (Elfos y Enanos avanzan 1)' + (a.rec ? ' + reclutar 1 ' + (a.rec === 'r' ? 'regular' : 'élite') + ' de Sauron' : '') : a.who === 'elrond' ? '🧝 Hacer entrar a Lord Elrond en Rivendel (dado de Reclutamiento)' : '🧝‍♀️ Hacer entrar a la Dama Galadriel en Lórien (dado de Reclutamiento)', () => step(a));
   for (const a of mine.filter((x) => x.t === 'narya')) add(act, `💍 Anillo Narya: ${NATIONS[a.nation][0]} pasa a En Guerra (gasta este dado)`, () => step(a));
+  for (const a of mine.filter((x) => x.t === 'wTok')) add(act, a.card === 'stone' ? '⚑ Piedra de Erech: reclutar una figura de los Muertos' : '⚑ Saruman es un vecino: reclutar un Ent en Fangorn', () => step(a));
   for (const a of mine.filter((x) => x.t === 'wBlack')) add(act, `⚑ Velas negras: ${a.mode === 'recruit' ? 'reclutar Corsario en Umbar' : 'mover Corsarios 4 regiones'}${a.hit ? ' + 1 daño de Caza (descartar Corsario)' : ''}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'fmv')) add(act, `➜ ${KNAME[a.k] || a.k}: de ${a.from} a ${a.to}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'fmvEnd')) add(act, '✔ Terminar el movimiento de Facción', () => step(a));
@@ -480,6 +481,7 @@ function preInfo(a) {
     case 'wPlay': { const c = WM.card(who, G.wome.hand[who][a.idx]); return `Vas a jugar «${c.title}»; su efecto se aplicará automáticamente salvo las elecciones que te pregunte el juego.`; }
     case 'lEnter': return a.who === 'balrog' ? 'El Balrog entra en Moria: Elfos y Enanos avanzan 1 paso y, si procede, se recluta 1 unidad de Sauron. Todo ocurre automáticamente.' : a.who === 'gothmog' ? 'Gothmog entra en Minas Morgul; el motor lo coloca automáticamente.' : null;
     case 'narya': return 'El Anillo Narya hará pasar a la Nación elegida a «En Guerra» automáticamente.';
+    case 'wTok': return a.card === 'stone' ? 'Piedra de Erech: se recluta una figura de los Muertos en el Ejército de los Muertos.' : 'Saruman es un vecino: se recluta un Ent en Fangorn.';
     case 'wBlack': return 'Velas Negras: el efecto elegido se aplicará automáticamente.' ;
     case 'forgoil': return 'Los Montañeses se unen al ejército de Isengard para atacar; al terminar la batalla los supervivientes vuelven a ser figuras.';
     default: return null;
