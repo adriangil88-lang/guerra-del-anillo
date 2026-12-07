@@ -83,9 +83,11 @@ const D = [
   ['FP Event-S1', 4, FP, 'strat', 'Beornings', 'Si Carroca no está conquistada: coloca a Grimbeorn (Líder) y 1 Élite del Norte allí.', (st) => ownedFree(st, 'Carroca', FP), (st) => { place(st, 'N', 'Carroca', 'e'); place(st, 'N', 'Carroca', 'l'); }],
   ['FP Event-S3', 4, FP, 'strat', 'Rangers of Faramir', 'Si hay un Ejército PL en Osgiliath: coloca 1 Élite de Gondor y a Faramir (Líder) allí.', (st) => M.sideUnits(st, 'Osgiliath', FP) > 0, (st) => { place(st, 'G', 'Osgiliath', 'e'); place(st, 'G', 'Osgiliath', 'l'); }],
   ['FP Event-S1', 6, FP, 'strat', "Círdan's Vessels", 'Si los Elfos están en guerra: coloca 2 Élites Elfas en una región costera de una Nación PL.', (st) => M.atWar(st, 'E') && portsFree(st).length > 0, (st) => { place(st, 'E', portsFree(st)[0], 'e', 2); }],
+  ['FP Event-S3', 8, FP, 'strat', 'The Grey Company', 'Si Aragorn no está en la Comunidad y el Norte está en guerra: coloca 1 Líder, 1 Élite y 1 Regular del Norte con Aragorn.', (st) => !aragornIn(st) && M.atWar(st, 'N') && !!aragReg(st), (st) => { const r = aragReg(st); if (r) { place(st, 'N', r, 'l'); place(st, 'N', r, 'e'); place(st, 'N', r, 'r'); } }],
 ];
 const rohanFree = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP));
 const portsFree = (st) => Object.keys(REG).filter((r) => REG[r].port && REG[r].settlement && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation) && ownedFree(st, r, FP));
+const aragReg = (st) => Object.entries(st.comp || {}).find(([n, c]) => /^(Aragorn|Trancos|Elessar)/.test(n) && c.region && M.sideUnits(st, c.region, SH) === 0)?.[1].region ?? null;
 const NR = ['Colinas del Viento', 'Bree', 'Bosque Viejo', 'La Comarca'];
 const rangersR = (st) => NR.find((r) => M.sideUnits(st, r, SH) > 0) ?? null;
 const nazTotal = (st) => Object.values(st.nazgul || {}).reduce((a, b) => a + b, 0);
