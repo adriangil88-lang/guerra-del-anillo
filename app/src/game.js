@@ -28,7 +28,7 @@ export function startTurn(st) {
   st.arwenUsed = false;
   // fase 1-2: recuperar dados (los de la casilla de FP vuelven), declaración omitida (acción 'declare' disponible en fase 'community')
   st.huntBox.FP = 0; st.phase = 'community'; st.toAct = FP; st.hlOpp = []; C.drawTurn(st, FP); C.drawTurn(st, SH); WM.startTurnWome(st);
-  if (altOn(st, SH, 'Núrn, Farmland of Mordor') && (st.units.Nurn?.S?.r || 0) > 0) { st.units.Nurn.S.r--; st.reserves.S.r++; C.drawFrom(st, SH, 'strat'); C.drawFrom(st, SH, 'char'); } // Núrn (alt.)
+  if (altOn(st, SH, 'Núrn, Farmland of Mordor') && (st.units.Nurn?.S?.r || 0) > 0) LE.startPick(st, SH, 'Núrn, tierra de labranza de Mordor: ¿eliminar un Regular de Sauron en Núrn para robar 1 Evento de Estrategia y 1 de Personaje?', [{ id: 'no', label: 'No' }, { id: 'yes', label: 'Sí: eliminar el Regular y robar' }], 'nurn', {}); // Núrn (alt.)
 }
 export function endCommunity(st) { // pasa a asignación de la Sombra
   st.phase = 'assign';
@@ -356,7 +356,7 @@ export function cleanTable(st) {
 }
 export function endTurn(st) {
   cleanTable(st); st.arwenUsed = false;
-  if (altOn(st, SH, 'Exodus to Valinor')) { const r = Object.keys(st.units).find((x) => M.sideUnits(st, x, FP) > 0 && (st.units[x].E?.r || st.units[x].E?.e)); if (r) applyHits(st, r, FP, 1); } // Éxodo a Valinor (alt.)
+  if (altOn(st, SH, 'Exodus to Valinor')) { const rs = Object.keys(st.units).filter((x) => M.sideUnits(st, x, FP) > 0 && (st.units[x].E?.r || st.units[x].E?.e)); if (rs.length) LE.startPick(st, FP, 'Éxodo a Valinor: Ejército Elfo que recibe 1 impacto', rs.map((x) => ({ id: x, label: x })), 'exodus', {}); } // Éxodo a Valinor (alt.)
   F.checkVictory(st); if (st.winner) return;
   if (st.fellowship.mordorStep >= 0 && !st.mordorActed) st.fellowship.corruption++;
   st.mordorActed = false; st.ringUsed = { FP: false, SH: false }; st.turn++; if (st.turn > 60) st.winner = { side: SH, how: 'timeout' };

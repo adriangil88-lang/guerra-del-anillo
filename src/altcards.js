@@ -79,7 +79,7 @@ const D = [
   ['FP Event-C1', 7, FP, 'char', 'Lembas', 'Baraja dos losetas «Lembas» (curan 1 de corrupción) en la bolsa de Caza.', () => true, (st) => { for (let i = 0; i < 2; i++) st.hunt.pool.push({ v: -1, name: 'Lembas', side: FP, once: true }); }],
   ['FP Event-C2', 1, FP, 'char', 'Phial of Galadriel', 'Baraja la loseta «Redoma de Galadriel» (cura 2) en la bolsa de Caza.', () => true, (st) => { st.hunt.pool.push({ v: -2, name: 'Redoma', side: FP, once: true }); }],
   ['FP Event-C2', 5, FP, 'char', 'Sting', 'Mira la bolsa de Caza y descarta la loseta más dañina.', (st) => st.hunt.pool.length > 0, (st) => { const w = (t) => (t.v === 'eye' ? 2 : t.v); let k = 0; st.hunt.pool.forEach((t, i) => { if (w(t) > w(st.hunt.pool[k])) k = i; }); st.hunt.used.push(st.hunt.pool.splice(k, 1)[0]); }],
-  ['FP Event-C+S4', 4, FP, 'char', 'Torches', 'Mira 3 losetas de Caza al azar: la menos dañina será la próxima y las otras vuelven a la bolsa. Elimina un Nazgûl.', (st) => st.hunt.pool.length >= 3, (st) => { const w = (t) => (t.v === 'eye' ? 2 : t.v); const v = []; for (let i = 0; i < 3; i++) v.push(st.hunt.pool.splice(Math.floor(rand(st) * st.hunt.pool.length), 1)[0]); v.sort((a, b) => w(a) - w(b)); (st.hunt.top = st.hunt.top || []).unshift(v[0]); st.hunt.pool.push(v[1], v[2]); const r = Object.keys(st.nazgul).find((x) => st.nazgul[x] > 0); if (r) { st.nazgul[r]--; st.reserves.S.z = (st.reserves.S.z || 0) + 1; } }],
+  ['FP Event-C+S4', 4, FP, 'char', 'Torches', 'Mira 3 losetas de Caza al azar: la menos dañina será la próxima y las otras vuelven a la bolsa. Elimina un Nazgûl.', (st) => st.hunt.pool.length >= 3, (st) => torchStart(st)],
 ];
 const NR = ['Colinas del Viento', 'Bree', 'Bosque Viejo', 'La Comarca'];
 const rangersR = (st) => NR.find((r) => M.sideUnits(st, r, SH) > 0) ?? null;
@@ -122,3 +122,9 @@ function rangPlace(st) { const f = NR.filter((r) => M.sideUnits(st, r, SH) === 0
 export function rangStep(st, cont, id, h) { if (cont === 'rangersA') { applyHits(st, id, SH, 1); return rangHit(st, h - 1); } place(st, 'N', id, 'e'); }
 
 HOOK.altStep = (st, cont, id, data) => { if (cont === 'elrond') elrondStep(st, id, data.k); else rangStep(st, cont, id, data.h); };
+
+function torchStart(st) { const v = []; for (let i = 0; i < 3 && st.hunt.pool.length; i++) v.push(st.hunt.pool.splice(Math.floor(rand(st) * st.hunt.pool.length), 1)[0]);
+  HOOK.startPick(st, FP, 'Antorchas: loseta de Caza que será la próxima en robarse (las otras vuelven a la bolsa)', v.map((t, k) => ({ id: String(k), label: tileLbl(t) })), 'torchTop', { v }); }
+const torchNaz = (st) => { const rs = Object.keys(st.nazgul).filter((r) => st.nazgul[r] > 0); if (rs.length) HOOK.startPick(st, FP, 'Antorchas: Nazgûl a eliminar', rs.map((r) => ({ id: r, label: `${r} (${st.nazgul[r]})` })), 'torchNaz', {}); };
+const _alt = HOOK.altStep; HOOK.altStep = (st, cont, id, data) => { if (cont === 'torchTop') { const v = data.v.slice(); const top = v.splice(+id, 1)[0]; (st.hunt.top = st.hunt.top || []).unshift(top); st.hunt.pool.push(...v); return torchNaz(st); }
+  if (cont === 'torchNaz') { st.nazgul[id]--; if (!st.nazgul[id]) delete st.nazgul[id]; st.reserves.S.z = (st.reserves.S.z || 0) + 1; return; } return _alt(st, cont, id, data); };
