@@ -180,7 +180,7 @@ export function battleRun(st) {
         const to = targetOpts(st, r, c.name); if (to.length <= 1) { B.picks['t' + slot] = to[0]?.id ?? null; continue; }
         if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'target', slot, name: c.name, options: to }; return; }
         B.picks['t' + slot] = to.reduce((a, b) => (b.lead > a.lead ? b : a)).id; }
-      B.step = 'ctb'; B.ctbNow = { [att]: [], [def]: [] };
+      B.step = 'ctb'; B.ctbNow = { [att]: [], [def]: [] }; B.bu = {};
     }
     if (B.step === 'ctb') {
       B.ctbUsed ||= { [att]: [], [def]: [] };
@@ -193,6 +193,16 @@ export function battleRun(st) {
         B.picks[key] = av.find((t) => !['The Terror of the Dead', 'The Forest Is Rising'].includes(t) || mine.units < opp.units) || null;
       }
       for (const [sd, key] of [[att, 'ctbA'], [def, 'ctbD']]) if (B.picks[key]) { B.ctbUsed[sd].push(B.picks[key]); B.ctbNow[sd].push(B.picks[key]); }
+      B.step = 'bu';
+    }
+    if (B.step === 'bu') {
+      B.bu ||= {};
+      for (const sd of [att, def]) { if (!(B.ctbNow?.[sd] || []).includes('Borne up on the Wind')) continue; const S = (B.bu[sd] ||= { sel: [], done: false });
+        while (!S.done) { const cand = WC.buCands(st, r, S.sel); if (S.sel.length >= 2 || !cand.length) { S.done = true; break; }
+          if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'target', key: 'buPick', name: 'Alzados por el viento: unidad a transportar', options: [...cand, { id: 'stop', label: 'No transportar más', lead: 0 }] }; return; }
+          S.sel.push(cand[0].id); } }
+      for (const [sd, slot] of [[att, 'A'], [def, 'D']]) { if (!(B.ctbNow?.[sd] || []).includes('Fierce Folk') || B.picks['ff' + sd] !== undefined) continue; const mx = st.wome?.fig?.dunl?.[r] || 0;
+        if (isHuman(st, sd) && mx > 0) { B.wait = { side: sd, kind: 'selfN', key: 'ff' + sd, slot, name: 'Gente feroz: Dunlendinos a eliminar como máximo (1 impacto cancelado por cada uno)', max: mx }; return; } B.picks['ff' + sd] = mx; }
       B.step = 'roll';
     }
     if (B.step === 'roll') {
@@ -243,7 +253,7 @@ export function battleRun(st) {
         if (pick) { RV.kill(st, pick[0], r); res[key] = Math.max(0, h - pick[1]); extra.push({ side: sd, heroic: pick[0] }); }
         else if (ldr) { st.leaders[r][ldr[0]]--; if (!st.leaders[r][ldr[0]]) delete st.leaders[r][ldr[0]]; res[key] = h - 1; extra.push({ side: sd, heroic: 'líder' }); } }
       for (const [sd, slot] of slots) { if (!flags[slot].orderly) continue; const key = slot === 'A' ? 'defHits' : 'attHits'; if (res[key] > 0) { res[key]--; B.forceStop = B.forceStop || {}; B.forceStop[sd] = true; extra.push({ side: sd, orderly: 1 }); } }
-      for (const [sd, slot] of slots) for (const t of B.ctbNow?.[sd] || []) { const lg = WC.ctbMid(st, r, sd, t, slot === 'A' ? 'attHits' : 'defHits', slot === 'A' ? 'defHits' : 'attHits', res); if (lg.cancel || lg.plus) extra.push(lg); }
+      for (const [sd, slot] of slots) for (const t of B.ctbNow?.[sd] || []) { const lg = WC.ctbMid(st, r, sd, t, slot === 'A' ? 'attHits' : 'defHits', slot === 'A' ? 'defHits' : 'attHits', res, B.picks['ff' + sd]); if (lg.cancel || lg.plus) extra.push(lg); }
       if (flags.A.fear) res.defHits += (res.rolls.def.dice.concat(res.rolls.def.redo)).filter((d) => d === 6).length; if (flags.D.fear) res.attHits += (res.rolls.att.dice.concat(res.rolls.att.redo)).filter((d) => d === 6).length;
       if (flags.A.mumakil && res.attHits > res.defHits) res.attHits++; if (flags.D.mumakil && res.defHits > res.attHits) res.defHits++;
       if (flags.A.forest && res.attHits >= 1) res.attHits += 2; if (flags.D.forest && res.defHits >= 1) res.defHits += 2;
@@ -258,7 +268,7 @@ export function battleRun(st) {
       for (const [sd, slot, en] of slots) { if (!flags[slot].deadly) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; if (rh >= 1 && en === SH && !(st.nazgul[r] > 0) && Object.keys(st.minions || {}).find((x) => st.minions[x] === r)) { const k = Object.keys(st.minions).find((x) => st.minions[x] === r); const MN = { saruman: ['I', 1], rey: ['S', 2], boca: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2] }[k]; delete st.minions[k]; const l = st.leaders[r]; if (l?.[MN[0]]) { l[MN[0]] = Math.max(0, l[MN[0]] - MN[1]); if (!l[MN[0]]) delete l[MN[0]]; } extra.push({ side: sd, deadly: k }); } else if (rh >= 1 && en === SH && st.nazgul[r] > 0) { st.nazgul[r]--; if (!st.nazgul[r]) delete st.nazgul[r]; st.reserves.S.z++; extra.push({ side: sd, deadly: 'nazgul' }); } }
       for (const [sd, slot, en] of slots) { if (!flags[slot].minionKill) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; const tk = B.picks['t' + slot]; const k = rh >= 1 && ((tk && st.minions?.[tk] === r) ? tk : Object.keys(st.minions || {}).find((x) => st.minions[x] === r));
         if (k) { const MN = { saruman: ['I', 1], rey: ['S', 2], boca: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2] }[k]; delete st.minions[k]; const l = st.leaders[r]; if (l?.[MN[0]]) { l[MN[0]] = Math.max(0, l[MN[0]] - MN[1]); if (!l[MN[0]]) delete l[MN[0]]; } extra.push({ side: sd, minionKill: k }); } }
-      for (const [sd, slot, en] of slots) for (const t of B.ctbNow?.[sd] || []) { if (dead()) break; const lg = WC.ctbPost(st, r, sd, t); if (lg.hits) applyHits(st, r, en, lg.hits); if (lg.dice || lg.moved !== undefined) extra.push(lg); }
+      for (const [sd, slot, en] of slots) for (const t of B.ctbNow?.[sd] || []) { if (dead()) break; const lg = WC.ctbPost(st, r, sd, t, B.bu?.[sd]?.sel || []); if (lg.hits) applyHits(st, r, en, lg.hits); if (lg.dice || lg.moved !== undefined) extra.push(lg); }
       // ataques tras las bajas
       for (const [sd, slot, en] of slots) { if (dead()) break; const f = flags[slot];
         if (f.postElite) { const n = Math.min(5, sideForce(st, r, sd).elite); const h = xdice(n, (d) => d >= 5); if (h) applyHits(st, r, en, h); extra.push({ side: sd, post: h }); }
@@ -341,8 +351,9 @@ export function battleApplyChoice(st, value) {
   else if (w.kind === 'card') { const key = w.slot === 'A' ? 'cardA' : 'cardD'; B.picks[key] = value == null || value < 0 ? null : { card: w.options[value].card, name: w.options[value].name }; }
   else if (w.kind === 'ctb') B.picks[w.slot === 'A' ? 'ctbA' : 'ctbD'] = value == null || value < 0 ? null : w.options[value];
   else if (w.kind === 'siegeExt') B.picks.sx = value == null || value < 0 ? null : w.options[value];
+  else if (w.kind === 'target' && w.key === 'buPick') { const o = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))], S = B.bu[w.side]; if (o.id === 'stop') S.done = true; else S.sel.push(o.id); }
   else if (w.kind === 'target') B.picks['t' + w.slot] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
-  else if (w.kind === 'selfN') B.picks['n' + w.slot] = Math.max(0, Math.min(+value || 0, w.max));
+  else if (w.kind === 'selfN') B.picks[w.key || 'n' + w.slot] = Math.max(0, Math.min(+value || 0, w.max));
   else if (w.kind === 'majesty') B.picks.mg = !!value;
   else if (w.kind === 'ctbEnd') B.picks['end' + w.side] = !!value;
   battleRun(st);
