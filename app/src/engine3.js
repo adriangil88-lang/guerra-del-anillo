@@ -4,6 +4,7 @@ import CH from './characters.js';
 import * as RV from './rivendell.js';
 import { chooseCombatCard, applyCardFx, combatName } from './combatcards.js';
 import * as WC from './wome_ctb.js';
+import * as PL from './policy.js';
 import * as WM from './wome.js';
 import CT from './cardtext.js';
 import { cardKey } from './cards.js';
@@ -106,9 +107,14 @@ export function applyHits(st, r, s, hits, prefer = null) {
 }
 
 // Política automática (primera versión): decisiones del jugador se añadirán como estados pendientes
+// (prior heurístico = sólo arranque en frío; la decisión sale de la política aprendida, policy.js)
+const bin = (st, sd, key, ctx, labels, h) => PL.choose(st, sd, key, ctx, labels, h ? [0, 1.2] : [1.2, 0]) === 1;
+const c0name = (B, slot) => B.picks[slot === 'A' ? 'cardA' : 'cardD']?.name || '';
 const pol = {
-  defRetreat: (st, r, rounds, A, D, sd) => D.units + 0.5 * D.lead <= (st.bpar?.[sd]?.ret ?? 1) * (A.units + 0.5 * A.lead),
-  attCease: (st, r, rounds, A, D, sd) => A.units + 0.5 * A.lead < (st.bpar?.[sd]?.cease ?? 0.5) * (D.units + 0.5 * D.lead),
+  defRetreat: (st, r, rounds, A, D, sd) => bin(st, sd, 'retreat', PL.bucket(D.units + 0.5 * D.lead, A.units + 0.5 * A.lead) + 'r' + Math.min(rounds, 3), ['stay', 'go'], D.units + 0.5 * D.lead <= (st.bpar?.[sd]?.ret ?? 1) * (A.units + 0.5 * A.lead)),
+  attCease: (st, r, rounds, A, D, sd) => bin(st, sd, 'cease', PL.bucket(A.units + 0.5 * A.lead, D.units + 0.5 * D.lead) + 'r' + Math.min(rounds, 3), ['go on', 'stop'], A.units + 0.5 * A.lead < (st.bpar?.[sd]?.cease ?? 0.5) * (D.units + 0.5 * D.lead)),
+  fieldRetreat: (st, sd, D2, A2) => bin(st, sd, 'fretreat', PL.bucket(D2.units + 0.5 * D2.lead, A2.units + 0.5 * A2.lead), ['stay', 'go'], (D2.units + 0.5 * D2.lead) < 0.6 * (A2.units + 0.5 * A2.lead)),
+  count: (st, sd, key, max, h, ctx = '') => { const labs = []; for (let i = 0; i <= max; i++) labs.push(String(i)); return +labs[PL.choose(st, sd, key, ctx, labs, labs.map((_, i) => -0.4 * Math.abs(i - h)))]; },
 };
 export function cleanupSieges(st) {
   for (const r of Object.keys(st.besieged || {})) {
@@ -179,7 +185,7 @@ export function battleRun(st) {
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['t' + slot] !== undefined) continue; if (!['Hoja del Oesternesse', 'Palabras de poder', 'Servidor de la Sombra', 'Ataque poderoso'].includes(c.name)) continue;
         const to = targetOpts(st, r, c.name); if (to.length <= 1) { B.picks['t' + slot] = to[0]?.id ?? null; continue; }
         if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'target', slot, name: c.name, options: to }; return; }
-        B.picks['t' + slot] = to.reduce((a, b) => (b.lead > a.lead ? b : a)).id; }
+        { const mxl = Math.max(...to.map((o) => o.lead || 0)); B.picks['t' + slot] = to[PL.choose(st, sd, 'target', c.name, to.map((o) => String(o.id)), to.map((o) => ((o.lead || 0) === mxl ? 0.8 : 0)))].id; } }
       B.step = 'ctb'; B.ctbNow = { [att]: [], [def]: [] }; B.bu = {};
     }
     if (B.step === 'ctb') {
@@ -190,7 +196,7 @@ export function battleRun(st) {
         if (!av.length) { B.picks[key] = null; continue; }
         if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'ctb', slot, options: av }; return; }
         const A = sideForce(st, r, att), D = sideForce(st, r, def); const mine = slot === 'A' ? A : D, opp = slot === 'A' ? D : A;
-        B.picks[key] = av.find((t) => !['The Terror of the Dead', 'The Forest Is Rising'].includes(t) || mine.units < opp.units) || null;
+        { const ok = av.filter((t) => !['The Terror of the Dead', 'The Forest Is Rising'].includes(t) || mine.units < opp.units), labs = [...ok, 'none'], c0 = PL.choose(st, sd, 'ctb', PL.bucket(mine.units, opp.units), labs, labs.map((_, i) => (i === 0 ? 0.8 : 0))); B.picks[key] = labs[c0] === 'none' ? null : labs[c0]; }
       }
       for (const [sd, key] of [[att, 'ctbA'], [def, 'ctbD']]) if (B.picks[key]) { B.ctbUsed[sd].push(B.picks[key]); B.ctbNow[sd].push(B.picks[key]); }
       B.step = 'bu';
@@ -200,9 +206,9 @@ export function battleRun(st) {
       for (const sd of [att, def]) { if (!(B.ctbNow?.[sd] || []).includes('Borne up on the Wind')) continue; const S = (B.bu[sd] ||= { sel: [], done: false });
         while (!S.done) { const cand = WC.buCands(st, r, S.sel); if (S.sel.length >= 2 || !cand.length) { S.done = true; break; }
           if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'target', key: 'buPick', name: 'Alzados por el viento: unidad a transportar', options: [...cand, { id: 'stop', label: 'No transportar más', lead: 0 }] }; return; }
-          S.sel.push(cand[0].id); } }
+          { const labs = [...cand.map((o) => String(o.id)), 'stop'], c0 = PL.choose(st, sd, 'bu', S.sel.length, labs, labs.map((_, i) => (i === 0 ? 0.8 : 0))); if (labs[c0] === 'stop') { S.done = true; break; } S.sel.push(cand[c0].id); } } }
       for (const [sd, slot] of [[att, 'A'], [def, 'D']]) { if (!(B.ctbNow?.[sd] || []).includes('Fierce Folk') || B.picks['ff' + sd] !== undefined) continue; const mx = st.wome?.fig?.dunl?.[r] || 0;
-        if (isHuman(st, sd) && mx > 0) { B.wait = { side: sd, kind: 'selfN', key: 'ff' + sd, slot, name: 'Gente feroz: Dunlendinos a eliminar como máximo (1 impacto cancelado por cada uno)', max: mx }; return; } B.picks['ff' + sd] = mx; }
+        if (isHuman(st, sd) && mx > 0) { B.wait = { side: sd, kind: 'selfN', key: 'ff' + sd, slot, name: 'Gente feroz: Dunlendinos a eliminar como máximo (1 impacto cancelado por cada uno)', max: mx }; return; } B.picks['ff' + sd] = pol.count(st, sd, 'ffcap', mx, mx); }
       B.step = 'roll';
     }
     if (B.step === 'roll') {
@@ -236,7 +242,7 @@ export function battleRun(st) {
       const dead = () => sideForce(st, r, att).units === 0 || sideForce(st, r, def).units === 0;
       // ataques/impactos previos a la tirada
       for (const [sd, slot, en] of slots) { const f = flags[slot]; if (!f) continue;
-        if (f.selfPre !== undefined) { const nP = Math.min(B.picks['n' + slot] ?? Math.round(f.selfPre * ((st.bpar?.[sd]?.self ?? 0.5) / 0.5)), sideForce(st, r, sd).units); if (nP > 0) { applyHits(st, r, sd, nP); opts[slot === 'A' ? 'modAtt' : 'modDef'] = (opts[slot === 'A' ? 'modAtt' : 'modDef'] || 0) + nP; extra.push({ side: sd, self: nP }); } }
+        if (f.selfPre !== undefined) { const nP = Math.min(B.picks['n' + slot] ?? pol.count(st, sd, 'selfPre', Math.min(4, sideForce(st, r, sd).units), Math.round(f.selfPre * ((st.bpar?.[sd]?.self ?? 0.5) / 0.5)), c0name(B, slot)), sideForce(st, r, sd).units); if (nP > 0) { applyHits(st, r, sd, nP); opts[slot === 'A' ? 'modAtt' : 'modDef'] = (opts[slot === 'A' ? 'modAtt' : 'modDef'] || 0) + nP; extra.push({ side: sd, self: nP }); } }
         if (f.durin) { const h = xdice(3, (d) => d >= 4); if (h) applyHits(st, r, en, h); extra.push({ side: sd, pre: h, durin: true }); }
         if (dead()) break;
         if (f.preElite || f.preLead) { const F = sideForce(st, r, sd); const n = Math.min(5, f.preElite ? F.elite : F.lead); const h = xdice(n, (d) => d >= 5); if (h) applyHits(st, r, en, h); extra.push({ side: sd, pre: h }); }
@@ -272,7 +278,7 @@ export function battleRun(st) {
       // ataques tras las bajas
       for (const [sd, slot, en] of slots) { if (dead()) break; const f = flags[slot];
         if (f.postElite) { const n = Math.min(5, sideForce(st, r, sd).elite); const h = xdice(n, (d) => d >= 5); if (h) applyHits(st, r, en, h); extra.push({ side: sd, post: h }); }
-        if (f.selfPost !== undefined) { const k = Math.min(B.picks['n' + slot] ?? Math.round(f.selfPost * ((st.bpar?.[sd]?.self ?? 0.5) / 0.5)), sideForce(st, r, sd).units); if (k) { applyHits(st, r, sd, k); const h = xdice(k, (d) => d >= 4); if (h) applyHits(st, r, en, h); extra.push({ side: sd, self: k, post: h }); } } }
+        if (f.selfPost !== undefined) { const k = Math.min(B.picks['n' + slot] ?? pol.count(st, sd, 'selfPost', Math.min(4, sideForce(st, r, sd).units), Math.round(f.selfPost * ((st.bpar?.[sd]?.self ?? 0.5) / 0.5)), c0name(B, slot)), sideForce(st, r, sd).units); if (k) { applyHits(st, r, sd, k); const h = xdice(k, (d) => d >= 4); if (h) applyHits(st, r, en, h); extra.push({ side: sd, self: k, post: h }); } } }
       B.log.push({ round: B.rounds, attHits: res.attHits, defHits: res.defHits, rolls: res.rolls, defLoss: ld, attLoss: la, cards: used, extra });
       B.picks = {};
       const A2 = sideForce(st, r, att), D2 = sideForce(st, r, def);
@@ -287,7 +293,7 @@ export function battleRun(st) {
       const opts = [...(evil ? ['evil'] : []), ...(nat ? ['elite'] : []), ...(cors ? ['corsair'] : [])];
       if (!opts.length) { B.log.push({ ended: 'siege round' }); return battleEnd(st); }
       if (isHuman(st, att) && B.picks.sx === undefined) { B.wait = { side: att, kind: 'siegeExt', options: opts }; return; }
-      const ch = B.picks.sx !== undefined ? B.picks.sx : (!pol.attCease(st, r, B.rounds, A2, D2, att) ? (evil ? 'evil' : cors ? 'corsair' : 'elite') : null);
+      const ch = B.picks.sx !== undefined ? B.picks.sx : (!pol.attCease(st, r, B.rounds, A2, D2, att) ? opts[PL.choose(st, att, 'siegeExt', '', opts.map(String), opts.map((o) => (o === (evil ? 'evil' : cors ? 'corsair' : 'elite') ? 0.8 : 0)))] : null);
       B.picks.sx = undefined;
       if (!ch) { B.log.push({ ended: 'siege round' }); return battleEnd(st); }
       if (ch === 'evil') { B.evilUsed = true; B.log.push({ round: B.rounds, extra: [{ side: att, evil: true }] }); } else if (ch === 'corsair') { WM.removeFig(st, 'corsairs', r, 1); } else { st.units[r][nat].e--; st.units[r][nat].r++; B.log.push({ round: B.rounds, extra: [{ side: att, reduced: nat }] }); }
@@ -298,7 +304,7 @@ export function battleRun(st) {
         const A2 = sideForce(st, r, att), D2 = sideForce(st, r, def);
         if (isHuman(st, sd) && B.picks['end' + sd] === undefined) { B.wait = { side: sd, kind: 'ctbEnd', options: ec }; return; }
         const mine = sd === att ? A2 : D2, opp = sd === att ? D2 : A2;
-        const go = B.picks['end' + sd] !== undefined ? B.picks['end' + sd] : mine.units < opp.units;
+        const go = B.picks['end' + sd] !== undefined ? B.picks['end' + sd] : bin(st, sd, 'ctbEnd', PL.bucket(mine.units, opp.units), ['no', 'yes'], mine.units < opp.units);
         B.picks['end' + sd] = undefined;
         if (go) { WC.ctbEnd(st, r, ec[0]); B.log.push({ ended: 'ctb', by: sd, card: WC.CTB_ES[ec[0]] }); return battleEnd(st); } }
       B.step = B.siege ? 'siegeExt' : 'cease';
@@ -319,7 +325,7 @@ export function battleRun(st) {
       if (dest && (!st.besieged[r] || B.sally) && !(B.holds && isStronghold(r))) {
         if (B.forceStop?.[def]) B.picks.rf = true;
         if (isHuman(st, def) && B.picks.rf === undefined) { B.wait = { side: def, kind: 'retreatField', dest }; return; }
-        const go = B.picks.rf !== undefined ? B.picks.rf : (D2.units + 0.5 * D2.lead) * 1.0 < 0.6 * (A2.units + 0.5 * A2.lead);
+        const go = B.picks.rf !== undefined ? B.picks.rf : pol.fieldRetreat(st, def, D2, A2);
         B.picks.rf = undefined;
         if (go) { moveDefenders(st, r, dest, def); B.log.push({ ended: 'defender retreats', to: dest }); return battleEnd(st); }
       }

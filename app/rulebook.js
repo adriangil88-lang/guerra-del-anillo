@@ -23,7 +23,7 @@ export async function mount(root, focusKeys) {
   let grp = 'Todo', q = '';
   root.innerHTML = `<input id="rbQ" type="search" placeholder="Buscar en todas las reglas… (p. ej. asedio, Balrog, Rohan)" autocomplete="off"><div class="rbchips" id="rbG"></div><div id="rbN" class="fine" style="margin:4px 0"></div><div id="rbOut"></div>`;
   const out = root.querySelector('#rbOut'), cnt = root.querySelector('#rbN'), chips = root.querySelector('#rbG');
-  chips.innerHTML = GROUPS.map((g) => `<button data-g="${g}" class="${g === grp ? 'on' : ''}">${g}</button>`).join('');
+  chips.innerHTML = `<select id="rbSel" style="width:100%;padding:8px;font-size:15px">${GROUPS.map((g) => `<option value="${g}">${g === 'Todo' ? 'Todos los documentos' : g}</option>`).join('')}</select>`;
   const sec = (x, open, re, foc) => `<details ${open ? 'open' : ''} class="${foc ? 'foc' : ''}"><summary>${foc ? '◀ ahora · ' : ''}${hl(x.t, re)}<small style="color:#a99a7c;font-weight:normal"> · ${x.g.split(' (')[0]}</small></summary><div class="rbb">${hl(x.h, re)}</div></details>`;
   function draw() {
     const toks = norm(q).split(/\s+/).filter((t) => t.length >= 2);
@@ -42,7 +42,7 @@ export async function mount(root, focusKeys) {
     out.innerHTML = list.slice(0, 40).map((x, i) => sec(x, i < 6, re, false)).join('');
   }
   root.querySelector('#rbQ').oninput = (e) => { q = e.target.value; draw(); };
-  chips.querySelectorAll('button').forEach((b) => b.onclick = () => { grp = b.dataset.g; chips.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
+  chips.querySelector('#rbSel').onchange = (e) => { grp = e.target.value; draw(); };
   draw();
   const f = out.querySelector('details.foc'); if (f) f.scrollIntoView({ block: 'start' });
 }

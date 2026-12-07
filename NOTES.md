@@ -271,3 +271,12 @@ El mod solo referencia el placeholder paste.ee/HueaF (8 KB, compartido con mucha
 - Alt nuevo id 165: The Grey Company (N en guerra, Aragorn fuera de la Comunidad → Líder+Élite+Regular del Norte con Aragorn). Eagles Reinforcement/Gwaihir dependen de las Águilas de WoME: pendientes.
 - audit.mjs: TRACE=<región> imprime cambios de unidades/asedio; el límite de 5 dentro del asedio ya no cuenta al ejército de socorro fuera (falso positivo).
 - Alt nuevo id 166: Men Serving Sauron (elige 2 asentamientos S&O libres). Quedan sin hacer los que usan Arañas/Murciélagos/Hombres de las Colinas/Ents/Águilas (figuras WoME), Nazgûl a la casilla de Comunidad y cartas de Caza robadas (Night Attack, Stalked, Ringwraiths), Denethor (personaje) y todas las persistentes complejas.
+
+## 7-dic · IA por política aprendida + UI (deshacer, repetir rival, velocidad, reglas)
+- src/policy.js: política aprendida (clave|contexto|etiqueta → valor, softmax por nivel, REINFORCE al acabar la partida). El prior heurístico sólo arranca en frío. Aplicada a: retirada en baluarte, cese del ataque, retirada en campo, carta de combate (incl. no jugar), objetivo de cartas, cartas de Comunidad (ctb) y su fin, Alzados por el viento, tope de Gente feroz, nº de unidades sacrificadas (Asalto implacable/Embestida), prolongar asedio, asignación de dados a la Caza y fase de Comunidad.
+- ai.js: rasgos posicionales nuevos (settle, threat, siegeP, leadership) con pesos aprendibles; simulaciones del 1-ply/rollout usan PL.sim (determinista, sin grabar).
+- learn.js: tabla por nivel guardada en localStorage (pol); PL.begin/end por partida contra humano.
+- tools/train_policy.mjs <partidas> [niveles] [semilla]: autojuego IA-vs-IA que vuelca src/ai_policy.js (entrenado: easy 400, medium 400, hard 60 partidas; 664 claves).
+- app.js: Deshacer por puntos del turno (incluye lo que respondió el rival; con azar el RNG se reinicia → resultado distinto); botón 🎬 Repetir rival (½ / normal; reproduce cámara + sucesos, no redibuja fichas); botón ▶×1/🐢×½ de velocidad; rulebook.js: desplegable de documentos + buscador.
+- No hay PDFs de WotR en las subidas: el visor usa el libro de reglas interno (rulesbook.json).
+- Pendiente: repetición con fichas redibujadas; elecciones de WoME/LoME dentro de picks siguen puntuadas por el 1-ply (pesos aprendidos), no por tabla propia.

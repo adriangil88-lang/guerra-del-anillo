@@ -6,13 +6,27 @@ import * as M from './engine2.js';
 import TRAINED from './ai_weights.js';
 import TRAINED_WOME from './ai_weights_wome.js';
 import TRAINED_LV from './ai_weights_lv.js';
+import * as PL from './policy.js';
 
 export const LEARN = { W: {}, prior: {}, mult: {} }; // aprendizaje en el dispositivo (learn.js lo rellena)
-export const DEFAULT_W = { dist: 1.5, vp: 6, units: 0.6, step: 1.2, corr: 2.2, prog: 0.5, settle: 1.5, leadership: 0.3, pressure: 0.25, fig: 0.4, facHand: 0.15, bRet: 1, bCease: 0.5, bCard: 0.8, bSelf: 0.5 };
+export const DEFAULT_W = { dist: 1.5, vp: 6, units: 0.6, step: 1.2, corr: 2.2, prog: 0.5, settle: 1.5, leadership: 0.3, pressure: 0.25, fig: 0.4, facHand: 0.15, bRet: 1, bCease: 0.5, bCard: 0.8, bSelf: 0.5, threat: 0.35, siegeP: 0.2 };
 
 function fastClone(st) { const ev = st.events, lb = st.lastBattle; st.events = []; st.lastBattle = null; const c = clone(st); st.events = ev; st.lastBattle = lb; c.events = []; return c; }
 const KS = { deadmen: 'FP', eagles: 'FP', ents: 'FP', corsairs: 'SH', spiders: 'SH', dunl: 'SH' };
 function facFeat(st, s) { const w = st.wome; if (!w?.on) return { fig: 0, facHand: 0 }; let fig = 0; for (const k of Object.keys(KS)) { const n = Object.values(w.fig[k]).reduce((a, b) => a + b, 0); fig += KS[k] === s ? n : -n; } return { fig, facHand: w.hand[s].length - w.hand[s === 'FP' ? 'SH' : 'FP'].length }; }
+let SETT = null;
+// rasgos posicionales aprendibles: control de asentamientos, amenaza sobre los propios, presión sobre los ajenos, liderazgo
+function posFeat(st, s) {
+  const o = M.other(s); if (!SETT) SETT = Object.keys(REG).filter((r) => REG[r].settlement);
+  let settle = 0, threat = 0, siegeP = 0, leadership = 0;
+  for (const r of SETT) {
+    const own = M.settlementOwner(st, r); if (!own) continue; const v = M.isStronghold(r) ? 2 : M.isCity(r) ? 1.5 : 1;
+    if (own === s) { settle += v; let e = 0; for (const a of REG[r].adj) e += M.sideUnits(st, a, o); const mine = M.sideUnits(st, r, s); threat -= Math.max(0, e - mine) * v * 0.2; }
+    else if (own === o) { settle -= v; let m = 0; for (const a of REG[r].adj) m += M.sideUnits(st, a, s); const d = M.sideUnits(st, r, o); siegeP += Math.min(6, m) * v * 0.2 - Math.min(6, d) * v * 0.05; }
+  }
+  for (const [r, l] of Object.entries(st.leaders || {})) for (const [n, c] of Object.entries(l)) leadership += (side(n) === s ? 1 : -1) * c;
+  return { settle, threat, siegeP, leadership };
+}
 export function features(st, s) {
   const o = M.other(s); let units = 0, ounits = 0, lead = 0, pressure = 0;
   for (const [r, u] of Object.entries(st.units)) for (const [n, x] of Object.entries(u)) {
@@ -24,7 +38,7 @@ export function features(st, s) {
   return {
     vp: st.vp[s] - st.vp[o], units: units - ounits, step: pressure,
     corr: sign * f.corruption, prog: sign * (-(f.mordorStep >= 0 ? f.mordorStep * 2 : 0) + 0) + (s === FP ? (f.mordorStep + 1) * 2 : 0),
-    settle: 0, leadership: 0, pressure: 0, ...facFeat(st, s),
+    ...posFeat(st, s), pressure: 0, ...facFeat(st, s),
     dist: s === FP ? (f.mordorStep >= 0 ? -0 : -(distMap()[f.region] ?? 30)) : (f.mordorStep >= 0 ? 0 : (distMap()[f.region] ?? 30)),
   };
 }
@@ -38,10 +52,15 @@ let DIST = null;
 function distMap() { if (DIST) return DIST; DIST = {}; const q = ['Morannon', 'Minas Morgul']; q.forEach((r) => (DIST[r] = 0));
   while (q.length) { const r = q.shift(); for (const n of REG[r].adj) if (DIST[n] === undefined) { DIST[n] = DIST[r] + 1; q.push(n); } } return DIST; }
 export function chooseCommunity(st, s) {
-  const la = legalActions(st, s); const em = la.find((a) => a.t === 'enterMordor'); if (em) return em;
-  const f = st.fellowship; const d = la.find((a) => a.t === 'declare');
-  if (d && f.hidden && f.corruption >= 4 && f.progress >= 2) return d; // curar en ciudad PL si procede
-  return { t: 'endCommunity' };
+  const la = legalActions(st, s); const em = la.find((a) => a.t === 'enterMordor'); const f = st.fellowship, d = la.find((a) => a.t === 'declare');
+  const cands = [em, d, { t: 'endCommunity' }].filter(Boolean);
+  if (cands.length === 1) return cands[0];
+  // decisión aprendida (arranque en frío: entrar en Mordor / declarar para curar con corrupción alta)
+  const hd = d && f.hidden && f.corruption >= 4 && f.progress >= 2;
+  st.aiLv = { ...(st.aiLv || {}), [s]: st.aiLv?.[s] || 'medium' };
+  const labs = cands.map((a) => a.t), ctx = 'c' + Math.min(f.corruption, 8) + 'p' + Math.min(f.progress, 6) + (f.hidden ? 'h' : 'v');
+  const i = PL.choose(st, s, 'community', ctx, labs, labs.map((t) => (t === 'enterMordor' ? 3 : t === 'declare' ? (hd ? 1.2 : 0) : (hd ? 0 : 0.8))));
+  return cands[i];
 }
 function pick(arr, rnd) { return arr[Math.floor(rnd() * arr.length)]; }
 
@@ -62,6 +81,7 @@ function splitVariants(st, s, acts) {
   } return out; }
 export function chooseAction(st, s, level = 'medium', W = null, rnd = Math.random) {
   if (!W) { W = st.wome?.on ? { ...DEFAULT_W, ...TRAINED, ...TRAINED_WOME } : { ...DEFAULT_W, ...TRAINED }; Object.assign(W, TRAINED_LV[level] || {}); for (const k in LEARN.W) W[k] = LEARN.W[k]; for (const k in LEARN.mult) if (W[k] !== undefined) W[k] *= LEARN.mult[k]; }
+  st.aiLv = { ...(st.aiLv || {}), [s]: level };
   { const w = W || {}; st.bpar = { ...(st.bpar || {}), [s]: { ret: w.bRet ?? 1, cease: w.bCease ?? 0.5, card: w.bCard ?? 0.8, self: w.bSelf ?? 0.5 } }; }
   let acts = legalActions(st, s); if (!acts.length) return null;
   if (level !== 'easy') acts = acts.concat(splitVariants(st, s, acts));
@@ -74,7 +94,7 @@ export function chooseAction(st, s, level = 'medium', W = null, rnd = Math.rando
   const scored = [];
   for (const a of sample) {
     const c = fastClone(st); c.humans = [];
-    try { apply(c, a); } catch (e) { continue; }
+    try { PL.sim(() => apply(c, a)); } catch (e) { continue; }
     const v = evaluate(c, s, W) + (PRIOR[a.t] || 0) + (LEARN.prior[a.t] || 0) + rnd() * (level === 'hard' ? 0.2 : level === 'medium' ? 0.8 : 2.4);
     scored.push({ a, c, v });
   }
@@ -87,7 +107,7 @@ export function chooseAction(st, s, level = 'medium', W = null, rnd = Math.rando
       if (!c.winner && c.phase === 'actions' && actorOf(c) !== s) {
         const o = actorOf(c), ra = legalActions(c, o); let worst = Infinity;
         const rs = ra.length > 10 ? shuffled(ra, rnd).slice(0, 10) : ra;
-        for (const r of rs) { const d = fastClone(c); d.humans = []; try { apply(d, r); } catch (e) { continue; } const ev = evaluate(d, s, W) + 0.0 - (PRIOR[r.t] || 0) * 0.3; if (ev < worst) worst = ev; }
+        for (const r of rs) { const d = fastClone(c); d.humans = []; try { PL.sim(() => apply(d, r)); } catch (e) { continue; } const ev = evaluate(d, s, W) + 0.0 - (PRIOR[r.t] || 0) * 0.3; if (ev < worst) worst = ev; }
         if (worst < Infinity) tot = 0.5 * tot + 0.5 * worst;
       }
       if (tot > bv) { bv = tot; best = a; }
@@ -101,16 +121,18 @@ function rolloutValue(st, s, W, rnd, depth) { // 2 acciones aleatorias heurísti
   let c = st, tot = 0;
   for (let i = 0; i < depth && !c.winner && c.phase === 'actions'; i++) {
     const a = legalActions(c, c.toAct).filter((x) => x.t !== 'pass' && x.t !== 'discard'); if (!a.length) break;
-    c = fastClone(c); c.humans = []; apply(c, a[Math.floor(rnd() * a.length)]);
+    c = fastClone(c); c.humans = []; PL.sim(() => apply(c, a[Math.floor(rnd() * a.length)]));
   }
   return (evaluate(c, s, W) - 0) * 0.5;
 }
 
-export function chooseAssign(st, level) { // dados de la Sombra a la Casilla de Búsqueda
-  const m = Math.max(1, st.fellowship.members.length); const min = st.minHunt || 0;
-  const p = st.fellowship.progress; let n = level === 'easy' ? 1 : p >= 5 ? Math.min(m, 3) : p >= 2 ? 2 : 1;
-  if (st.fellowship.mordorStep >= 0) n = Math.min(m, 4);
-  return Math.max(min, Math.min(m, n));
+export function chooseAssign(st, level) { // dados de la Sombra a la Casilla de Búsqueda (decisión aprendida)
+  const m = Math.max(1, st.fellowship.members.length), min = Math.min(m, st.minHunt || 0), p = st.fellowship.progress;
+  const h = level === 'easy' ? 1 : st.fellowship.mordorStep >= 0 ? Math.min(m, 4) : p >= 5 ? Math.min(m, 3) : p >= 2 ? 2 : 1;
+  const labs = []; for (let i = Math.max(1, min); i <= m; i++) labs.push(String(i)); if (!labs.length) return Math.max(min, 1);
+  st.aiLv = { ...(st.aiLv || {}), SH: level };
+  const ctx = 'm' + m + 'p' + Math.min(p, 7) + (st.fellowship.mordorStep >= 0 ? 'M' : '') + 'c' + Math.min(st.fellowship.corruption, 8);
+  return +labs[PL.choose(st, 'SH', 'assign', ctx, labs, labs.map((l) => -0.7 * Math.abs(+l - h)))];
 }
 
 // Self-play: ajusta W por mejora estocástica (hill climbing con ruido) y guarda JSON

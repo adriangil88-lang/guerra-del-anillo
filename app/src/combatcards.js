@@ -54,14 +54,17 @@ const limit = (c, n) => ({ [c.mySlot === 'A' ? 'maxD' : 'maxA']: n });
 export const combatName = (s, card) => (CT[cardKey(s, card.d, card.i)]?.text.match(/COMBATE "([^"]+)"/) || [])[1];
 
 // elegir carta jugable de la mano (heurística: evita descartar cartas con mejor uso de evento)
+import * as PL from './policy.js';
 export function chooseCombatCard(st, s, ctx, level = 'medium') {
-  const hand = st.cards[s].hand; let best = null, bv = 0;
+  const hand = st.cards[s].hand, cand = [];
   for (const h of hand) { const nm = combatName(s, h); const e = COMBAT[nm]; if (!e) continue; if (!e.req(ctx)) continue;
     if (nm === 'Exploradores' && ctx.mine.units >= ctx.opp.units) continue;
     if (['Asalto implacable','Embestida'].includes(nm) && ctx.mine.units < 4) continue;
-    const v = nm === 'Lucha enconada' ? (ctx.mine.units >= ctx.opp.units ? 1 : 0.2) : nm === 'Batalla desesperada' ? 0.5 : 1;
-    if (v < Math.max(0, 1 - (st.bpar?.[s]?.card ?? 0.8))) continue;
-    if (v > bv) { bv = v; best = h; } }
-  return best;
+    cand.push({ h, nm, v: nm === 'Lucha enconada' ? (ctx.mine.units >= ctx.opp.units ? 1 : 0.2) : nm === 'Batalla desesperada' ? 0.5 : 1 }); }
+  if (!cand.length) return null;
+  // la elección (incluida la de no jugar carta) sale de la política aprendida; el prior sólo arranca en frío
+  const uniq = [...new Map(cand.map((c) => [c.nm, c])).values()], labs = [...uniq.map((c) => c.nm), 'none'];
+  const i = PL.choose(st, s, 'ccard', PL.bucket(ctx.mine.units, ctx.opp.units), labs, labs.map((l, j) => (j < uniq.length ? uniq[j].v * (st.bpar?.[s]?.card ?? 0.8) : 0.3)));
+  return i < uniq.length ? uniq[i].h : null;
 }
 export function applyCardFx(st, s, card, ctx) { const e = COMBAT[combatName(s, card)]; const c = st.cards[s]; const k = c.hand.findIndex((h) => h.d === card.d && h.i === card.i); c.discard.push(c.hand.splice(k, 1)[0]); return e.fx(ctx); }

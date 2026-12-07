@@ -20,6 +20,7 @@ const FACE = { char: ['⚔', 'Personaje'], army: ['🏰', 'Ejército'], muster: 
 const solo = () => cfg.vs !== 'hot';
 const SET = { confirm: true, follow: true, speed: 1 }; try { Object.assign(SET, JSON.parse(localStorage.getItem('wotr_set') || '{}')); } catch (e) {}
 const saveSet = () => { try { localStorage.setItem('wotr_set', JSON.stringify(SET)); } catch (e) {} };
+const REPL = { cur: [], last: [] };
 let UNDO = [], lastLabel = '', afterModal = null;
 const SN = { FP: 'Pueblos Libres', SH: 'La Sombra' };
 let G = null, cfg = { vs: 'ai', human: 'FP', level: 'medium' }, sel = { die: null, from: null, act: null }, oppMark = 0, busy = false, view = { x: 0, y: 0, w: W, h: H };
@@ -29,10 +30,10 @@ function seg(id, key) { document.querySelectorAll(`#${id} button`).forEach((b) =
 $('#rivStrBtn').onclick = (e) => { cfg.rivStr = !cfg.rivStr; e.currentTarget.classList.toggle('on', cfg.rivStr); };
 seg('modeSeg', 'vs'); seg('sideSeg', 'human'); seg('lvlSeg', 'level'); $('#altBtn').onclick = () => { const p = $('#altPanel'); p.hidden = !p.hidden; $('#altBtn').textContent = 'Jugar con reglas alternativas ' + (p.hidden ? '▾' : '▴'); }; $('#altEvBtn').onclick = (e) => { cfg.altEvents = !cfg.altEvents; e.currentTarget.classList.toggle('on', cfg.altEvents); }; $('#huntBtn').onclick = (e) => { cfg.huntCards = !cfg.huntCards; e.currentTarget.classList.toggle('on', cfg.huntCards); }; $('#womeBtn').onclick = (e) => { cfg.wome = !cfg.wome; e.currentTarget.classList.toggle('on', cfg.wome); }; $('#lomeBtn').onclick = (e) => { cfg.lome2 = !cfg.lome2; e.currentTarget.classList.toggle('on', cfg.lome2); }; $('#rivBtn').onclick = (e) => { cfg.riv = !cfg.riv; e.currentTarget.classList.toggle('on', cfg.riv); }; $('#naryaBtn').onclick = (e) => { cfg.narya = !cfg.narya; e.currentTarget.classList.toggle('on', cfg.narya); }; $('#lordsBtn').onclick = (e) => { cfg.lords = !cfg.lords; e.currentTarget.classList.toggle('on', cfg.lords); };
 function makeMatch() { return newMatch({ lords: !!cfg.lords, wome: !!cfg.wome, lome: !!cfg.lome2, naryaGuide: !!cfg.narya, rivendell: cfg.riv ? { alt: { Boromir: 1, Gimli: 1, Legolas: 1, Merry: 1, Pippin: 1 }, out: { Boromir: 1, Gimli: 1, Legolas: 1, Merry: 1, Pippin: 1 }, strider: cfg.rivStr ? 'dunadan' : 'ranger' } : null, huntCards: !!cfg.huntCards, altEvents: !!cfg.altEvents, humans: cfg.vs === 'ai' ? [cfg.human] : ['FP', 'SH'] }); }
-$('#startBtn').onclick = () => { if (cfg.vs === 'net') return openLobby(); Learn.setLevel(cfg.level); G = makeMatch(); oppMark = 0; UNDO = []; save(); startGame(); };
+$('#startBtn').onclick = () => { if (cfg.vs === 'net') return openLobby(); Learn.setLevel(cfg.level); G = makeMatch(); oppMark = 0; UNDO = []; REPL.cur = []; REPL.last = []; save(); startGame(); };
 function save() { try { localStorage.setItem('wotr', JSON.stringify({ G, cfg })); } catch (e) {} }
 try { if (localStorage.getItem('wotr')) $('#resumeBtn').hidden = false; } catch (e) {}
-$('#resumeBtn').onclick = () => { try { const d = JSON.parse(localStorage.getItem('wotr')); G = d.G; cfg = d.cfg; oppMark = G.events.length; UNDO = []; startGame(); } catch (e) { alert('No se pudo cargar'); } };
+$('#resumeBtn').onclick = () => { try { const d = JSON.parse(localStorage.getItem('wotr')); G = d.G; cfg = d.cfg; oppMark = G.events.length; UNDO = []; REPL.cur = []; REPL.last = []; startGame(); } catch (e) { alert('No se pudo cargar'); } };
 $('#btnMenu').onclick = () => gameMenu(); $('#btnLayers').onclick = () => layersModal();
 $('#slotsBtn').onclick = () => slotsModal(); $('#rulesMenuBtn').onclick = () => openRules(null);
 
@@ -306,6 +307,7 @@ function renderDock() {
   if (G.winner) { msg.textContent = `¡Victoria de ${SN[G.winner.side]}!`; act.innerHTML = '<button onclick="location.reload()">Nueva partida</button>'; return; }
   const who = actorOf(G);
   { const ub = document.createElement('button'); ub.id = 'undoBtn'; ub.textContent = '↶ Deshacer'; ub.onclick = undo; ub.hidden = !(isHumanTurn() && undoOK()); msg.before(ub); const old = document.querySelectorAll('#undoBtn'); old.forEach((x) => { if (x !== ub) x.remove(); }); }
+  { document.querySelectorAll('#rpBtn,#spBtn').forEach((x) => x.remove()); const rb = document.createElement('button'); rb.id = 'rpBtn'; rb.textContent = '🎬 Repetir rival'; rb.onclick = replayMenu; rb.hidden = !REPL.last.length || busy || cfg.vs === 'hot'; msg.before(rb); const sb = document.createElement('button'); sb.id = 'spBtn'; sb.textContent = SET.speed === 0.5 ? '🐢 ×½' : '▶ ×1'; sb.title = 'Velocidad de la cámara y de las acciones de la IA'; sb.onclick = () => { SET.speed = SET.speed === 0.5 ? 1 : 0.5; saveSet(); sb.textContent = SET.speed === 0.5 ? '🐢 ×½' : '▶ ×1'; }; msg.before(sb); }
   msg.textContent = isHumanTurn() ? `Tu turno — ${SN[who]}` : `Piensa la IA (${SN[who]})…`;
   for (const s of ['FP', 'SH']) { if (!G.dice?.[s]) continue; if (cfg.vs === 'ai' && s !== cfg.human && false) continue;
     G.dice[s].forEach((d, i) => { const [ic, nm] = FACE[d.f] || ['⚑', String(d.f)]; const b = document.createElement('button'); b.className = `die ${s === 'FP' ? 'fp' : 'sh'}${d.used ? ' used' : ''}${sel.die === i && who === s ? ' sel' : ''}`; b.innerHTML = `${ic}<small>${nm}${d.sp ? ' ★' : ''}</small>`; if (d.sp) b.title = d.sp;
@@ -458,7 +460,7 @@ function settingsModal() {
 }
 const SLOTS = 5, getSlots = () => { try { return JSON.parse(localStorage.getItem('wotr_slots') || '[]'); } catch (e) { return []; } };
 const putSlots = (a) => { try { localStorage.setItem('wotr_slots', JSON.stringify(a)); return true; } catch (e) { return false; } };
-function loadData(d) { if (!d || !d.G || !d.cfg || !d.G.fellowship) throw new Error('formato'); G = d.G; cfg = d.cfg; oppMark = G.events.length; UNDO = []; busy = false; closeModal(); save(); startGame(); }
+function loadData(d) { if (!d || !d.G || !d.cfg || !d.G.fellowship) throw new Error('formato'); G = d.G; cfg = d.cfg; oppMark = G.events.length; UNDO = []; REPL.cur = []; REPL.last = []; busy = false; closeModal(); save(); startGame(); }
 function slotsModal(msg) {
   const inGame = !!G && !$('#game').hidden, sl = getSlots(), fmt = (t) => new Date(t).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   const rows = Array.from({ length: SLOTS }, (_, i) => { const x = sl[i]; return `<div class="logrow ${x ? (x.d.cfg.human || 'FP') : ''}"><b>Ranura ${i + 1}</b>${x ? ` · ${x.name}<br><small>${fmt(x.t)}</small>` : ' · vacía'}<div class="dlgrow" style="margin-top:6px">${x ? `<button data-a="load" data-i="${i}">Cargar</button>` : ''}${inGame ? `<button data-a="save" data-i="${i}">${x ? 'Sobrescribir' : 'Guardar aquí'}</button>` : ''}${x ? `<button data-a="del" data-i="${i}">Borrar</button>` : ''}</div></div>`; }).join('');
@@ -525,11 +527,14 @@ function step(a, remote) {
     if (t) return void announce(t, () => step({ ...a, _pre: 1 }, remote)); }
   if (a._pre) { a = { ...a }; delete a._pre; }
   return step0(a, remote); }
-// ---- deshacer: sólo si la acción no consumió azar ni reveló información (cartas robadas, dados, losetas…)
-const sigOf = (g) => JSON.stringify([g.rngState, g.turn, ['FP', 'SH'].map((s) => (g.cards?.[s]?.strat?.length ?? 0) + '/' + (g.cards?.[s]?.char?.length ?? 0)), g.hunt?.pool?.length, g.huntBox]);
-function undoPrune() { while (UNDO.length && UNDO[UNDO.length - 1].sig !== sigOf(G)) UNDO = []; }
-const undoOK = () => { if (!G || G.winner || busy || cfg.vs !== 'ai' || !UNDO.length) return false; undoPrune(); return UNDO.length > 0; };
-function undo() { if (!undoOK()) return hint('Esta acción no se puede deshacer (hubo azar o información nueva)'); const u = UNDO.pop(); G = JSON.parse(u.j); oppMark = Math.min(oppMark, G.events.length); sel = { die: null, from: null, act: null, sep: null }; busy = false; closeModal(); save(); render(); hint('Acción deshecha: ' + u.label); advance(); }
+// ---- deshacer: vuelve a antes de cualquier acción tuya de este turno de juego (incluye lo que respondió el rival).
+// Si hubo azar de por medio (dados, cartas, losetas), al deshacer se reinicia el generador: el rival puede obtener un resultado distinto.
+const undoOK = () => { if (!G || G.winner || busy || cfg.vs !== 'ai') return false; UNDO = UNDO.filter((u) => u.turn === G.turn); return UNDO.length > 0; };
+function undoTo(i) { const u = UNDO[i]; UNDO = UNDO.slice(0, i); G = JSON.parse(u.j); G.rngState = (Math.random() * 4294967296) >>> 0; oppMark = Math.min(oppMark, G.events.length); REPL.cur = []; sel = { die: null, from: null, act: null, sep: null }; busy = false; closeModal(); save(); render(); hint('Deshecho hasta antes de: ' + u.label); advance(); }
+function undo() { if (!undoOK()) return hint('No hay acciones tuyas que deshacer en este turno');
+  const rows = UNDO.map((u, i) => `<button data-i="${i}" style="display:block;width:100%;text-align:left;margin:4px 0">${i === UNDO.length - 1 ? '↶ ' : '⏪ '}Antes de: ${u.label}${u.rnd ? ' <small style="color:#c9a24a">· el rival obtuvo un beneficio por azar; puede cambiar</small>' : ''}</button>`).reverse().join('');
+  modal('Deshacer acciones de tu turno', `<p style="font-size:14px">Elige hasta qué punto volver. Lo que hizo el rival después se deshace también; si dependía del azar, al repetirlo el resultado puede ser distinto.</p>${rows}`);
+  document.querySelectorAll('#modalB button[data-i]').forEach((b) => b.onclick = () => undoTo(+b.dataset.i)); }
 // ---- cámara que sigue los movimientos
 const posSnap = () => JSON.stringify([G.units, G.leaders, G.nazgul, G.minions || {}, G.control || {}, G.besieged || {}]);
 function diffRegs(prej) { const a = JSON.parse(prej), now = [G.units, G.leaders, G.nazgul, G.minions || {}, G.control || {}, G.besieged || {}], set = [];
@@ -541,18 +546,24 @@ function focusOf(evs, pre, skipRegs) { const mine = cfg.vs === 'ai' ? cfg.human 
   for (const r of diffRegs(pre)) push(r); return list.slice(0, 6); }
 function camTo(cx, cy, dur) { return new Promise((res) => { const x0 = view.x + view.w / 2, y0 = view.y + view.h / 2, w0 = view.w, tw = Math.min(w0, useGL() ? 4800 : 3400), t0 = performance.now(), ar = view.h / view.w;
   const fr = (t) => { const p = Math.min(1, (t - t0) / dur), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, w = w0 + (tw - w0) * e; view.w = w; view.h = w * ar; view.x = x0 + (cx - x0) * e - w / 2; view.y = y0 + (cy - y0) * e - view.h / 2; setView(); if (p < 1) requestAnimationFrame(fr); else res(); }; requestAnimationFrame(fr); }); }
-async function follow(list, evs) { if (!SET.follow || cfg.vs === 'hot' || !list.length || $('#game').hidden) return; const f = 1 / SET.speed;
+async function follow(list, evs, spd, force) { if ((!force && (!SET.follow || cfg.vs === 'hot')) || !list.length || $('#game').hidden) return; const f = 1 / (spd || SET.speed);
   for (const e of evs || []) if (e.card && !e.secret && !(cfg.vs === 'ai' && e.side === cfg.human && !e.auto)) cardToast(e.card, e.text, 2600 * f);
   for (const r of list) { const [x, y] = A(r); await camTo(x, y, 800 * f); await new Promise((r2) => setTimeout(r2, 900 * f)); } }
 function cardToast(key, text, ms) { try { let d = document.getElementById('cardToast'); if (!d) { d = document.createElement('div'); d.id = 'cardToast'; document.body.appendChild(d); } d.innerHTML = `<img src="${keyFile(key)}" alt="">${text || ''}`; d.style.display = ''; clearTimeout(cardToast.t); cardToast.t = setTimeout(() => (d.style.display = 'none'), ms); } catch (e) {} }
 function step0(a, remote) { const mineBefore = cfg.vs === 'ai' && actorOf(G) === cfg.human && !remote;
-  if (mineBefore) { UNDO.push({ j: JSON.stringify(G), sig: sigOf(G), label: describeAct(a) }); if (UNDO.length > 40) UNDO.shift(); }
-  const pre = posSnap(); sel = { die: null, from: null, act: null, sep: null }; const before = actorOf(G), evN = G.events.length; if (cfg.vs === 'ai' && before === cfg.human) Learn.noteOpp(a); apply(G, a); G.seq = (G.seq || 0) + 1; if (cfg.vs === 'net' && !remote && LINK) LINK.send({ t: 'act', a, seq: G.seq }); save();
+  if (mineBefore) { UNDO.push({ j: JSON.stringify(G), turn: G.turn, label: describeAct(a) }); if (UNDO.length > 60) UNDO.shift(); if (REPL.cur.length) { REPL.last = REPL.cur; REPL.cur = []; } }
+  const pre = posSnap(); const rs0 = G.rngState; sel = { die: null, from: null, act: null, sep: null }; const before = actorOf(G), evN = G.events.length; if (cfg.vs === 'ai' && before === cfg.human) Learn.noteOpp(a); apply(G, a); if (mineBefore && G.rngState !== rs0 && UNDO.length) UNDO[UNDO.length - 1].rnd = 1; G.seq = (G.seq || 0) + 1; if (cfg.vs === 'net' && !remote && LINK) LINK.send({ t: 'act', a, seq: G.seq }); save();
   const newEv = G.events.slice(evN); { const au = newEv.filter((e) => e.auto); if (au.length) { modal('Acción automática del motor', au.map((e) => `<p>${e.text}</p>`).join('') + '<button id="autoOk" style="width:100%">OK</button>'); $('#autoOk').onclick = closeModal; } }
   if (cfg.vs === 'hot' && G.phase === 'actions' && actorOf(G) !== before && !G.winner) { oppMark = G.events.length; return handoff(actorOf(G)); }
   const fl = SET.follow && cfg.vs !== 'hot' ? focusOf(newEv, pre, [a.from, a.to, a.region]) : [];
   render(); if (!fl.length) return advance();
   busy = true; render(); follow(fl, newEv).then(() => { busy = false; render(); advance(); }); }
+async function replayRival(spd) { if (!REPL.last.length || busy) return; busy = true; render(); hint('Repetición del turno del rival (' + (spd === 0.5 ? '½ velocidad' : 'velocidad normal') + ')'); const keep = { ...view };
+  for (const fr of REPL.last) { for (const e of fr.ev) { if (!e.card) hint(e.text); } await follow(fr.fl, fr.ev, spd, true); await new Promise((r) => setTimeout(r, 500 / spd)); }
+  Object.assign(view, keep); setView(); busy = false; render(); }
+function replayMenu() { if (!REPL.last.length) return hint('Aún no hay un turno del rival que repetir');
+  modal('Repetir lo que hizo el rival', `<p style="font-size:14px">Vuelve a mostrar con la cámara las acciones del rival en su último turno (${REPL.last.reduce((n, f) => n + f.ev.length, 0)} sucesos).</p><div class="stack"><button id="rpH">🐢 A ½ de velocidad</button><button id="rpN">▶ A velocidad normal</button></div>`);
+  $('#rpH').onclick = () => { closeModal(); replayRival(0.5); }; $('#rpN').onclick = () => { closeModal(); replayRival(1); }; }
 function handoff(s) { $('#handT').textContent = `Turno de ${SN[s]}`; $('#handoff').hidden = false; render(); $('#handBtn').onclick = () => { $('#handoff').hidden = true; oppMark = G.events.length - 0; render(); advance(); }; }
 // Acciones sin decisión del jugador humano: las ejecuta el motor automáticamente
 function forcedAction() {
@@ -573,11 +584,11 @@ function advance() {
   if (who === cfg.human) { if (!G.events.length) oppMark = 0; return; }
   busy = true; render();
   setTimeout(() => {
-    const ai = who, lv = cfg.level === 'auto' ? 'medium' : cfg.level, pre = posSnap(), evN = G.events.length;
+    const ai = who, lv = cfg.level === 'auto' ? 'medium' : cfg.level, pre = posSnap(), evN = G.events.length, rsA = G.rngState;
     if (G.battle) {} else if (G.phase === 'assign') { const a = { t: 'assign', n: chooseAssign(G, lv) }; Learn.noteAI(G, a); apply(G, a); }
     else if (G.phase === 'community') apply(G, chooseCommunity(G, ai));
     else { const a = chooseAction(G, ai, lv); if (a) { Learn.noteAI(G, a); apply(G, a); } }
-    save(); const newEv = G.events.slice(evN), fl = focusOf(newEv, pre); render();
+    save(); const newEv = G.events.slice(evN), fl = focusOf(newEv, pre); if (G.rngState !== rsA && UNDO.length) UNDO[UNDO.length - 1].rnd = 1; REPL.cur.push({ fl, ev: newEv.filter((e) => !e.secret && !e.hidden).map((e) => ({ text: e.text, card: e.card, side: e.side, auto: e.auto })) }); render();
     follow(fl, newEv).then(() => { busy = false; render(); advance(); });
   }, 650 / SET.speed);
 }
