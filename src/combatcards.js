@@ -28,7 +28,7 @@ export const COMBAT = {
   'Embestida': { req: () => true, fx: (c) => ({ selfPost: c.mine.units >= 6 ? 3 : c.mine.units >= 4 ? 2 : 0 }) },
   'Muerte heroica': { req: (c) => c.leadersHere + c.companionsHere > 0, fx: () => ({ heroic: 1 }) },
   'Golpe mortal': { req: (c) => c.leadersHere + c.companionsHere > 0, fx: () => ({ deadly: 1 }) },
-  'Ataque poderoso': { req: (c) => c.compLead > 0, fx: () => ({ leadAuto: 1 }) },
+  'Ataque poderoso': { req: (c) => c.compLead > 0, fx: (c) => ({ leadAuto: 1, leadLossSelf: c.compLead }) },
   'Andúril': { req: (c) => c.compNames.includes('Trancos') || c.compNames.includes('Aragorn'), fx: (c) => ({ leadAuto: c.compNames.includes('Aragorn') ? 2 : 1 }) },
   'Mûmakil': { req: (c) => (c.mine.eliteN?.H || 0) > 0, fx: (c) => ({ ...own(c, 1), mumakil: 1 }) },
   'Nube de murciélagos': { req: () => true, fx: () => ({ cancelEnemyCard: 1 }) },

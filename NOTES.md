@@ -314,3 +314,5 @@ Corregidos los requisitos: «Uno para el Señor Oscuro» y «Es un regalo» (def
 - Límites: el Entwood es sólo Fangorn (el 2º Entwood de «Padres de los árboles» no está), y quedan por revisar «Piedra de Erech», «Saruman es vecino», «La puerta oscura» y las cartas duales.
 - **Bug grave corregido (cartas duales de WoME):** sus ids 200-207 chocaban con los de LoME (aFP200-205): con sólo WoME activo, las seis cartas PL se jugaban con el efecto, texto e imagen de las cartas de LoME (p. ej. «Premonición de peligro» actuaba como «Tres Anillos»). Ahora son 300-307 (imágenes copiadas de assets/cards_wome a app/cards/aFP_300…aSH_307).
 - «Barcas veloces» (destino de la Comunidad), «Premonición de peligro» (qué loseta se descarta, viéndolas) y «Larga batalla» (región) ya las elige el jugador.
+- Colisiones de ids revisadas: alt+Lords 100-161 (62), LoME 200-216 (13), duales WoME 300-307 (8); sin duplicados (ni ALT_ID ni claves).
+- «Ataque poderoso» (dual WoME): ahora el jugador elige el Compañero cuyo Liderazgo cede y esa cantidad se resta a la repetición del líder (antes la carta convertía el fallo sin coste).

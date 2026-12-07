@@ -34,7 +34,7 @@ export function minionLeadHere(st, r) { let l = 0, n = 0; const ML = { rey: 2, s
 const ML_ = { rey: 2, saruman: 1, boca: 3, jefe: 1, bocaN: 2 }, MN_NAME = { rey: 'Rey Brujo', saruman: 'Saruman', boca: 'Boca de Sauron', jefe: 'Jefe', bocaN: 'Boca de Sauron' };
 export function targetOpts(st, r, name) {
   const o = [];
-  if (name === 'Palabras de poder') { for (const [n, c] of Object.entries(st.comp || {})) if (c.region === r) o.push({ id: n, label: `${n} (Liderazgo ${CH.companions[n]?.lead || 0})`, lead: CH.companions[n]?.lead || 0 }); }
+  if (name === 'Palabras de poder' || name === 'Ataque poderoso') { for (const [n, c] of Object.entries(st.comp || {})) if (c.region === r && (name === 'Palabras de poder' || (CH.companions[n]?.lead || 0) > 0)) o.push({ id: n, label: `${n} (Liderazgo ${CH.companions[n]?.lead || 0})`, lead: CH.companions[n]?.lead || 0 }); }
   else { for (const [k, v] of Object.entries(st.minions || {})) if (v === r) o.push({ id: k, label: `${MN_NAME[k] || k} (Liderazgo ${ML_[k] || 1})`, lead: ML_[k] || 1 });
     if (name === 'Servidor de la Sombra') { const L = st.lome; if (L?.on) { if (L.inPlay.balrog && L.pos?.balrog === r) o.push({ id: 'balrog', label: 'El Balrog (Liderazgo 3)', lead: 3 }); if (L.inPlay.gothmog && L.pos?.gothmog === r) o.push({ id: 'gothmog', label: 'Gothmog (Liderazgo 1)', lead: 1 }); } } }
   return o; }
@@ -176,7 +176,7 @@ export function battleRun(st) {
       }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['n' + slot] !== undefined) continue; if (!['Asalto implacable', 'Embestida'].includes(c.name)) continue;
         if (isHuman(st, sd)) { const F0 = sideForce(st, r, sd); B.wait = { side: sd, kind: 'selfN', slot, name: c.name, max: Math.min(c.name === 'Asalto implacable' ? 2 : 4, F0.units) }; return; } }
-      for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['t' + slot] !== undefined) continue; if (!['Hoja del Oesternesse', 'Palabras de poder', 'Servidor de la Sombra'].includes(c.name)) continue;
+      for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['t' + slot] !== undefined) continue; if (!['Hoja del Oesternesse', 'Palabras de poder', 'Servidor de la Sombra', 'Ataque poderoso'].includes(c.name)) continue;
         const to = targetOpts(st, r, c.name); if (to.length <= 1) { B.picks['t' + slot] = to[0]?.id ?? null; continue; }
         if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'target', slot, name: c.name, options: to }; return; }
         B.picks['t' + slot] = to.reduce((a, b) => (b.lead > a.lead ? b : a)).id; }
@@ -212,7 +212,7 @@ export function battleRun(st) {
       const fxs = { A: null, D: null };
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue;
         const cx = mkctx(st, r, sd, slot, A, D), tg = B.picks['t' + slot], to = targetOpts(st, r, pk.name).find((x) => x.id === tg);
-        if (to && pk.name === 'Palabras de poder') cx.oppCompMax = to.lead; if (to && pk.name === 'Servidor de la Sombra') cx.minionLead = to.lead; B.tgt = { ...(B.tgt || {}), [slot]: tg };
+        if (to && pk.name === 'Palabras de poder') cx.oppCompMax = to.lead; if (to && pk.name === 'Servidor de la Sombra') cx.minionLead = to.lead; if (to && pk.name === 'Ataque poderoso') cx.compLead = to.lead; B.tgt = { ...(B.tgt || {}), [slot]: tg };
         fxs[slot] = applyCardFx(st, sd, pk.card, cx); used.push({ side: sd, name: pk.name }); }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { if (!B.picks[key] || !fxs[slot]) continue; // persistentes alt. que reaccionan a jugar carta de combate
         if (sd === FP && altOn(st, FP, 'Captains of the Free Peoples') && Object.values(st.comp || {}).some((c) => c.region === r)) { applyHits(st, r, other(sd), 1); }
