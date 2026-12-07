@@ -301,3 +301,8 @@ Corregidos los requisitos: «Uno para el Señor Oscuro» y «Es un regalo» (def
 - «Hoja del Oesternesse», «Palabras de poder» y «Servidor de la Sombra»: el jugador elige el Súbdito/Compañero objetivo (B.wait kind 'target'); la IA toma el de mayor Liderazgo (heurística, pendiente de pasarlo al autoaprendizaje).
 - «Tres Anillos para los Reyes Elfos»: el jugador elige qué Anillo recupera (pick 'ringsBack'), primero de los fuera de juego y, si no hay, de los de la Sombra.
 - Límite conocido: «Palabras de poder» no anula aún las habilidades especiales del Compañero, solo su Liderazgo.
+
+## Audit WoME / LoME 210-216 (7-dic)
+- «Servidores de Sauron», «Por azar o por previsión», «Su voluntad y su malicia» y «La unión de todas nuestras fuerzas»: el jugador elige la carta (y, en «Por azar», arriba/abajo y orden; en «La unión», descartar, recuperar o robar). Antes el motor cogía la primera/última. Continuaciones en `HOOK.wome` (wome_fx.js).
+- «Capitán de la Desesperación»: ahora también cuenta el dado de Personaje usado para jugar una carta (antes se excluía).
+- Pendiente: «Alzados por el viento» (selección de las 2 unidades transportadas), «Gente feroz» (nº de Dunlendinos sacrificados) y cartas de facción por tipo (Arañas, Águilas, Ents, Muertos) aún por comparar frase a frase.

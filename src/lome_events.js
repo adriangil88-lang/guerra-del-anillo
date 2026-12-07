@@ -23,6 +23,7 @@ HOOK.startPick = (...a) => startPick(...a);
 export const cardTitle = title;
 function cont_(st, cont, data, id) {
   if (cont.startsWith('ships')) return HOOK.ships(st, cont, data, id, startPick);
+  if (cont.startsWith('wome')) return HOOK.wome(st, cont, data, id);
   if (cont === 'chain') return HOOK.chain(st, data, id);
   if (cont === 'cardChoice') return HOOK.cardChoice(st, data, id);
   if (cont === 'gates') { if (id === 'yes') gatesUse(st); else st.gatesWin = 0; return; }
@@ -113,7 +114,7 @@ export function afterApply(st, a, s, before) {
   if (['fmove', 'declare', 'reveal'].includes(a.t) || a.t === 'huntChoice') { const f = st.fellowship; st.gatesWin = T('The Gates are Closed') && !f.hidden && f.mordorStep < 0 && REG[f.region].settlement && M.isStronghold(f.region) && unc(st, f.region) && ['S', 'I', 'H'].includes(REG[f.region].nation) ? st.turn : 0;
     if (st.gatesWin && !st.huntPending && !st.pick && !st.winner) startPick(st, SH, 'Las Puertas están Cerradas: ¿descartarla para robar una loseta de Caza adicional?', [{ id: 'no', label: 'No usarla' }, { id: 'yes', label: 'Descartarla y robar loseta adicional' }], 'gates'); }
 }
-export function beforeApply(st, a, s) { const dd = a.die !== undefined ? st.dice[s]?.[a.die] : null; if (dd && !dd.f0) dd.f0 = dd.f; return { cap: altOn(st, SH, 'Captain of Despair') && !(a.t === 'playCard') }; }
+export function beforeApply(st, a, s) { const dd = a.die !== undefined ? st.dice[s]?.[a.die] : null; if (dd && !dd.f0) dd.f0 = dd.f; return { cap: altOn(st, SH, 'Captain of Despair') }; }
 // extra tile de Las Puertas están Cerradas
 export function gatesUse(st) { const t = F_().drawTile(st); discTable(st, SH, 'The Gates are Closed'); st.gatesWin = 0;
   if (t.v === 'eye') { evt(st, SH, 'Las Puertas están Cerradas: la loseta adicional muestra un Ojo y se descarta sin efecto'); return; }

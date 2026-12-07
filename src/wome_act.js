@@ -1,4 +1,5 @@
 // Acciones legales y aplicación de WoME (entrada en juego, reclutar, robar, jugar carta de facción).
+import { HOOK } from './hook.js';
 import { REG, FP, SH, side, altOn } from './engine1.js';
 import * as M from './engine2.js';
 import * as W from './wome.js';
@@ -159,8 +160,8 @@ EFF['Upon the Nazgûl They Bore'] = { ok: (st) => st.wome.play.eagles, run: (st)
   if (kills) { W.removeFig(st, 'eagles', r, kills); st.nazgul[r] -= kills; st.reserves.S.z += kills; if (st.nazgul[r] <= 0) delete st.nazgul[r]; const strong = ['Barad-Dûr', 'Dol Guldur', 'Minas Morgul', 'Monte Gundabad', 'Orthanc'].find((x) => M.settlementOwner(st, x) === SH); if (st.nazgul[r] && strong) { st.nazgul[strong] = (st.nazgul[strong] || 0) + st.nazgul[r]; delete st.nazgul[r]; } }
   W.checkFactions(st); } };
 // Unión
-EFF['The Union of All Our Strength'] = { ok: (st, s) => hasHand(st, s, (c) => ['Ents', 'Eagles', 'Dead Men'].includes(c.faction) && c.type === 'event'), run: (st, s) => { const w = st.wome; const i = w.hand[s].findIndex((ci) => ['Ents', 'Eagles', 'Dead Men'].includes(W.card(s, ci).faction) && W.card(s, ci).type === 'event'); if (i < 0) return; const gone = w.hand[s].splice(i, 1)[0]; w.discard[s].push(gone); const fac = W.card(s, gone).faction;
-  const j = w.discard[s].findIndex((ci) => { const c = W.card(s, ci); return ['Ents', 'Eagles', 'Dead Men'].includes(c.faction) && c.faction !== fac; }); if (j >= 0) w.hand[s].push(w.discard[s].splice(j, 1)[0]); else { const C = st.cards[s]; const dk = C.strat.length ? 'strat' : 'char'; if (C.strat.length || C.char.length) C.hand.push({ d: dk, i: C[dk].pop() }); } } };
+EFF['The Union of All Our Strength'] = { ok: (st, s) => hasHand(st, s, (c) => ['Ents', 'Eagles', 'Dead Men'].includes(c.faction) && c.type === 'event'), run: (st, s) => { const w = st.wome; const opts = []; w.hand[s].forEach((ci, k) => { const c = W.card(s, ci); if (['Ents', 'Eagles', 'Dead Men'].includes(c.faction) && c.type === 'event') opts.push({ id: String(k), label: c.title }); });
+  HOOK.startPick(st, s, 'La unión de todas nuestras fuerzas: Evento de Ents, Águilas o Muertos a descartar', opts, 'womeUnion1', { s }); } };
 // SH: Arañas
 const spiderHuntDmg = (st) => { const f = st.fellowship; if ((st.wome.fig.spiders[f.region] || 0) < 1) return; W.removeFig(st, 'spiders', f.region, 1); F.resolveTile(st, { v: 1 }, 0, {}); };
 EFF['Children of Ungoliant'] = { ok: (st) => st.wome.play.spiders && !(REG[st.fellowship.region].settlement && M.settlementOwner(st, st.fellowship.region) === FP), run: (st) => { autoMove(st, 'spiders', 2); if (!st.fellowship.hidden) spiderHuntDmg(st); else if ((st.wome.fig.spiders[st.fellowship.region] || 0) > 0) spiderHuntDmg(st); W.checkFactions(st); } };

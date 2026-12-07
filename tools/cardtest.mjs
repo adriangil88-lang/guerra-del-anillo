@@ -12,4 +12,8 @@ T('cPL3 El Balrog de Moria', () => { const st = mk(); st.fellowship.region = 'Mo
 for (const k of ['cSH6', 'cSH21']) T(k + ' ' + C.CARD_TEXT[k].title, () => { const st = mk(); st.whiteIn = true; st.comp.Gandalf = { region: 'Fangorn' }; st.units.Orthanc = { I: { r: 3, e: 1 } }; if (!C.EFFECTS[k].ok(st)) return false; C.EFFECTS[k].run(st, FP); return true; });
 import * as LE from '../src/lome_events.js';
 T('aFP201 Tres Anillos: elegir Anillo', () => { const st = mk(); st.lome = { on: true, rings: { narya: 'out', nenya: 'out', vilya: 'FP' }, inPlay: {}, rolled: {} }; st.rings = { FP: 1, SH: 0 }; st.pick = null; LE.startPick(st, FP, 't', [{ id: 'narya' }, { id: 'nenya' }], 'ringsBack', { n: 1 }); if (!st.pick) return false; LE.pickDone(st, 'nenya'); return st.lome.rings.nenya === 'FP' && st.lome.rings.narya === 'out'; });
+import { EFF as WEFF } from '../src/wome_fx.js';
+import * as WM from '../src/wome.js';
+T('WoME Servants of Sauron: elegir carta', () => { const st = newMatch({ seed: 9, humans: [], wome: true }); const n0 = st.wome.hand.SH.length, d0 = st.wome.deck.SH.length; WEFF['Servants of Sauron'].run(st, SH); if (!st.pick || st.pick.opts.length !== 3) return false; LE.pickDone(st, '1'); return st.wome.hand.SH.length === n0 + 1 && !st.pick && st.wome.deck.SH.length >= d0 - 1; });
+T('WoME By Chance: carta y orden', () => { const st = newMatch({ seed: 9, humans: [], wome: true }); const n0 = st.wome.hand.FP.length; WEFF['By Chance or by Foresight'].run(st, FP); if (!st.pick) return false; LE.pickDone(st, '0'); if (!st.pick || st.pick.opts.length !== 4) return false; const d = st.wome.deck.FP.length; LE.pickDone(st, 'T1'); return st.wome.hand.FP.length === n0 + 1 && st.wome.deck.FP.length === d + 2; });
 console.log(`${ok} ok, ${bad} fallos`);
