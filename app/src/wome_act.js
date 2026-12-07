@@ -114,6 +114,7 @@ EFF['Paths of the Dead'] = { ok: (st) => !st.wome.play.deadmen ? condOk(st, 'dea
 import { roll } from './engine1.js';
 import { applyHits } from './engine3.js';
 import * as F from './engine4.js';
+const WM_adjN = (st, r, w) => W.adjN(st, r, w);
 const hits3 = (st) => { let h = 0; for (let i = 0; i < 3; i++) if (roll(st) >= 4) h++; return h; };
 const shRegions = (st) => Object.keys(st.units).filter((r) => M.sideUnits(st, r, SH) > 0);
 const nearestSH = (st, from, max = 30) => { const d = reach(from, max); let best = null; for (const r of shRegions(st)) if (d[r] !== undefined && (best === null || d[r] < d[best])) best = r; return best; };
@@ -149,18 +150,33 @@ EFF['Wraiths of Fear'] = { ok: (st) => st.wome.play.deadmen, run: (st) => { cons
   if (M.sideUnits(st, tgt, SH) > 0) retreatSH(st, tgt);
   if (M.sideUnits(st, tgt, SH) === 0 && W.figCount(st, 'deadmen') > 0) { const k = w.fig.deadmen[cur]; W.moveFig(st, 'deadmen', cur, tgt, k); }
   W.checkFactions(st); } };
-// Águilas
-const eagleHome = (st) => st.fellowship.region;
-function moveAllEagles(st, target) { const w = st.wome; for (const r of Object.keys(w.fig.eagles)) if (r !== target) W.moveFig(st, 'eagles', r, target, w.fig.eagles[r]); }
-EFF['Lifted up and Borne Far Away'] = { ok: (st) => st.wome.play.eagles && st.fellowship.mordorStep < 0, run: (st) => { const w = st.wome; moveAllEagles(st, eagleHome(st)); const r = Object.keys(w.fig.eagles)[0]; if (!r) return; W.removeFig(st, 'eagles', r, 1);
-  const f = st.fellowship; if (!f.hidden) return; const dm = reach('Morannon', 40); const to = REG[f.region].adj.sort((a, b) => (dm[a] ?? 99) - (dm[b] ?? 99))[0]; F.moveFellowship(st, { to }); st.huntBox.FP++; W.checkFactions(st); } };
-EFF['We Only Need Wings'] = { ok: (st) => st.wome.play.eagles && (Object.keys(st.comp || {}).length > 0 || st.fellowship.members.length > 0), run: (st) => { const w = st.wome; const r = Object.keys(w.fig.eagles)[0]; if (!r) return; moveAllEagles(st, eagleHome(st)); const rr = Object.keys(w.fig.eagles)[0]; W.removeFig(st, 'eagles', rr, 1);
-  const grp = {}; for (const [nm, c] of Object.entries(st.comp || {})) (grp[c.region] = grp[c.region] || []).push(nm); const from = Object.keys(grp)[0]; if (!from) return;
-  const dm = reach('Rivendel', 40); const cand = Object.keys(reach(from, 4)); const to = cand.sort((a, b) => (dm[a] ?? 99) - (dm[b] ?? 99))[0]; for (const nm of grp[from]) st.comp[nm].region = to; W.checkFactions(st); } };
-EFF['Upon the Nazgûl They Bore'] = { ok: (st) => st.wome.play.eagles, run: (st) => { const w = st.wome; moveAllEagles(st, Object.keys(st.nazgul)[0] || eagleHome(st)); const r = Object.keys(w.fig.eagles).find((x) => (st.nazgul[x] || 0) > 0); if (!r) return;
-  let kills = 0; const ne = Math.min(5, w.fig.eagles[r]); for (let i = 0; i < ne; i++) if (roll(st) >= 4 && (st.nazgul[r] || 0) > kills) kills++;
-  if (kills) { W.removeFig(st, 'eagles', r, kills); st.nazgul[r] -= kills; st.reserves.S.z += kills; if (st.nazgul[r] <= 0) delete st.nazgul[r]; const strong = ['Barad-Dûr', 'Dol Guldur', 'Minas Morgul', 'Monte Gundabad', 'Orthanc'].find((x) => M.settlementOwner(st, x) === SH); if (st.nazgul[r] && strong) { st.nazgul[strong] = (st.nazgul[strong] || 0) + st.nazgul[r]; delete st.nazgul[r]; } }
-  W.checkFactions(st); } };
+// Águilas: «Mover todas las Águilas» es interactivo (cada Águila a cualquier región, elige el jugador); después, decisiones con pick
+const eagleRegs = (st) => Object.keys(st.wome.fig.eagles);
+const eagleCost = (st, card) => { const rs = eagleRegs(st); if (!rs.length) { W.checkFactions(st); return; } HOOK.startPick(st, FP, `${card}: ¿eliminar un Águila?`, [{ id: 'no', label: 'No' }, { id: 'yes', label: 'Sí: eliminar un Águila' }], 'womeEag1', { card }); };
+AFTER.lifted = (st) => { if (!st.fellowship.hidden || st.fellowship.mordorStep >= 0) { W.checkFactions(st); return; } eagleCost(st, 'lifted'); };
+AFTER.wings = (st) => { if (!Object.keys(st.comp || {}).length) { W.checkFactions(st); return; } eagleCost(st, 'wings'); };
+AFTER.nazgul = (st) => { const w = st.wome; const rs = eagleRegs(st).filter((x) => (st.nazgul[x] || 0) > 0); if (!rs.length) { W.checkFactions(st); return; }
+  HOOK.startPick(st, FP, 'Sobre los Nazgûl llevadas: región con Águilas y Nazgûl', rs.map((x) => ({ id: x, label: `${x} (${w.fig.eagles[x]} Águilas, ${st.nazgul[x]} Nazgûl)` })), 'womeEagN', {}); };
+const prevW2 = HOOK.wome; HOOK.wome = (st, cont, data, id) => { if (!cont.startsWith('womeEag')) return prevW2(st, cont, data, id); const w = st.wome;
+  const go = (card, from) => { W.removeFig(st, 'eagles', from, 1);
+    if (card === 'lifted') { const to = WM_adjN(st, st.fellowship.region, 'fell'); return HOOK.startPick(st, FP, 'Levantados y llevados lejos: región adyacente a la que se mueve la Comunidad', to.map((x) => ({ id: x, label: x })), 'womeEag3', {}); }
+    const grp = {}; for (const [nm, c] of Object.entries(st.comp || {})) (grp[c.region] = grp[c.region] || []).push(nm);
+    const rs = Object.keys(grp); if (!rs.length) { W.checkFactions(st); return; }
+    HOOK.startPick(st, FP, 'Sólo necesitamos alas: grupo de Compañeros a mover', rs.map((x) => ({ id: x, label: `${x}: ${grp[x].join(', ')}` })), 'womeEag4', { grp }); };
+  if (cont === 'womeEag1') { if (id !== 'yes') { W.checkFactions(st); return; } const rs = eagleRegs(st); if (rs.length === 1) return go(data.card, rs[0]); return HOOK.startPick(st, FP, 'Águila a eliminar (región)', rs.map((x) => ({ id: x, label: `${x} (${w.fig.eagles[x]})` })), 'womeEag2', { card: data.card }); }
+  if (cont === 'womeEag2') return go(data.card, id);
+  if (cont === 'womeEag3') { F.moveFellowship(st, { to: id }); st.huntBox.FP++; W.checkFactions(st); return; }
+  if (cont === 'womeEag4') { const to = Object.keys(reach(id, 4)).filter((x) => x !== id); return HOOK.startPick(st, FP, 'Sólo necesitamos alas: destino (como si fueran de Nivel 4)', to.map((x) => ({ id: x, label: x })), 'womeEag5', { from: id, grp: data.grp }); }
+  if (cont === 'womeEag5') { for (const nm of data.grp[data.from]) st.comp[nm].region = id; W.checkFactions(st); return; }
+  if (cont === 'womeEagN') { const r = id, ne = Math.min(5, w.fig.eagles[r]); let kills = 0; for (let i = 0; i < ne; i++) if (roll(st) >= 4 && (st.nazgul[r] || 0) > kills) kills++;
+    if (!kills) { W.checkFactions(st); return; } W.removeFig(st, 'eagles', r, kills); st.nazgul[r] -= kills; st.reserves.S.z += kills; if (st.nazgul[r] <= 0) delete st.nazgul[r]; st.events.push({ turn: st.turn, side: FP, text: `Sobre los Nazgûl llevadas: ${kills} Águila(s) y ${kills} Nazgûl eliminados en ${r}`, kind: 'card', auto: true });
+    if (!st.nazgul[r]) { W.checkFactions(st); return; } const dst = ['Barad-Dûr', 'Dol Guldur', 'Minas Morgul', 'Monte Gundabad', 'Orthanc'].filter((x) => REG[x] && M.settlementOwner(st, x) === SH);
+    if (!dst.length) { W.checkFactions(st); return; } return HOOK.startPick(st, SH, 'Sobre los Nazgûl llevadas: Baluarte de Sauron no conquistado al que van los Nazgûl restantes', dst.map((x) => ({ id: x, label: x })), 'womeEagN2', { from: r }); }
+  if (cont === 'womeEagN2') { const r = data.from; if (st.nazgul[r]) { st.nazgul[id] = (st.nazgul[id] || 0) + st.nazgul[r]; delete st.nazgul[r]; } W.checkFactions(st); } };
+const eagMove = (st, after) => { startMove(st, 'eagles', 99, undefined, after); if (!st.fmv && !Object.keys(st.wome.fig.eagles).length) AFTER[after](st); };
+EFF['Lifted up and Borne Far Away'] = { ok: (st) => st.wome.play.eagles && st.fellowship.mordorStep < 0, run: (st) => eagMove(st, 'lifted') };
+EFF['We Only Need Wings'] = { ok: (st) => st.wome.play.eagles && (Object.keys(st.comp || {}).length > 0 || st.fellowship.members.length > 0), run: (st) => eagMove(st, 'wings') };
+EFF['Upon the Nazgûl They Bore'] = { ok: (st) => st.wome.play.eagles, run: (st) => eagMove(st, 'nazgul') };
 // Unión
 EFF['The Union of All Our Strength'] = { ok: (st, s) => hasHand(st, s, (c) => ['Ents', 'Eagles', 'Dead Men'].includes(c.faction) && c.type === 'event'), run: (st, s) => { const w = st.wome; const opts = []; w.hand[s].forEach((ci, k) => { const c = W.card(s, ci); if (['Ents', 'Eagles', 'Dead Men'].includes(c.faction) && c.type === 'event') opts.push({ id: String(k), label: c.title }); });
   HOOK.startPick(st, s, 'La unión de todas nuestras fuerzas: Evento de Ents, Águilas o Muertos a descartar', opts, 'womeUnion1', { s }); } };
