@@ -82,17 +82,19 @@ export const passFor = (st, k) => (r) => {
 };
 // Movimiento de figuras de Facción con elección del jugador: cada grupo puede mover hasta n regiones o quedarse
 const SHK = ['spiders', 'corsairs', 'dunl'];
-export function startMove(st, k, n, target) {
+export function startMove(st, k, n, target, after) {
   const w = st.wome; const side = SHK.includes(k) ? SH : FP; if (!Object.keys(w.fig[k] || {}).length) return;
-  st.fmv = { side, k, n, target: target || null, done: [] }; if (!fmvActs(st).length) st.fmv = null; }
+  st.fmv = { side, k, n, target: target || null, done: [], after }; if (!fmvActs(st).length) endFmv(st); }
+const AFTER = {};
+function endFmv(st) { const af = st.fmv?.after; st.fmv = null; if (af && AFTER[af]) AFTER[af](st); }
 export function fmvActs(st) {
   const m = st.fmv; if (!m) return []; const w = st.wome, pass = passFor(st, m.k), out = [];
   for (const from of Object.keys(w.fig[m.k] || {})) { if (m.done.includes(from)) continue; const cand = reach(from, m.n, pass, st, m.k === 'deadmen' ? 'dead' : null);
     for (const to of Object.keys(cand)) if (to !== from) out.push({ t: 'fmv', k: m.k, from, to }); }
   out.push({ t: 'fmvEnd' }); return out; }
-export function fmvApply(st, a) { const m = st.fmv; if (!m) return; if (a.t === 'fmvEnd') { st.fmv = null; return; }
+export function fmvApply(st, a) { const m = st.fmv; if (!m) return; if (a.t === 'fmvEnd') { endFmv(st); return; }
   const cnt = st.wome.fig[m.k][a.from] || 0; if (cnt) W.moveFig(st, m.k, a.from, a.to, cnt); m.done.push(a.to);
-  if (!fmvActs(st).some((x) => x.t === 'fmv')) st.fmv = null; W.checkFactions(st); }
+  if (!fmvActs(st).some((x) => x.t === 'fmv')) endFmv(st); W.checkFactions(st); }
 export function autoMove(st, k, n, target) {
   const w = st.wome, pass = passFor(st, k); const tr = target || st.fellowship.region;
   const dist = reach(tr, 30, undefined, st, k === 'deadmen' ? 'dead' : null); // distancia al objetivo
@@ -164,8 +166,17 @@ EFF['The Union of All Our Strength'] = { ok: (st, s) => hasHand(st, s, (c) => ['
   HOOK.startPick(st, s, 'La unión de todas nuestras fuerzas: Evento de Ents, Águilas o Muertos a descartar', opts, 'womeUnion1', { s }); } };
 // SH: Arañas
 const spiderHuntDmg = (st) => { const f = st.fellowship; if ((st.wome.fig.spiders[f.region] || 0) < 1) return; W.removeFig(st, 'spiders', f.region, 1); F.resolveTile(st, { v: 1 }, 0, {}); };
-EFF['Children of Ungoliant'] = { ok: (st) => st.wome.play.spiders && !(REG[st.fellowship.region].settlement && M.settlementOwner(st, st.fellowship.region) === FP), run: (st) => { autoMove(st, 'spiders', 2); if (!st.fellowship.hidden) spiderHuntDmg(st); else if ((st.wome.fig.spiders[st.fellowship.region] || 0) > 0) spiderHuntDmg(st); W.checkFactions(st); } };
-EFF['Evil Things'] = { ok: (st) => st.wome.play.spiders && !(REG[st.fellowship.region].settlement && M.settlementOwner(st, st.fellowship.region) === FP), run: (st) => { autoMove(st, 'spiders', 2); if ((st.wome.fig.spiders[st.fellowship.region] || 0) > 0) { W.removeFig(st, 'spiders', st.fellowship.region, 1); const t = F.drawTile(st); if (t.v !== 'eye') F.resolveTile(st, t, 0, {}); } W.checkFactions(st); } };
+const fSp = (st) => st.wome.fig.spiders[st.fellowship.region] || 0;
+AFTER.ungoliant = (st) => { if (fSp(st) < 1) { W.checkFactions(st); return; } HOOK.startPick(st, SH, 'Hijos de Ungoliant: ¿descartar una Araña para infligir 1 punto de daño de Caza?', [{ id: 'no', label: 'No' }, { id: 'yes', label: 'Sí: descartar una Araña' }], 'womeUng', {}); };
+AFTER.evil = (st) => { if (fSp(st) > 0) { W.removeFig(st, 'spiders', st.fellowship.region, 1); const t = F.drawTile(st); if (t.v !== 'eye') F.resolveTile(st, t, 0, {}); } W.checkFactions(st); };
+const prevW = HOOK.wome; HOOK.wome = (st, cont, data, id) => { if (!cont.startsWith('womeUng')) return prevW(st, cont, data, id);
+  if (cont === 'womeUng') { if (id !== 'yes' || fSp(st) < 1) { W.checkFactions(st); return; } W.removeFig(st, 'spiders', st.fellowship.region, 1);
+    if (st.fellowship.hidden) return HOOK.startPick(st, FP, 'Hijos de Ungoliant: ¿revelar la Comunidad para evitar el daño de Caza?', [{ id: 'no', label: 'No: recibir 1 de daño' }, { id: 'yes', label: 'Sí: revelarla y evitar el daño' }], 'womeUng2', {});
+    F.resolveTile(st, { v: 1 }, 0, {}); W.checkFactions(st); }
+  else if (cont === 'womeUng2') { const f = st.fellowship; if (id === 'yes') { f.hidden = false; f.known = f.region; } else F.resolveTile(st, { v: 1 }, 0, {}); W.checkFactions(st); } };
+const sps = (st, after) => { const m0 = Object.keys(st.wome.fig.spiders).length; startMove(st, 'spiders', 2, undefined, after); if (!st.fmv && m0 === 0) AFTER[after](st); };
+EFF['Children of Ungoliant'] = { ok: (st) => st.wome.play.spiders && !(REG[st.fellowship.region].settlement && M.settlementOwner(st, st.fellowship.region) === FP), run: (st) => sps(st, 'ungoliant') };
+EFF['Evil Things'] = { ok: (st) => st.wome.play.spiders && !(REG[st.fellowship.region].settlement && M.settlementOwner(st, st.fellowship.region) === FP), run: (st) => sps(st, 'evil') };
 // Corsarios: transporte
 // Corsarios: «Naves de gran calado» — transporte por etapas con ventanas de elección (pick). Cada figura de Corsarios transporta hasta 2 unidades y cualquier nº de Siervos/Nazgûl de su región.
 const shipSources = (st, used = []) => Object.keys(st.wome.fig.corsairs).filter((r) => !used.includes(r) && (M.sideUnits(st, r, SH) > 0 || (st.nazgul[r] || 0) > 0) && !(M.enemyArmyPresent(st, r, SH) && !st.besieged?.[r]));
