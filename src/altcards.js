@@ -84,10 +84,13 @@ const D = [
   ['FP Event-S3', 4, FP, 'strat', 'Rangers of Faramir', 'Si hay un Ejército PL en Osgiliath: coloca 1 Élite de Gondor y a Faramir (Líder) allí.', (st) => M.sideUnits(st, 'Osgiliath', FP) > 0, (st) => { place(st, 'G', 'Osgiliath', 'e'); place(st, 'G', 'Osgiliath', 'l'); }],
   ['FP Event-S1', 6, FP, 'strat', "Círdan's Vessels", 'Si los Elfos están en guerra: coloca 2 Élites Elfas en una región costera de una Nación PL.', (st) => M.atWar(st, 'E') && portsFree(st).length > 0, (st) => { place(st, 'E', portsFree(st)[0], 'e', 2); }],
   ['FP Event-S3', 8, FP, 'strat', 'The Grey Company', 'Si Aragorn no está en la Comunidad y el Norte está en guerra: coloca 1 Líder, 1 Élite y 1 Regular del Norte con Aragorn.', (st) => !aragornIn(st) && M.atWar(st, 'N') && !!aragReg(st), (st) => { const r = aragReg(st); if (r) { place(st, 'N', r, 'l'); place(st, 'N', r, 'e'); place(st, 'N', r, 'r'); } }],
+  ['SP Event-S2', 7, SH, 'strat', 'Men Serving Sauron', 'Coloca 1 Regular de Sureños y Orientales en cada uno de dos Asentamientos de Sureños y Orientales.', (st) => menPairs(st).length > 0, (st) => { const p = menPairs(st)[0]; if (p) for (const r of p.split('|')) place(st, 'H', r, 'r'); }],
 ];
 const rohanFree = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP));
 const portsFree = (st) => Object.keys(REG).filter((r) => REG[r].port && REG[r].settlement && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation) && ownedFree(st, r, FP));
 const aragReg = (st) => Object.entries(st.comp || {}).find(([n, c]) => /^(Aragorn|Trancos|Elessar)/.test(n) && c.region && M.sideUnits(st, c.region, SH) === 0)?.[1].region ?? null;
+const menSet = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'H' && REG[r].settlement && freeOf(st, r, SH));
+const menPairs = (st) => { const a = menSet(st), o = []; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) o.push(a[i] + '|' + a[j]); return o; };
 const NR = ['Colinas del Viento', 'Bree', 'Bosque Viejo', 'La Comarca'];
 const rangersR = (st) => NR.find((r) => M.sideUnits(st, r, SH) > 0) ?? null;
 const nazTotal = (st) => Object.values(st.nazgul || {}).reduce((a, b) => a + b, 0);
@@ -110,6 +113,7 @@ PT('The Spirit of Mordor', (st) => o1(Object.keys(st.units).filter((r) => ['S', 
 const ambushR = (st) => Object.keys(st.units).filter((r) => M.sideUnits(st, r, SH) > 0 && !REG[r].settlement);
 PT('Éomer, Son of Eomund', (st) => o1(rohanFree(st)), (st, s, ch) => { const r = ch || rohanFree(st)[0]; if (r) { place(st, 'R', r, 'e'); place(st, 'R', r, 'l'); } });
 PT("Círdan's Vessels", (st) => o1(portsFree(st)), (st, s, ch) => { const r = ch || portsFree(st)[0]; if (r) place(st, 'E', r, 'e', 2); });
+PT('Men Serving Sauron', (st) => menPairs(st).map((x) => ({ id: x, label: x.replace('|', ' y ') })), (st, s, ch) => { const p = ch || menPairs(st)[0]; if (p) for (const r of p.split('|')) place(st, 'H', r, 'r'); });
 PT('Ambush', (st) => o1(ambushR(st)), (st, s, ch) => { const r = ch || ambushR(st)[0]; if (r) applyHits(st, r, SH, 2); });
 const terrorOpts = (st) => { const o = []; for (const r of Object.keys(st.nazgul)) if (st.nazgul[r] > 0) for (const [n, u] of Object.entries(st.units[r] || {})) if (side(n) === FP && u.r > 0) o.push({ id: `${r}|${n}`, label: `Regular de ${n} en ${r}` }); return o; };
 PT('Magic of Terror', terrorOpts, (st, s, ch) => { const [r, n] = (ch || terrorOpts(st)[0]?.id || '|').split('|'); const u = st.units[r]?.[n]; if (u?.r > 0) { u.r--; st.reserves[n].r++; } });
