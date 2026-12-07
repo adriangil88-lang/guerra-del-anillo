@@ -322,3 +322,4 @@ Corregidos los requisitos: «Uno para el Señor Oscuro» y «Es un regalo» (def
 - Pendiente: «Armed by Saruman» como bajas contra ataques de Ents, 2º Entwood de «Padres de los árboles», combate de las duales restantes.
 - «Armed by Saruman»: contra ataques de los Ents, la Sombra elige impacto a impacto si la baja es una unidad o una figura de Dunlendinos de la región (antes no existía). Revisados los textos de combate de «Ataque imprevisto», «Asalto implacable», «Desafío audaz» y «Muerte heroica»: coinciden con combatcards.js. Pendiente: 2º Entwood (Old Forest) de «Padres de los árboles».
 - Autoauditoría 100 partidas (semillas 35000+, CARDS=1): 0 fallos, 0 violaciones.
+- «Padres de los árboles»: ya se puede formar el 2º Entwood en el Bosque Viejo; «Marcha de los Ents» pregunta qué Entwood se usa (no ambos) cuando hay dos con ≥2 Ents. **Auditoría WoME frase a frase: completada** (facciones, genéricas, mesa, duales). Queda: Lords/alt (altcards.js) sólo muestreadas.

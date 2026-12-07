@@ -140,20 +140,23 @@ function retreatSH(st, r) { // el ejército SH superviviente se retira a una reg
 const attack3 = (st, target) => { if (altOn(st, SH, 'Strongly Guarded') && M.isStronghold(target) && M.settlementOwner(st, target) === SH) return 0; const h = hits3(st); if (h > 0) applyHits(st, target, SH, h); return h; };
 const hasHand = (st, s, pred) => st.wome.hand[s].some((ci) => pred(W.card(s, ci)));
 // Ents
-EFF['Fathers of Trees'] = { ok: (st) => st.wome.play.ents, run: (st) => { const w = st.wome; for (const r of Object.keys(w.fig.ents)) if (r !== 'Fangorn') W.moveFig(st, 'ents', r, 'Fangorn', w.fig.ents[r]); W.placeFig(st, 'ents', 'Fangorn', 1); } };
+EFF['Fathers of Trees'] = { ok: (st) => st.wome.play.ents, run: (st) => { const w = st.wome; for (const r of Object.keys(w.fig.ents)) if (r !== 'Fangorn') W.moveFig(st, 'ents', r, 'Fangorn', w.fig.ents[r]); W.placeFig(st, 'ents', 'Fangorn', 1);
+  if (!w.ent2 && (w.fig.ents.Fangorn || 0) > 1 && M.sideUnits(st, 'Bosque Viejo', SH) === 0) HOOK.startPick(st, FP, 'Padres de los árboles: ¿formar un nuevo Entwood en el Bosque Viejo con un Ent de Fangorn?', [{ id: 'no', label: 'No' }, { id: 'yes', label: 'Sí: mover un Ent de Fangorn al Bosque Viejo' }], 'womeFathers', {}); } };
 // «Armed by Saruman»: los Dunlendinos de la región pueden tomarse como bajas contra ataques de Ents (elige la Sombra, impacto a impacto)
 const armedOn = (st, t) => W.onTable(st, SH, 'Armed by Saruman') && (st.wome.fig.dunl[t] || 0) > 0;
-function armedStep(st, t, h) { if (h <= 0 || M.sideUnits(st, t, SH) === 0 && !(st.wome.fig.dunl[t] > 0)) { W.checkFactions(st); return entsMenu(st); }
-  if (!armedOn(st, t)) { applyHits(st, t, SH, h); W.checkFactions(st); return entsMenu(st); }
+function armedStep(st, t, h) { if (h <= 0 || M.sideUnits(st, t, SH) === 0 && !(st.wome.fig.dunl[t] > 0)) { W.checkFactions(st); return entsMenu(st, st.entSrc); }
+  if (!armedOn(st, t)) { applyHits(st, t, SH, h); W.checkFactions(st); return entsMenu(st, st.entSrc); }
   HOOK.startPick(st, SH, `Armed by Saruman: baja de un impacto (quedan ${h}) en ${t}`, [{ id: 'unit', label: 'Una unidad del Ejército de la Sombra' }, { id: 'dunl', label: 'Una figura de Dunlendinos' }], 'womeArmed', { t, h }); }
-function entAttack(st, t) { if (altOn(st, SH, 'Strongly Guarded') && M.isStronghold(t) && M.settlementOwner(st, t) === SH) return entsMenu(st); return armedStep(st, t, hits3(st)); }
+function entAttack(st, t) { if (altOn(st, SH, 'Strongly Guarded') && M.isStronghold(t) && M.settlementOwner(st, t) === SH) return entsMenu(st, st.entSrc); return armedStep(st, t, hits3(st)); }
 // Marcha de los Ents: acciones repetibles a elección del jugador (Entwood = Fangorn)
 const entTargets = (st) => { const es = Object.keys(st.wome.fig.ents); return shRegions(st).filter((r) => es.some((e) => e === r || reach(e, 1)[r] !== undefined)); };
 const entDests = (st) => { const s = new Set(); for (const e of Object.keys(st.wome.fig.ents)) for (const x of REG[e].adj) if (M.sideUnits(st, x, SH) === 0) s.add(x); return [...s]; };
-function entsMenu(st) { const w = st.wome; const opts = [];
-  if ((w.fig.ents.Fangorn || 0) > 1) { if (entDests(st).length) opts.push({ id: 'march', label: 'Marchar: sacar un Ent del Entwood a una región adyacente' }); if (entTargets(st).length) opts.push({ id: 'attack', label: 'Atacar: eliminar un Ent del Entwood (3 dados, impacto con 4+)' }); }
-  opts.push({ id: 'done', label: 'Terminar la Marcha de los Ents' }); HOOK.startPick(st, FP, 'Marcha de los Ents: acción (repetible, en cualquier orden)', opts, 'womeEnt', {}); }
-EFF['March of the Ents'] = { ok: (st) => st.wome.play.ents, run: (st) => entsMenu(st) };
+const entwoods = (st) => ['Fangorn', ...(st.wome.ent2 ? [st.wome.ent2] : [])].filter((r) => (st.wome.fig.ents[r] || 0) > 1);
+function entsMenu(st, src) { const w = st.wome; const opts = []; const ew = src ? entwoods(st).filter((r) => r === src) : entwoods(st);
+  if (!src && ew.length > 1 && !st.entSrcAsked) { st.entSrcAsked = true; return HOOK.startPick(st, FP, 'Marcha de los Ents: Entwood que usas (no ambos)', ew.map((r) => ({ id: r, label: `${r} (${w.fig.ents[r]} Ents)` })), 'womeEntSrc', {}); }
+  if (!src && ew.length === 1) src = ew[0]; st.entSrc = src || st.entSrc; if (ew.length) { if (entDests(st).length) opts.push({ id: 'march', label: 'Marchar: sacar un Ent del Entwood a una región adyacente' }); if (entTargets(st).length) opts.push({ id: 'attack', label: 'Atacar: eliminar un Ent del Entwood (3 dados, impacto con 4+)' }); }
+  opts.push({ id: 'done', label: 'Terminar la Marcha de los Ents' }); HOOK.startPick(st, FP, 'Marcha de los Ents: acción (repetible, en cualquier orden)', opts, 'womeEnt', { src }); }
+EFF['March of the Ents'] = { ok: (st) => st.wome.play.ents, run: (st) => { st.entSrcAsked = false; st.entSrc = null; entsMenu(st); } };
 // Espectros del miedo
 function wraithsAttackMenu(st, d) { const w = st.wome; const cur = Object.keys(w.fig.deadmen)[0]; const have = W.figCount(st, 'deadmen'); const opts = [];
   if (cur && have > 1) { const near = reach(cur, 1, undefined, st, 'dead'); for (const r of shRegions(st)) if (r !== cur && near[r] !== undefined) opts.push({ id: r, label: `Atacar el Ejército de la Sombra en ${r} (eliminar 1 figura; 3 dados, 4+)` }); }
@@ -173,8 +176,10 @@ const prevW3 = HOOK.wome; HOOK.wome = (st, cont, data, id) => { const w = st.wom
   if (cont === 'womeFree') { const s = data.s; if (id === 'reshuffle') { const mine = w.discard[s].filter((ci) => W.card(s, ci).faction === data.fac); w.discard[s] = w.discard[s].filter((ci) => !mine.includes(ci)); w.deck[s].push(...mine); for (let i = w.deck[s].length - 1; i > 0; i--) { st.seed = (st.seed * 1664525 + 1013904223) >>> 0; const j = Math.floor(st.seed / 4294967296 * (i + 1)); [w.deck[s][i], w.deck[s][j]] = [w.deck[s][j], w.deck[s][i]]; } return; } return playFree(st, s, +id.slice(1)); }
   if (cont === 'womeEnt') { if (id === 'done') { W.checkFactions(st); return; } if (id === 'march') return HOOK.startPick(st, FP, 'Marcha de los Ents: región a la que marcha el Ent', entDests(st).map((x) => ({ id: x, label: x })), 'womeEntM', {});
     return HOOK.startPick(st, FP, 'Marcha de los Ents: Ejército de la Sombra a atacar', entTargets(st).map((x) => ({ id: x, label: x })), 'womeEntA', {}); }
-  if (cont === 'womeEntM') { W.moveFig(st, 'ents', 'Fangorn', id, 1); return entsMenu(st); }
-  if (cont === 'womeEntA') { W.removeFig(st, 'ents', 'Fangorn', 1); return entAttack(st, id); }
+  if (cont === 'womeFathers') { if (id === 'yes') { W.moveFig(st, 'ents', 'Fangorn', 'Bosque Viejo', 1); w.ent2 = 'Bosque Viejo'; } return; }
+  if (cont === 'womeEntSrc') return entsMenu(st, id);
+  if (cont === 'womeEntM') { W.moveFig(st, 'ents', st.entSrc || 'Fangorn', id, 1); return entsMenu(st, st.entSrc); }
+  if (cont === 'womeEntA') { W.removeFig(st, 'ents', st.entSrc || 'Fangorn', 1); return entAttack(st, id); }
   if (cont === 'womeArmed') { if (id === 'dunl') W.removeFig(st, 'dunl', data.t, 1); else applyHits(st, data.t, SH, 1); return armedStep(st, data.t, data.h - 1); }
   if (cont === 'womeWr1') { const n = +id, home = data.home; if (n === 0) return wraithsAttackMenu(st, { last: null });
     const near = reach(home, n, undefined, st, 'dead'); const to = Object.keys(near).filter((x) => x !== home && M.sideUnits(st, x, SH) === 0);
