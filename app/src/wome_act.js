@@ -32,11 +32,11 @@ export function recruitSpots(st, k) { // dónde se coloca 1 figura por cada luga
   if (k === 'dunl') return DUNLAND.filter((r) => M.settlementOwner(st, r) === SH);
   return [];
 }
-export function enter(st, k) {
+export function enter(st, k, opt = {}) {
   const w = st.wome; if (!condOk(st, k)) return false;
   W.enterPlay(st, k);
   const extra = w.start?.[k]; if (extra) { for (const r of extra) W.placeFig(st, k, r, 1); delete w.start[k]; }
-  if (k === 'deadmen') { const c = st.comp.Aragorn || st.comp.Trancos; if (c) for (const o of Object.values(st.comp)) if (o.region === c.region) o.region = 'Erech'; }
+  if (k === 'deadmen' && !opt.noMove) { const c = st.comp.Aragorn || st.comp.Trancos; if (c) for (const o of Object.values(st.comp)) if (o.region === c.region) o.region = 'Erech'; }
   return true;
 }
 export function recruit(st, k, spots) {
@@ -44,6 +44,7 @@ export function recruit(st, k, spots) {
   if (!w.play[k]) { w.start = w.start || {}; w.start[k] = [...(w.start[k] || []), ...sp]; return; } // sólo se añade al despliegue inicial
   for (const r of sp) W.placeFig(st, k, r, 1);
 }
+const rnd_ = (st) => { st.seed = (st.seed * 1664525 + 1013904223) >>> 0; return st.seed / 4294967296; };
 const playable = (st, s, ci) => { const c = W.card(s, ci); const e = EFF[c.title]; return !!e && e.ok(st, s, c); };
 export function factionActions(st, s, d) {
   const w = st.wome; if (!w?.on) return []; const out = []; const f = d.f; const fd = f.startsWith('faction:') ? f.slice(8) : null;
@@ -66,7 +67,7 @@ export function applyW(st, s, a) {
   else if (a.t === 'wDraw') W.drawFaction(st, s);
   else if (a.t === 'wBlack') { if (a.mode === 'recruit') W.placeFig(st, 'corsairs', 'Umbar', 1); else startMove(st, 'corsairs', 4);
     if (a.hit) { const r = Object.keys(w.fig.corsairs).find((x) => w.fig.corsairs[x] > 0); if (r) { W.removeFig(st, 'corsairs', r, 1); F.resolveTile(st, { v: 1 }, 0, {}); } } }
-  else if (a.t === 'wPlay') { const ci = w.hand[s].splice(a.idx, 1)[0]; const c = W.card(s, ci); EFF[c.title].run(st, s, c); if (c.type === 'table') w.table[s].push(ci); else w.discard[s].push(ci); }
+  else if (a.t === 'wPlay') { const ci = w.hand[s].splice(a.idx, 1)[0]; const c = W.card(s, ci); EFF[c.title].run(st, s, c); if (c.type === 'table') w.table[s].push(ci); else if (w.deadReshuffled) { w.deadReshuffled = false; w.deck[s].splice(Math.floor(rnd_(st) * (w.deck[s].length + 1)), 0, ci); } else w.discard[s].push(ci); }
   W.checkFactions(st);
 }
 // ---- movimiento automático de figuras de facción (elección por heurística; TODO popup/aprendizaje) ----
@@ -107,9 +108,17 @@ export function autoMove(st, k, n, target) {
 const REC = { 'Her Own Offspring': ['spiders', 2], 'A Great Fleet': ['corsairs', 4], 'Wild Hillmen': ['dunl', 2], 'The Ents Awakens': ['ents', 0] };
 for (const [t, [k, n]] of Object.entries({ 'Her Own Offspring': ['spiders', 2], 'A Great Fleet': ['corsairs', 4], 'Wild Hillmen': ['dunl', 2] })) EFF[t] = { ok: (st, s) => st.wome.res[k] > 0 || st.wome.play[k], run: (st) => { recruit(st, k); if (st.wome.play[k]) startMove(st, k, n, k === 'corsairs' ? 'Pelargir' : k === 'dunl' ? 'Abismo de Helm' : undefined); } };
 EFF['The Craft of Shelob'] = { ok: (st) => st.wome.play.spiders, run: (st) => { startMove(st, 'spiders', 2); st.wome.shelobLair = true; if (!st.hunt.special.includes('Ella-Laraña')) st.hunt.special.push('Ella-Laraña'); } };
-EFF['Speed Greater than any Wind'] = { ok: (st) => st.wome.res.eagles > 0 || st.wome.play.eagles, run: (st) => { recruit(st, 'eagles'); } };
-EFF['The Ents Awaken'] = { ok: (st) => st.wome.res.ents > 0 || st.wome.play.ents, run: (st) => { recruit(st, 'ents'); } };
-EFF['Paths of the Dead'] = { ok: (st) => !st.wome.play.deadmen ? condOk(st, 'deadmen') : true, run: (st) => { if (!st.wome.play.deadmen) enter(st, 'deadmen'); recruit(st, 'deadmen'); const w = st.wome, s = FP; for (const i of w.discard[s].filter((ci) => W.card(s, ci).faction === 'Dead Men')) { w.discard[s].splice(w.discard[s].indexOf(i), 1); w.deck[s].push(i); } } };
+EFF['Speed Greater than any Wind'] = { ok: (st) => st.wome.res.eagles > 0 || st.wome.play.eagles, run: (st, s) => { recruit(st, 'eagles'); afterRecruitCard(st, s, 'Eagles'); } };
+EFF['The Ents Awaken'] = { ok: (st) => st.wome.res.ents > 0 || st.wome.play.ents, run: (st, s) => { recruit(st, 'ents'); afterRecruitCard(st, s, 'Ents'); } };
+EFF['Paths of the Dead'] = { ok: (st) => !st.wome.play.deadmen ? condOk(st, 'deadmen') : true, run: (st, s) => { const w = st.wome; const ar = aragornRegion(st);
+  if (!w.play.deadmen) enter(st, 'deadmen', { noMove: true }); recruit(st, 'deadmen');
+  for (let i = w.discard[s].length - 1; i >= 0; i--) if (W.card(s, w.discard[s][i]).faction === 'Dead Men') w.deck[s].push(w.discard[s].splice(i, 1)[0]);
+  for (let i = w.deck[s].length - 1; i > 0; i--) { st.seed = (st.seed * 1664525 + 1013904223) >>> 0; const j = Math.floor(st.seed / 4294967296 * (i + 1)); [w.deck[s][i], w.deck[s][j]] = [w.deck[s][j], w.deck[s][i]]; }
+  w.deadReshuffled = true; // «incluida ésta»: wPlay la baraja al terminar (ver applyW)
+  if (ar && ar !== 'Erech' && ['R', 'G'].includes(REG[ar].nation)) { const lead = st.comp.Aragorn ? 'Aragorn' : 'Trancos'; if (st.comp[lead]) { st.comp[lead].region = 'Erech'; deadCompanions(st, ar, [lead]); } } } };
+function deadCompanions(st, from, moved) { const others = Object.entries(st.comp || {}).filter(([n, c]) => c.region === from && !moved.includes(n)).map(([n]) => n); if (!others.length) return;
+  HOOK.startPick(st, FP, 'Senda de los Muertos: Compañeros que acompañan a Aragorn a Erech', [...others.map((n) => ({ id: n, label: n })), { id: '_done', label: 'No llevar más Compañeros' }], 'womeDead', { from, moved }); }
+const prevW4 = HOOK.wome; HOOK.wome = (st, cont, data, id) => { if (cont !== 'womeDead') return prevW4(st, cont, data, id); if (id === '_done') return; st.comp[id].region = 'Erech'; deadCompanions(st, data.from, [...data.moved, id]); };
 // ================= efectos de cartas (lote 2) =================
 import { roll } from './engine1.js';
 import { applyHits } from './engine3.js';
@@ -129,27 +138,43 @@ function retreatSH(st, r) { // el ejército SH superviviente se retira a una reg
 const attack3 = (st, target) => { if (altOn(st, SH, 'Strongly Guarded') && M.isStronghold(target) && M.settlementOwner(st, target) === SH) return 0; const h = hits3(st); if (h > 0) applyHits(st, target, SH, h); return h; };
 const hasHand = (st, s, pred) => st.wome.hand[s].some((ci) => pred(W.card(s, ci)));
 // Ents
-EFF['March of the Ents'] = { ok: (st) => st.wome.play.ents, run: (st) => { const w = st.wome; let guard = 0;
-  while (guard++ < 12 && W.figCount(st, 'ents') > 0) { const ents = Object.keys(w.fig.ents); const home = ents[0];
-    const tgt = shRegions(st).find((r) => ents.some((e) => reach(e, 1)[r] !== undefined));
-    if (tgt && W.figCount(st, 'ents') > 1) { const from = ents.find((e) => (w.fig.ents[e] || 0) > 0); W.removeFig(st, 'ents', from, 1); attack3(st, tgt); continue; }
-    // marchar: una figura a región adyacente libre, acercándose al ejército SH más cercano
-    const near = nearestSH(st, home, 6); if (!near || W.figCount(st, 'ents') < 2) break; const dist = reach(near, 30);
-    let bestR = null; for (const e of ents) for (const x of REG[e].adj) if (M.sideUnits(st, x, SH) === 0 && !(w.fig.ents[x]) && (dist[x] ?? 99) < (dist[e] ?? 99) && (bestR === null || dist[x] < dist[bestR[1]])) bestR = [e, x];
-    if (!bestR) break; W.moveFig(st, 'ents', bestR[0], bestR[1], 1); }
-  W.checkFactions(st); } };
 EFF['Fathers of Trees'] = { ok: (st) => st.wome.play.ents, run: (st) => { const w = st.wome; for (const r of Object.keys(w.fig.ents)) if (r !== 'Fangorn') W.moveFig(st, 'ents', r, 'Fangorn', w.fig.ents[r]); W.placeFig(st, 'ents', 'Fangorn', 1); } };
-// Muertos
-EFF['Wraiths of Fear'] = { ok: (st) => st.wome.play.deadmen, run: (st) => { const w = st.wome; const home = Object.keys(w.fig.deadmen)[0]; if (!home) return; const tgt0 = nearestSH(st, home, 8); if (!tgt0) return;
-  const dist = reach(home, 30, undefined, st, 'dead'); const d = dist[tgt0]; const have = W.figCount(st, 'deadmen'); let moveN = Math.max(0, Math.min(d - 1, have - 1)); let cur = home;
-  if (moveN > 0) { // desplazar hasta quedar adyacente al objetivo
-    const path = []; const dt = reach(tgt0, 30, undefined, st, 'dead'); let r = home; for (let i = 0; i < moveN; i++) { const nx = W.adjN(st, r, 'dead').filter((x) => M.sideUnits(st, x, SH) === 0).sort((a, b) => (dt[a] ?? 99) - (dt[b] ?? 99))[0]; if (!nx) break; r = nx; path.push(r); }
-    if (r !== home) { W.removeFig(st, 'deadmen', home, path.length); const left = w.fig.deadmen[home]; if (left) { W.moveFig(st, 'deadmen', home, r, left); } cur = r; } }
-  let tgt = reach(cur, 1, undefined, st, 'dead')[tgt0] !== undefined ? tgt0 : null; if (!tgt) return;
-  let n = 0; while (W.figCount(st, 'deadmen') > 1 && M.sideUnits(st, tgt, SH) > 0 && n++ < 8) { W.removeFig(st, 'deadmen', cur, 1); attack3(st, tgt); }
-  if (M.sideUnits(st, tgt, SH) > 0) retreatSH(st, tgt);
-  if (M.sideUnits(st, tgt, SH) === 0 && W.figCount(st, 'deadmen') > 0) { const k = w.fig.deadmen[cur]; W.moveFig(st, 'deadmen', cur, tgt, k); }
-  W.checkFactions(st); } };
+// Marcha de los Ents: acciones repetibles a elección del jugador (Entwood = Fangorn)
+const entTargets = (st) => { const es = Object.keys(st.wome.fig.ents); return shRegions(st).filter((r) => es.some((e) => e === r || reach(e, 1)[r] !== undefined)); };
+const entDests = (st) => { const s = new Set(); for (const e of Object.keys(st.wome.fig.ents)) for (const x of REG[e].adj) if (M.sideUnits(st, x, SH) === 0) s.add(x); return [...s]; };
+function entsMenu(st) { const w = st.wome; const opts = [];
+  if ((w.fig.ents.Fangorn || 0) > 1) { if (entDests(st).length) opts.push({ id: 'march', label: 'Marchar: sacar un Ent del Entwood a una región adyacente' }); if (entTargets(st).length) opts.push({ id: 'attack', label: 'Atacar: eliminar un Ent del Entwood (3 dados, impacto con 4+)' }); }
+  opts.push({ id: 'done', label: 'Terminar la Marcha de los Ents' }); HOOK.startPick(st, FP, 'Marcha de los Ents: acción (repetible, en cualquier orden)', opts, 'womeEnt', {}); }
+EFF['March of the Ents'] = { ok: (st) => st.wome.play.ents, run: (st) => entsMenu(st) };
+// Espectros del miedo
+function wraithsAttackMenu(st, d) { const w = st.wome; const cur = Object.keys(w.fig.deadmen)[0]; const have = W.figCount(st, 'deadmen'); const opts = [];
+  if (cur && have > 1) { const near = reach(cur, 1, undefined, st, 'dead'); for (const r of shRegions(st)) if (r !== cur && near[r] !== undefined) opts.push({ id: r, label: `Atacar el Ejército de la Sombra en ${r} (eliminar 1 figura; 3 dados, 4+)` }); }
+  if (!opts.length || d.last === undefined) { if (!opts.length) return wraithsEnd(st, d); }
+  opts.push({ id: '_stop', label: d.last ? 'Terminar los ataques' : 'No atacar' }); HOOK.startPick(st, FP, 'Espectros del miedo: ataque (repetible)', opts, 'womeWr3', d); }
+function wraithsEnd(st, d) { const t = d.last; W.checkFactions(st); if (!t || M.sideUnits(st, t, SH) === 0) return;
+  const opts = REG[t].adj.filter((x) => M.sideUnits(st, x, FP) === 0 && !(M.isStronghold(x) && M.settlementOwner(st, x) === FP)); if (!opts.length) return;
+  HOOK.startPick(st, SH, 'Espectros del miedo: región a la que se retira el Ejército de la Sombra', opts.map((x) => ({ id: x, label: x })), 'womeWr4', { t }); }
+EFF['Wraiths of Fear'] = { ok: (st) => st.wome.play.deadmen, run: (st) => { const w = st.wome; const home = Object.keys(w.fig.deadmen)[0]; if (!home) return; const have = W.figCount(st, 'deadmen'); const o = [{ id: '0', label: 'No mover el Ejército' }];
+  for (let n = 1; n < have; n++) o.push({ id: String(n), label: `Quitar ${n} figura(s) para mover hasta ${n} región(es)` });
+  HOOK.startPick(st, FP, 'Espectros del miedo: figuras a quitar para mover el Ejército de los Muertos', o, 'womeWr1', { home }); } };
+// Continuaciones Ents / Muertos / "juega una carta o baraja"
+const playFree = (st, s, k) => { const w = st.wome; const ci = w.hand[s].splice(k, 1)[0]; const c = W.card(s, ci); EFF[c.title].run(st, s, c); if (c.type === 'table') w.table[s].push(ci); else if (w.deadReshuffled) { w.deadReshuffled = false; w.deck[s].splice(Math.floor(rnd_(st) * (w.deck[s].length + 1)), 0, ci); } else w.discard[s].push(ci); W.checkFactions(st); };
+export function afterRecruitCard(st, s, fac) { const w = st.wome; const opts = []; w.hand[s].forEach((ci, k) => { const c = W.card(s, ci); if (['event', 'table'].includes(c.type) && playable(st, s, ci)) opts.push({ id: 'p' + k, label: `Jugar: ${c.title}` }); });
+  opts.push({ id: 'reshuffle', label: `Barajar en el mazo las cartas de ${fac} del descarte` }); HOOK.startPick(st, s, 'Juega un Evento de Facción o baraja las cartas de la facción del descarte', opts, 'womeFree', { s, fac }); }
+const prevW3 = HOOK.wome; HOOK.wome = (st, cont, data, id) => { const w = st.wome;
+  if (cont === 'womeFree') { const s = data.s; if (id === 'reshuffle') { const mine = w.discard[s].filter((ci) => W.card(s, ci).faction === data.fac); w.discard[s] = w.discard[s].filter((ci) => !mine.includes(ci)); w.deck[s].push(...mine); for (let i = w.deck[s].length - 1; i > 0; i--) { st.seed = (st.seed * 1664525 + 1013904223) >>> 0; const j = Math.floor(st.seed / 4294967296 * (i + 1)); [w.deck[s][i], w.deck[s][j]] = [w.deck[s][j], w.deck[s][i]]; } return; } return playFree(st, s, +id.slice(1)); }
+  if (cont === 'womeEnt') { if (id === 'done') { W.checkFactions(st); return; } if (id === 'march') return HOOK.startPick(st, FP, 'Marcha de los Ents: región a la que marcha el Ent', entDests(st).map((x) => ({ id: x, label: x })), 'womeEntM', {});
+    return HOOK.startPick(st, FP, 'Marcha de los Ents: Ejército de la Sombra a atacar', entTargets(st).map((x) => ({ id: x, label: x })), 'womeEntA', {}); }
+  if (cont === 'womeEntM') { W.moveFig(st, 'ents', 'Fangorn', id, 1); return entsMenu(st); }
+  if (cont === 'womeEntA') { W.removeFig(st, 'ents', 'Fangorn', 1); attack3(st, id); return entsMenu(st); }
+  if (cont === 'womeWr1') { const n = +id, home = data.home; if (n === 0) return wraithsAttackMenu(st, { last: null });
+    const near = reach(home, n, undefined, st, 'dead'); const to = Object.keys(near).filter((x) => x !== home && M.sideUnits(st, x, SH) === 0);
+    if (!to.length) return wraithsAttackMenu(st, { last: null }); return HOOK.startPick(st, FP, 'Espectros del miedo: región de destino del Ejército de los Muertos', to.map((x) => ({ id: x, label: x })), 'womeWr2', { home, n }); }
+  if (cont === 'womeWr2') { W.removeFig(st, 'deadmen', data.home, data.n); const left = w.fig.deadmen[data.home]; if (left) W.moveFig(st, 'deadmen', data.home, id, left); return wraithsAttackMenu(st, { last: null }); }
+  if (cont === 'womeWr3') { if (id === '_stop') return wraithsEnd(st, data); const cur = Object.keys(w.fig.deadmen)[0]; W.removeFig(st, 'deadmen', cur, 1); attack3(st, id); return wraithsAttackMenu(st, { last: id }); }
+  if (cont === 'womeWr4') { const to = id, r = data.t; const mv = { units: {}, leaders: {}, nazgul: 0 }; for (const [n, u] of Object.entries(st.units[r] || {})) if (side(n) === SH) mv.units[n] = { r: u.r, e: u.e };
+    for (const [n, c] of Object.entries(st.leaders[r] || {})) if (side(n) === SH) mv.leaders[n] = c; mv.nazgul = st.nazgul[r] || 0; M.moveForces(st, r, to, mv); return; }
+  return prevW3(st, cont, data, id); };
 // Águilas: «Mover todas las Águilas» es interactivo (cada Águila a cualquier región, elige el jugador); después, decisiones con pick
 const eagleRegs = (st) => Object.keys(st.wome.fig.eagles);
 const eagleCost = (st, card) => { const rs = eagleRegs(st); if (!rs.length) { W.checkFactions(st); return; } HOOK.startPick(st, FP, `${card}: ¿eliminar un Águila?`, [{ id: 'no', label: 'No' }, { id: 'yes', label: 'Sí: eliminar un Águila' }], 'womeEag1', { card }); };
