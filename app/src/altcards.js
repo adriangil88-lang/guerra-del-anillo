@@ -89,6 +89,8 @@ const D = [
   ['SP Event-C+S4', 7, SH, 'strat', 'Uprising of the Dunlendings', 'Coloca 1 Regular de Isengard (Hombre de las Colinas) en Tierras Brunas del Norte y otro en Tierras Brunas del Sur.', (st) => ['Tierras Brunas del Norte', 'Tierras Brunas del Sur'].some((r) => freeOf(st, r, SH)), (st) => { for (const r of ['Tierras Brunas del Norte', 'Tierras Brunas del Sur']) place(st, 'I', r, 'r'); }],
   ['FP Event-C+S4', 8, FP, 'strat', 'White Lady of Rohan', 'Si Edoras no está conquistada: coloca a Éowyn y 1 Regular de Rohan allí.', (st) => M.settlementOwner(st, 'Edoras') === FP && freeOf(st, 'Edoras', FP), (st) => { place(st, 'R', 'Edoras', 'l'); place(st, 'R', 'Edoras', 'r'); }],
   ['FP+SP Remainder', 6, SH, 'strat', 'Distracted by War', 'La Sombra mueve inmediatamente (sin atacar) un Ejército de la Sombra.', (st) => Object.keys(st.units).some((r) => M.sideUnits(st, r, SH) > 0), (st) => { grantFree(st, SH, 'army', 'altMove'); }],
+  ['FP Event-C+S4', 7, FP, 'strat', 'Unexpected Help', 'Mueve un Ejército hasta 5 regiones (solo por Naciones en guerra), terminando en una región libre; sin capturar asentamientos.', (st) => amvArmies(st, FP).length > 0, (st) => amvStart(st, FP, 5)],
+  ['SP Event-C+S4', 6, SH, 'strat', 'The Shadow Spreads', 'Mueve un Ejército con al menos 1 unidad de Sauron hasta 3 regiones, sin entrar en fronteras de Naciones de los Pueblos Libres.', (st) => amvArmies(st, SH).length > 0, (st) => amvStart(st, SH, 3)],
 ];
 const rohanFree = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP));
 const portsFree = (st) => Object.keys(REG).filter((r) => REG[r].port && REG[r].settlement && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation) && ownedFree(st, r, FP));
@@ -145,3 +147,26 @@ function torchStart(st) { const v = []; for (let i = 0; i < 3 && st.hunt.pool.le
 const torchNaz = (st) => { const rs = Object.keys(st.nazgul).filter((r) => st.nazgul[r] > 0); if (rs.length) HOOK.startPick(st, FP, 'Antorchas: Nazgûl a eliminar', rs.map((r) => ({ id: r, label: `${r} (${st.nazgul[r]})` })), 'torchNaz', {}); };
 const _alt = HOOK.altStep; HOOK.altStep = (st, cont, id, data) => { if (cont === 'torchTop') { const v = data.v.slice(); const top = v.splice(+id, 1)[0]; (st.hunt.top = st.hunt.top || []).unshift(top); st.hunt.pool.push(...v); return torchNaz(st); }
   if (cont === 'torchNaz') { st.nazgul[id]--; if (!st.nazgul[id]) delete st.nazgul[id]; st.reserves.S.z = (st.reserves.S.z || 0) + 1; return; } return _alt(st, cont, id, data); };
+
+// --- Movimiento de un Ejército por ruta (Unexpected Help / The Shadow Spreads) ---
+function amvArmyOf(st, r, s) { return Object.entries(st.units[r] || {}).filter(([n, u]) => side(n) === s && u.r + u.e > 0); }
+function amvArmies(st, s) { return Object.keys(st.units).filter((r) => amvArmyOf(st, r, s).length > 0 && (s === FP || (st.units[r].S?.r || 0) + (st.units[r].S?.e || 0) > 0) && (REG[r].adj || []).length); }
+function amvNext(st, s, from, cur) { return (REG[cur].adj || []).filter((to) => !(to in (cur === from ? {} : {})) && M.sideUnits(st, to, M.other(s)) === 0 && !(REG[to].settlement && M.settlementOwner(st, to) === M.other(s)) && (s === SH ? !(REG[to].nation && side(REG[to].nation) === FP) : M.canEnter(st, cur, to, amvArmyOf(st, from, s).map(([n]) => n)))); }
+function amvStart(st, s, k) { HOOK.startPick(st, s, `${s === FP ? 'Ayuda inesperada' : 'La Sombra se extiende'}: Ejército que se mueve`, amvArmies(st, s).map((r) => ({ id: r, label: r })), 'amvO', { s, k }); }
+function amvStep(st, cont, id, d) {
+  if (cont === 'amvO') { d.from = id; d.cur = id; return amvAsk(st, d); }
+  if (id === '_stop') return amvDone(st, d);
+  d.cur = id; d.k--; d.path = (d.path || []).concat(id); return amvAsk(st, d);
+}
+function amvOk(st, d) { const r = d.cur; return r !== d.from && M.sideUnits(st, r, M.other(d.s)) === 0 && !(REG[r].settlement && M.settlementOwner(st, r) === M.other(d.s)); }
+function amvAsk(st, d) {
+  const opts = d.k > 0 ? amvNext(st, d.s, d.from, d.cur).map((r) => ({ id: r, label: `→ ${r}` })) : [];
+  if (amvOk(st, d)) opts.push({ id: '_stop', label: `Terminar aquí (${d.cur})` });
+  if (!opts.length) return;
+  HOOK.startPick(st, d.s, `Mueve el Ejército de ${d.from}: ahora en ${d.cur}, quedan ${d.k} región(es)`, opts, 'amvS', d);
+}
+function amvDone(st, d) { const from = d.from, to = d.cur; if (from === to) return; const mv = { units: {}, leaders: {} };
+  for (const [n, u] of amvArmyOf(st, from, d.s)) mv.units[n] = { r: u.r, e: u.e };
+  for (const [n, c] of Object.entries(st.leaders[from] || {})) if (side(n) === d.s && c > 0) mv.leaders[n] = c;
+  M.moveForces(st, from, to, mv); M.enforceStacking(st, to, d.s); st.events.push({ turn: st.turn, side: d.s, text: `Mueve ${from} → ${to}`, from, to, kind: 'move' }); }
+const _alt2 = HOOK.altStep; HOOK.altStep = (st, cont, id, data) => (cont === 'amvO' || cont === 'amvS') ? amvStep(st, cont, id, data) : _alt2(st, cont, id, data);

@@ -30,7 +30,7 @@ function cont_(st, cont, data, id) {
   switch (cont) {
     case 'ringsBack': { st.lome.rings[id] = 'FP'; evt(st, FP, `Tres Anillos: recupera ${RN[id]}`); ringsBack(st, data.n - 1); break; }
     case 'miruvor': { if (id === 'no') break; const x = st.cards.FP.hand.splice(+id, 1)[0]; if (x) { st.cards.FP.discard.push(x); heal(st, 1); evt(st, FP, `Miruvor: descarta «${title(FP, x)}» y cura 1 punto más`); } break; }
-    case 'elrond': case 'rangersA': case 'rangersP': case 'torchTop': case 'torchNaz': HOOK.altStep(st, cont, id, data); break;
+    case 'elrond': case 'rangersA': case 'rangersP': case 'torchTop': case 'torchNaz': case 'amvO': case 'amvS': HOOK.altStep(st, cont, id, data); break;
     case 'nurn': { if (id === 'yes' && (st.units.Nurn?.S?.r || 0) > 0) { st.units.Nurn.S.r--; st.reserves.S.r++; drawFrom(st, SH, 'strat'); drawFrom(st, SH, 'char'); evt(st, SH, 'Núrn: elimina un Regular de Sauron y roba 2 Eventos'); } break; }
     case 'exodus': applyHits(st, id, FP, 1); evt(st, SH, `Éxodo a Valinor: 1 impacto al Ejército Elfo en ${id}`); break;
     case 'windT': { const x = st.table.SH.splice(id, 1)[0]; st.cards.SH.discard.push(x); evt(st, FP, `Viento del Oeste: se descarta «${title(SH, x)}» de la mesa`); break; }
