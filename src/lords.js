@@ -47,7 +47,7 @@ export const HUNT_CARDS = [].concat(HC('Un viaje tranquilo', 2, { v: 0 }), HC('E
   HC('La Sombra acecha', 1, { v: 1 }), HC('Husmeadores orcos', 1, { v: 2, reveal: true }), HC('Distraídos por la guerra', 1, { v: 0 }), HC('Lembas', 2, { v: 0 }),
   HC('Reino Invisible', 1, { x: true, reveal: true, back: true }), HC('Capa élfica', 1, { v: -1 }), HC('Capturados por los orcos', 1, { v: 3, back: true }), HC('Frasco de Galadriel', 1, { v: -2 }),
   HC('Senda secreta', 1, { v: 0 }), HC('Ataque de gigantes', 1, { v: 4 }));
-export function initHuntCards(st) { st.hunt.pool = HUNT_CARDS.map((c) => ({ ...c })); st.hunt.used = []; }
+export function initHuntCards(st) { st.hunt.pool = HUNT_CARDS.filter((c) => !(st.altEvents && c.name === 'Senda secreta')).map((c) => ({ ...c })); st.hunt.used = []; }
 export function adaptCard(st, t) { if (!t.name) return t; const n = Object.values(st.nazgul || {}).reduce((a, b) => a + b, 0); const r = { ...t };
   if (t.x) r.v = Math.floor(n / 2); if (t.cond === 'naz' && n < 1) { r.v = 0; r.reveal = false; } if (t.reveal === 'naz') r.reveal = n >= 1;
   if (t.back) st.fellowship.progress = Math.max(0, st.fellowship.progress - 1); return r; }

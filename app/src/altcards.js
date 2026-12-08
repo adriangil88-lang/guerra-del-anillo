@@ -91,6 +91,9 @@ const D = [
   ['FP+SP Remainder', 6, SH, 'strat', 'Distracted by War', 'La Sombra mueve inmediatamente (sin atacar) un Ejército de la Sombra.', (st) => Object.keys(st.units).some((r) => M.sideUnits(st, r, SH) > 0), (st) => { grantFree(st, SH, 'army', 'altMove'); }],
   ['FP Event-C+S4', 7, FP, 'strat', 'Unexpected Help', 'Mueve un Ejército hasta 5 regiones (solo por Naciones en guerra), terminando en una región libre; sin capturar asentamientos.', (st) => amvArmies(st, FP).length > 0, (st) => amvStart(st, FP, 5)],
   ['SP Event-C+S4', 6, SH, 'strat', 'The Shadow Spreads', 'Mueve un Ejército con al menos 1 unidad de Sauron hasta 3 regiones, sin entrar en fronteras de Naciones de los Pueblos Libres.', (st) => amvArmies(st, SH).length > 0, (st) => amvStart(st, SH, 3)],
+  ['FP Event-C+S4', 0, FP, 'char', 'Wizard Staff', 'Si Gandalf es el Guía. Persistente: puedes mirar en secreto la carta superior del mazo de Caza en cualquier momento.', (st) => !!st.huntCards && /^Gandalf/.test(st.fellowship.guide || ''), () => {}, 1],
+  ['FP Event-C+S4', 2, FP, 'char', 'Secret Path', 'Baraja la carta de Caza «Senda secreta» en el mazo de Caza.', (st) => !!st.huntCards, (st) => { st.hunt.pool.push({ name: 'Senda secreta', v: 0 }); const p = st.hunt.pool; for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(rand(st) * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } }],
+  ['FP Event-C+S4', 3, FP, 'char', 'Strider', 'Si Aragorn es el Guía. Persistente: tras revelarse la Comunidad por la Caza, si no hay Nazgûl cazando (en su región) se oculta; si no, se elimina 1 Nazgûl cazando.', (st) => /^(Aragorn|Trancos)/.test(st.fellowship.guide || ''), () => {}, 1],
 ];
 const rohanFree = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP));
 const portsFree = (st) => Object.keys(REG).filter((r) => REG[r].port && REG[r].settlement && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation) && ownedFree(st, r, FP));

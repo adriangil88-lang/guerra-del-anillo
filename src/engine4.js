@@ -85,7 +85,8 @@ export function resolveTile(st, tile, hits, ctl = {}) {
   }
   if (f.corruption >= 12) st.winner = { side: SH, how: 'corruption' };
   if (tile.reveal && altOn(st, FP, 'Take Someone You Can Trust') && ['Meriadoc', 'Peregrin'].every((n) => f.members.some((m) => m.startsWith(n)))) { const t = st.table.FP.find((x) => x.i === ALT_ID['Take Someone You Can Trust']); st.table.FP = st.table.FP.filter((x) => x !== t); st.cards.FP.discard.push(t); res.ignoredReveal = true; }
-  else if (tile.reveal && f.guide !== 'Gollum') { f.hidden = false; res.revealed = true; }
+  else if (tile.reveal && f.guide !== 'Gollum') { f.hidden = false; res.revealed = true;
+    if (altOn(st, FP, 'Strider') && /^(Aragorn|Trancos)/.test(f.guide || '')) { const rg = f.region; if (!(st.nazgul[rg] > 0)) { f.hidden = true; st.events.push({ turn: st.turn, side: FP, text: 'Strider: sin Nazgûl cazando, la Comunidad se oculta' }); } else { st.nazgul[rg]--; if (!st.nazgul[rg]) delete st.nazgul[rg]; st.reserves.S.z = (st.reserves.S.z || 0) + 1; st.events.push({ turn: st.turn, side: FP, text: `Strider: se elimina 1 Nazgûl que cazaba en ${rg}` }); } } }
   return res;
 }
 
