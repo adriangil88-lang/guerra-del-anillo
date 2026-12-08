@@ -8,6 +8,7 @@ import { REG as RG } from './engine1.js';
 import CHARS from './characters.js';
 import { EXTRA } from './lords.js';
 import { HOOK } from './hook.js';
+import * as WM from './wome.js';
 import { grantFree } from './lome_events.js';
 import { cardKey } from './cards.js';
 const both = (st, n, r, k) => { const u = ['e', 'r'].includes(k) ? k : best(st, n, r); return place(st, n, r, u); };
@@ -94,6 +95,8 @@ const D = [
   ['FP Event-C+S4', 0, FP, 'char', 'Wizard Staff', 'Si Gandalf es el Guía. Persistente: puedes mirar en secreto la carta superior del mazo de Caza en cualquier momento.', (st) => !!st.huntCards && /^Gandalf/.test(st.fellowship.guide || ''), () => {}, 1],
   ['FP Event-C+S4', 2, FP, 'char', 'Secret Path', 'Baraja la carta de Caza «Senda secreta» en el mazo de Caza.', (st) => !!st.huntCards, (st) => { st.hunt.pool.push({ name: 'Senda secreta', v: 0 }); const p = st.hunt.pool; for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(rand(st) * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } }],
   ['FP Event-C+S4', 3, FP, 'char', 'Strider', 'Si Aragorn es el Guía. Persistente: tras revelarse la Comunidad por la Caza, si no hay Nazgûl cazando (en su región) se oculta; si no, se elimina 1 Nazgûl cazando.', (st) => /^(Aragorn|Trancos)/.test(st.fellowship.guide || ''), () => {}, 1],
+  ['FP+SP Remainder', 7, SH, 'strat', 'Corsairs of Umbar', 'Coloca un barco Corsario en Umbar. Persistente: un resultado de Ejército permite colocar otro barco Corsario en una región navegable.', (st) => !!st.wome?.on && st.wome.res.corsairs > 0, (st) => { WM.placeFig(st, 'corsairs', 'Umbar', 1); }, 1],
+  ['FP Event-S1', 0, FP, 'strat', 'Celeborn', 'Si Lórien no está conquistada. Persistente: los PL pueden usar un resultado de carta para descartar una carta Persistente (propia o rival).', (st) => M.settlementOwner(st, 'Lórien') !== SH, () => {}, 1],
 ];
 const rohanFree = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP));
 const portsFree = (st) => Object.keys(REG).filter((r) => REG[r].port && REG[r].settlement && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation) && ownedFree(st, r, FP));

@@ -75,7 +75,7 @@ export function applyW(st, s, a) {
 // ---- movimiento automático de figuras de facción (elección por heurística; TODO popup/aprendizaje) ----
 const fpArmy = (st, r) => M.sideUnits(st, r, FP) > 0;
 const GONDOR = (r) => REG[r].nation === 'G' && r !== 'Erech';
-const SEA = ['Puertos Grises', 'Harlindon', 'Forlindon', 'Anfalas', 'Dol Amroth', 'Pelargir', 'Harondor del Oeste', 'Umbar', 'Lamedon'];
+export const SEA = ['Puertos Grises', 'Harlindon', 'Forlindon', 'Anfalas', 'Dol Amroth', 'Pelargir', 'Harondor del Oeste', 'Umbar', 'Lamedon'];
 // «Fuertemente custodiada»: ninguna Facción PL entra en regiones con Fortaleza controlada por la Sombra ni ataca allí
 export const passFor = (st, k) => (r) => {
   if (['deadmen', 'eagles', 'ents'].includes(k) && altOn(st, SH, 'Strongly Guarded') && M.isStronghold(r) && M.settlementOwner(st, r) === SH) return false;

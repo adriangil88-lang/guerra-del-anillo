@@ -83,7 +83,7 @@ export function chooseAction(st, s, level = 'medium', W = null, rnd = Math.rando
   if (!W) { W = st.wome?.on ? { ...DEFAULT_W, ...TRAINED, ...TRAINED_WOME } : { ...DEFAULT_W, ...TRAINED }; Object.assign(W, TRAINED_LV[level] || {}); for (const k in LEARN.W) W[k] = LEARN.W[k]; for (const k in LEARN.mult) if (W[k] !== undefined) W[k] *= LEARN.mult[k]; }
   st.aiLv = { ...(st.aiLv || {}), [s]: level };
   { const w = W || {}; st.bpar = { ...(st.bpar || {}), [s]: { ret: w.bRet ?? 1, cease: w.bCease ?? 0.5, card: w.bCard ?? 0.8, self: w.bSelf ?? 0.5 } }; }
-  let acts = legalActions(st, s).filter((x) => x.t !== 'wsPeek'); if (!acts.length) return null;
+  let acts = legalActions(st, s).filter((x) => x.t !== 'wsPeek' && x.t !== 'celeDiscard'); if (!acts.length) return null;
   if (level !== 'easy') acts = acts.concat(splitVariants(st, s, acts));
   if (level === 'easy') {
     const useful = acts.filter((a) => a.t !== 'discard' && a.t !== 'pass');

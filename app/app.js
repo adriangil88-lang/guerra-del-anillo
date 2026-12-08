@@ -362,6 +362,8 @@ function renderDock() {
   for (const a of mine.filter((x) => x.t === 'balrogOff')) add(act, '☀ Hacer inactivo al Balrog', () => step(a));
   for (const a of mine.filter((x) => x.t === 'gothRecruit')) add(act, a.kind === 'r' ? `⚔ Gothmog: reclutar 1 unidad regular de Sauron en ${a.region}` : `⚔ Gothmog: mejorar 1 regular de Sauron a Élite en ${a.region}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'wsPeek')) add(act, '🔮 Báculo de Mago: mirar la carta superior del mazo de Caza', () => { step(a); dialog(`<b>Báculo de Mago</b><br>La carta superior del mazo de Caza es: «${G.peek}»`, [{ t: 'OK' }]); });
+  for (const a of mine.filter((x) => x.t === 'corsairNew')) add(act, `⚓ Corsairs of Umbar: nuevo barco Corsario en ${a.region}`, () => step(a));
+  for (const a of mine.filter((x) => x.t === 'celeDiscard')) add(act, `🌿 Celeborn: descartar ${a.side === 'FP' ? 'tu' : 'la'} carta persistente «${(CARD_TEXT[cardKey(a.side, a.d, a.i)] || {}).title || ''}»`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'sarVoice')) add(act, a.kind === 'rec' ? '🏯 Voz de Saruman: reclutar 1 regular de Isengard en cada asentamiento' : '🏯 Voz de Saruman: 2 regulares de Orthanc pasan a Élite', () => step(a));
   for (const a of mine.filter((x) => x.t === 'forgoil')) add(act, `⚔ Atacar ${a.to} desde ${a.from}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'gatesUse')) add(act, '🚪 Las Puertas están Cerradas: descartar y robar una loseta de Caza adicional', () => step(a));
