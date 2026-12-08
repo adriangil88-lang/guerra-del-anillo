@@ -280,3 +280,12 @@ El mod solo referencia el placeholder paste.ee/HueaF (8 KB, compartido con mucha
 - app.js: Deshacer por puntos del turno (incluye lo que respondió el rival; con azar el RNG se reinicia → resultado distinto); botón 🎬 Repetir rival (½ / normal; reproduce cámara + sucesos, no redibuja fichas); botón ▶×1/🐢×½ de velocidad; rulebook.js: desplegable de documentos + buscador.
 - No hay PDFs de WotR en las subidas: el visor usa el libro de reglas interno (rulesbook.json).
 - Pendiente: repetición con fichas redibujadas; elecciones de WoME/LoME dentro de picks siguen puntuadas por el 1-ply (pesos aprendidos), no por tabla propia.
+
+## UI (diciembre): fichas, confirmación, doble toque, horizontal
+- 🪙 `#btnTok`: oculta/muestra todas las fichas (alterna `LAY.units`).
+- «Confirmar mis acciones» (ajustes, desactivado por defecto; vale también en 2 jugadores): resumen Confirmar/Cancelar en `step()`.
+- Doble toque (pointerup <380 ms): carta → zoom; región del mapa → desglose de unidades (`regionBreakdown`).
+- Animación de deslizamiento de fichas en 2D (FLIP con WAAPI sobre `g[data-tk]` en `render()`); pendiente en WebGL.
+- Pantalla de inicio: lista «Tus partidas» (autoguardado + 5 ranuras) con carga directa (`homeSlots`).
+- Móvil apaisado (`orientation:landscape` y alto ≤520): mapa a toda la pantalla, panel de acciones desplegable (☰) y `<select id=actSel>` con las acciones (`syncActSel`).
+- Online WebRTC sin servidor (código de invitación/respuesta una sola vez) ya existía: ver net.js.

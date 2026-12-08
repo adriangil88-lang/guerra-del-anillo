@@ -17,22 +17,11 @@ export function startPick(st, side, titleTxt, opts, cont, data = {}) {
   st.pick = { side, title: titleTxt, opts, cont, data }; return true;
 }
 export function pickDone(st, id) { const p = st.pick; st.pick = null; cont_(st, p.cont, p.data, id); }
-import { HOOK } from './hook.js';
-export { HOOK };
-HOOK.startPick = (...a) => startPick(...a);
-export const cardTitle = title;
+export const HOOK = {};
 function cont_(st, cont, data, id) {
   if (cont.startsWith('ships')) return HOOK.ships(st, cont, data, id, startPick);
-  if (cont.startsWith('wome')) return HOOK.wome(st, cont, data, id);
-  if (cont === 'chain') return HOOK.chain(st, data, id);
-  if (cont === 'cardChoice') return HOOK.cardChoice(st, data, id);
   if (cont === 'gates') { if (id === 'yes') gatesUse(st); else st.gatesWin = 0; return; }
   switch (cont) {
-    case 'ringsBack': { st.lome.rings[id] = 'FP'; evt(st, FP, `Tres Anillos: recupera ${RN[id]}`); ringsBack(st, data.n - 1); break; }
-    case 'miruvor': { if (id === 'no') break; const x = st.cards.FP.hand.splice(+id, 1)[0]; if (x) { st.cards.FP.discard.push(x); heal(st, 1); evt(st, FP, `Miruvor: descarta «${title(FP, x)}» y cura 1 punto más`); } break; }
-    case 'elrond': case 'rangersA': case 'rangersP': case 'torchTop': case 'torchNaz': HOOK.altStep(st, cont, id, data); break;
-    case 'nurn': { if (id === 'yes' && (st.units.Nurn?.S?.r || 0) > 0) { st.units.Nurn.S.r--; st.reserves.S.r++; drawFrom(st, SH, 'strat'); drawFrom(st, SH, 'char'); evt(st, SH, 'Núrn: elimina un Regular de Sauron y roba 2 Eventos'); } break; }
-    case 'exodus': applyHits(st, id, FP, 1); evt(st, SH, `Éxodo a Valinor: 1 impacto al Ejército Elfo en ${id}`); break;
     case 'windT': { const x = st.table.SH.splice(id, 1)[0]; st.cards.SH.discard.push(x); evt(st, FP, `Viento del Oeste: se descarta «${title(SH, x)}» de la mesa`); break; }
     case 'windH': { const x = st.cards.SH.hand.splice(id, 1)[0]; st.cards.SH.discard.push(x); evt(st, FP, `Viento del Oeste: la Sombra descarta «${title(SH, x)}» de su mano`); break; }
     case 'rangers': { const r = id, h = d3(st); if (h) applyHits(st, r, SH, h); evt(st, FP, `Montaraces del Norte: ${h} impacto(s) al Ejército de la Sombra en ${r}`);
@@ -47,7 +36,6 @@ function cont_(st, cont, data, id) {
     case 'wwgb': { const L = st.lome; if (id === 'self') { discTable(st, SH, "We Won't Go Back"); } else if (id !== 'none') { const x = st.cards.SH.hand.splice(+id, 1)[0]; st.cards.SH.discard.push(x); } if (id !== 'none') { st.fellowship.corruption += 2; evt(st, SH, 'No volveremos atrás: +2 puntos de Corrupción'); } break; }
     case 'loreDie': startPick(st, SH, 'Lore of the Elven Rings: cara a la que cambiar', ['army', 'muster', 'char', 'muster_army', 'event'].map((f) => ({ id: f, label: FACE[f] })), 'loreFace', { i: id }); break;
     case 'loreFace': { const d = st.dice.SH[data.i]; d.f = id; evt(st, SH, `La ciencia de los Anillos Élficos: un dado de la Sombra pasa a ${FACE[id]}`); st.loreUsed = st.turn; break; }
-    case 'trim': { const h = st.cards[data.side].hand; const x = h.splice(+id, 1)[0]; if (!x) break; st.cards[data.side].discard.push(x); evt(st, data.side, `Mano máxima: descarta «${title(data.side, x)}»`); break; }
     case 'threeRings': break;
   }
 }
@@ -69,7 +57,7 @@ const D = [
   [201, FP, 'char', 'Three Rings for the Elven-Kings', 'EVENTO: Tira tres dados y recupera un contador de Anillo Élfico usado por cada resultado de 5+. Toma los contadores que elijas primero de los fuera de juego y, si no bastan, de los que posea el jugador de la Sombra. COMBATE "Retirada ordenada": Juégala si un Líder PL o un Compañero está en una batalla de campo o salida. Antes de retirar las bajas, puedes anular un impacto; si lo haces, al final de la ronda debes cesar el ataque (si atacas) o retirarte (si defiendes), si es posible.',
     (st) => st.rings.SH > 0 || 3 - st.rings.FP - st.rings.SH > 0,
     (st) => { let h = d3(st), got = 0; while (h-- > 0) { const out = 3 - st.rings.FP - st.rings.SH; if (out > 0) { st.rings.FP++; got++; } else if (st.rings.SH > 0) { st.rings.SH--; st.rings.FP++; got++; } else break; }
-      if (st.lome?.rings) ringsBack(st, got);
+      if (st.lome?.rings) { let n = got; for (const k of ['vilya', 'nenya', 'narya']) if (n > 0 && st.lome.rings[k] !== 'FP') { st.lome.rings[k] = 'FP'; n--; } }
       evt(st, FP, `Tres Anillos para los Reyes Elfos: recupera ${got} contador(es) de Anillo Élfico`); }],
   [202, FP, 'char', 'Wind from the West', 'EVENTO: Descarta un Evento de la Sombra de la mesa. Si no hay ninguno, puedes mirar los Eventos en la mano de un jugador de la Sombra y descartar una carta. COMBATE "Retirada ordenada": Juégala si un Líder PL o un Compañero está en una batalla de campo o salida. Antes de retirar las bajas, puedes anular un impacto; si lo haces, al final de la ronda debes cesar el ataque (si atacas) o retirarte (si defiendes), si es posible.',
     (st) => (st.table?.SH?.length || 0) > 0 || st.cards.SH.hand.length > 0,
@@ -97,9 +85,6 @@ const D = [
     (st) => (st.nazgul['Dol Guldur'] || 0) > 0,
     (st) => { const r = 'Dol Guldur'; const room = 10 - M.sideUnits(st, r, SH); const k = Math.max(0, Math.min(5, st.nazgul[r] || 0, room, st.reserves.S.r)); if (k) place(st, 'S', r, 'r', k); evt(st, SH, `Sombra de Dol Guldur: ${k} Regular(es) de Sauron en Dol Guldur`); grantFree(st, SH, 'army', 'dolEv'); }],
 ];
-const RN = { vilya: 'Vilya', nenya: 'Nenya', narya: 'Narya' };
-function ringsBack(st, n) { if (n <= 0) return; const R = st.lome.rings; const out = Object.keys(RN).filter((k) => R[k] === 'out'), sh = Object.keys(RN).filter((k) => R[k] === SH || R[k] === 'SH'); const cand = out.length ? out : sh;
-  if (!cand.length) return; startPick(st, FP, `Tres Anillos: Anillo Élfico a recuperar (quedan ${n})`, cand.map((k) => ({ id: k, label: RN[k] })), 'ringsBack', { n }); }
 const rangersT = (st) => Object.keys(REG).filter((r) => M.sideUnits(st, r, SH) > 0 && (REG[r].nation === 'N' || REG[r].adj.some((a) => REG[a].nation === 'N')));
 const madT = (st) => Object.keys(REG).filter((r) => M.sideUnits(st, r, FP) > 0 && ((REG[r].nation === 'S' && M.isStronghold(r)) || REG[r].adj.some((a) => REG[a].nation === 'S' && M.isStronghold(a))));
 export const LOME_CARDS = D.map((d) => ({ id: d[0], side: d[1], deck: d[2], title: d[3] }));
@@ -118,7 +103,7 @@ export function afterApply(st, a, s, before) {
   if (['fmove', 'declare', 'reveal'].includes(a.t) || a.t === 'huntChoice') { const f = st.fellowship; st.gatesWin = T('The Gates are Closed') && !f.hidden && f.mordorStep < 0 && REG[f.region].settlement && M.isStronghold(f.region) && unc(st, f.region) && ['S', 'I', 'H'].includes(REG[f.region].nation) ? st.turn : 0;
     if (st.gatesWin && !st.huntPending && !st.pick && !st.winner) startPick(st, SH, 'Las Puertas están Cerradas: ¿descartarla para robar una loseta de Caza adicional?', [{ id: 'no', label: 'No usarla' }, { id: 'yes', label: 'Descartarla y robar loseta adicional' }], 'gates'); }
 }
-export function beforeApply(st, a, s) { const dd = a.die !== undefined ? st.dice[s]?.[a.die] : null; if (dd && !dd.f0) dd.f0 = dd.f; return { cap: altOn(st, SH, 'Captain of Despair') }; }
+export function beforeApply(st, a, s) { const dd = a.die !== undefined ? st.dice[s]?.[a.die] : null; if (dd && !dd.f0) dd.f0 = dd.f; return { cap: altOn(st, SH, 'Captain of Despair') && !(a.t === 'playCard') }; }
 // extra tile de Las Puertas están Cerradas
 export function gatesUse(st) { const t = F_().drawTile(st); discTable(st, SH, 'The Gates are Closed'); st.gatesWin = 0;
   if (t.v === 'eye') { evt(st, SH, 'Las Puertas están Cerradas: la loseta adicional muestra un Ojo y se descarta sin efecto'); return; }
@@ -133,6 +118,6 @@ export function forceActs(st, mine) { const a = [];
     if (altOn(st, SH, 'The Gates are Closed') && (d.f === 'will' || (d.f === 'char' && ['Gandalf el Gris', 'Gollum'].includes(st.fellowship.guide)))) a.push({ t: 'forceDiscard', die: d.i, card: 'The Gates are Closed' });
     if (altOn(st, SH, 'The Lore of the Elven Rings')) { if (d.f === 'will') a.push({ t: 'forceDiscard', die: d.i, card: 'The Lore of the Elven Rings' }); else if (st.rings.FP > 0 && !st.ringUsed.FP) a.push({ t: 'forceDiscard', die: d.i, card: 'The Lore of the Elven Rings', ring: true }); } }
   return a; }
-export function forceApply(st, a) { discTable(st, SH, a.card); if (a.ring) { st.rings.FP--; st.rings.SH++; st.ringUsed.FP = true; if (st.lome?.rings) { const rg = a.ringName || Object.keys(st.lome.rings).find((k) => st.lome.rings[k] === FP); if (rg) st.lome.rings[rg] = SH; } } evt(st, FP, `Fuerza el descarte de «${a.card}»`); }
+export function forceApply(st, a) { discTable(st, SH, a.card); if (a.ring) { st.rings.FP--; st.rings.SH++; st.ringUsed.FP = true; } evt(st, FP, `Fuerza el descarte de «${a.card}»`); }
 export function wwgbOpts(st) { if (!altOn(st, SH, "We Won't Go Back")) return null; const o = [{ id: 'none', label: 'No hacer nada' }, { id: 'self', label: 'Descartar «No volveremos atrás»' }];
   st.cards.SH.hand.forEach((x, i) => { if (x.d === 'char') o.push({ id: String(i), label: `Descartar «${title(SH, x)}» de la mano` }); }); return o; }

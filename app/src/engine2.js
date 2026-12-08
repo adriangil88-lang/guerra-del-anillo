@@ -79,7 +79,8 @@ export function captureIfEnemy(st, r, s) {
 
 // Límite de apilamiento 10 al final de la acción
 export function enforceStacking(st, r, s) {
-  const u = st.units[r]; if (!u) return; let tot = Object.entries(u).reduce((a, [n, x]) => a + (side(n) === s ? x.r + x.e : 0), 0); if (tot <= 10) return;
+  let tot = armyCount(st, r); if (tot <= 10) return;
+  const u = st.units[r];
   for (const n of Object.keys(u)) { if (side(n) !== s) continue;
     while (tot > 10 && u[n].r > 0) { u[n].r--; st.reserves[n].r++; tot--; }
     while (tot > 10 && u[n].e > 0) { u[n].e--; st.reserves[n].e++; tot--; }

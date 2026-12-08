@@ -4,8 +4,7 @@ import * as WM from './wome.js';
 import * as M from './engine2.js';
 import CT from './cardtext.js';
 import { rand } from './engine4.js';
-import { HOOK } from './hook.js';
-import { applyHits, battleStart } from './engine3.js';
+import { applyHits } from './engine3.js';
 export const CARD_TEXT = CT;
 const DECK = { FP: { strat: 'eSH', char: 'cSH' }, SH: { strat: 'ePL', char: 'cPL' } };
 export const cardKey = (s, d, i) => (i >= 100 ? `a${s}${i}` : `${DECK[s][d]}${i}`);
@@ -17,11 +16,10 @@ export function initDecks(st) {
 function sh(st, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(st) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function drawFrom(st, s, d) { const c = st.cards[s]; if (!c[d].length) return false; c.hand.push({ d, i: c[d].pop() }); return true; }
 export function drawTurn(st, s) { const c = st.cards[s]; drawFrom(st, s, 'strat'); drawFrom(st, s, 'char'); trimHand(st, s); }
-export const handLim = (st, s) => 6 + (altOn(st, s, 'Bill the Pony') ? 2 : 0);
-export function trimHand(st, s, force) { if (!force) return; const c = st.cards[s]; const lim = handLim(st, s); while (c.hand.length > lim) { const k = Math.floor(rand(st) * c.hand.length); c.discard.push(c.hand.splice(k, 1)[0]); } }
+export function trimHand(st, s) { const c = st.cards[s]; const lim = 6 + (altOn(st, s, 'Bill the Pony') ? 2 : 0); while (c.hand.length > lim) { const k = Math.floor(rand(st) * c.hand.length); c.discard.push(c.hand.splice(k, 1)[0]); } }
 
 const free = (st, r, s) => M.sideUnits(st, r, M.other(s)) === 0;
-export function place(st, n, r, kind, k = 1) { let c = 0; if (kind !== 'l' || true) { if (M.sideUnits(st, r, M.other(side(n))) > 0 && !st.besieged[r]) return 0; } for (let x = 0; x < k; x++) { const res = st.reserves[n]; if (res[kind] > 0) { res[kind]--; if (kind === 'r' || kind === 'e') { const u = M.unitsAt(st, r); u[n] = u[n] || { r: 0, e: 0 }; u[n][kind]++; } else if (kind === 'l') { const l = M.leadersAt(st, r); l[n] = (l[n] || 0) + 1; } c++; } } M.enforceStacking(st, r, side(n)); return c; }
+export function place(st, n, r, kind, k = 1) { let c = 0; for (let x = 0; x < k; x++) { const res = st.reserves[n]; if (res[kind] > 0) { res[kind]--; if (kind === 'r' || kind === 'e') { const u = M.unitsAt(st, r); u[n] = u[n] || { r: 0, e: 0 }; u[n][kind]++; } else if (kind === 'l') { const l = M.leadersAt(st, r); l[n] = (l[n] || 0) + 1; } c++; } } M.enforceStacking(st, r, side(n)); return c; }
 export const best = (st, n, r) => (st.reserves[n].e > 0 ? 'e' : 'r');
 const atWar = (st, n) => M.atWar(st, n);
 export const heal = (st, k) => { const f = st.fellowship; f.corruption = Math.max(0, f.corruption - k); };
@@ -57,11 +55,10 @@ export const EFFECTS = {
   cPL21: { ok: (st) => st.dice.SH.some((d) => !d.used), run: (st) => { let k = 0; for (const d of st.dice.SH) if (!d.used && k < 3) { d.used = true; k++; st.huntBox.SH++; } } },
 };
 export const playable = (st, s, card) => { const e = EFFECTS[cardKey(s, card.d, card.i)]; return !!e && e.ok(st, s); };
-export function cardOpts(st, s, card) { const e = EFFECTS[cardKey(s, card.d, card.i)]; return e?.opts ? e.opts(st, s) : []; }
-export function playCard(st, s, card, choice) {
+export function playCard(st, s, card) {
   const key = cardKey(s, card.d, card.i); const c = st.cards[s];
   const k = c.hand.findIndex((h) => h.d === card.d && h.i === card.i); if (k < 0) return false;
-  EFFECTS[key].run(st, s, choice); const cd = c.hand.splice(k, 1)[0]; if (EFFECTS[key].table) { st.table = st.table || { FP: [], SH: [] }; st.table[s].push(cd); } else c.discard.push(cd); return key;
+  EFFECTS[key].run(st, s); const cd = c.hand.splice(k, 1)[0]; if (EFFECTS[key].table) { st.table = st.table || { FP: [], SH: [] }; st.table[s].push(cd); } else c.discard.push(cd); return key;
 }
 
 // --- losetas especiales de Búsqueda (entran al reservar al entrar en Mordor) ---
@@ -228,14 +225,13 @@ const wkIn = (st) => !!st.minions?.rey;
 const aragornIn = (st) => !!st.comp?.Aragorn || st.fellowship.members.includes('Aragorn');
 const aragornRegion = (st) => st.comp?.Aragorn?.region || (st.fellowship.members.includes('Aragorn') ? st.fellowship.region : null);
 function recruitNaz(st, r, k) { for (let i = 0; i < k; i++) M.recruit(st, 'S', r, 'z'); }
-EFFECTS.ePL12 = { ok: (st) => wkIn(st) && M.sideUnits(st, 'Angmar', FP) === 0, run: (st) => { const from = st.minions.rey; if (from !== 'Angmar') M.moveForces(st, from, 'Angmar', { units: {}, leaders: { S: 2 }, nazgul: 0 }); st.minions.rey = 'Angmar'; place(st, 'S', 'Angmar', 'r', 2); place(st, 'S', 'Angmar', 'e', 1); } };
-EFFECTS.ePL17 = { ok: (st) => sarumanIn(st), run: (st) => { if (ownedFree(st, 'Tierras Brunas del Norte', SH)) place(st, 'I', 'Tierras Brunas del Norte', 'r', 2); if (ownedFree(st, 'Tierras Brunas del Sur', SH)) place(st, 'I', 'Tierras Brunas del Sur', 'r', 2); if (ownedFree(st, 'Orthanc', SH)) for (let i = 0; i < 2; i++) place(st, 'I', 'Orthanc', st.reserves.I.e > 0 ? 'e' : 'r'); } };
-EFFECTS.ePL21 = { ok: (st) => aragornIn(st), run: (st) => { if (ownedFree(st, 'Minas Morgul', SH)) { place(st, 'S', 'Minas Morgul', 'r', 5); recruitNaz(st, 'Minas Morgul', 1); } } };
+EFFECTS.ePL12 = { ok: (st) => wkIn(st), run: (st) => { const from = st.minions.rey; if (from !== 'Angmar') M.moveForces(st, from, 'Angmar', { units: {}, leaders: { S: 2 }, nazgul: 0 }); st.minions.rey = 'Angmar'; place(st, 'S', 'Angmar', 'r', 2); place(st, 'S', 'Angmar', 'e', 1); } };
+EFFECTS.ePL17 = { ok: (st) => sarumanIn(st), run: (st) => { place(st, 'I', 'Tierras Brunas del Norte', 'r', 2); place(st, 'I', 'Tierras Brunas del Sur', 'r', 2); for (let i = 0; i < 2; i++) place(st, 'I', 'Orthanc', st.reserves.I.e > 0 ? 'e' : 'r'); } };
+EFFECTS.ePL21 = { ok: (st) => aragornIn(st), run: (st) => { place(st, 'S', 'Minas Morgul', 'r', 5); recruitNaz(st, 'Minas Morgul', 1); } };
 EFFECTS.ePL1 = { ok: (st) => atWar(st, 'S') && atWar(st, 'H') && M.sideUnits(st, 'Umbar', SH) > 0, run: (st) => {
   const dst = ['Pelargir', 'Dol Amroth'].sort((a, b) => M.sideUnits(st, b, FP) - M.sideUnits(st, a, FP))[0];
-  const sieged0 = !!st.besieged[dst]; const mv = whole(st, 'Umbar', SH); mv.nazgul = 0; M.moveForces(st, 'Umbar', dst, mv); M.captureIfEnemy(st, dst, SH);
-  // batalla real (motor de batalla): el atacante no puede cesar salvo que el ejército PL ya estuviera asediado
-  if (M.sideUnits(st, dst, FP) > 0) { st.pendingFrom = 'Umbar'; st.cardBattle = true; battleStart(st, dst, SH, SH, { noCease: !sieged0, cardAttack: 'Corsarios de Umbar' }); } } };
+  const mv = whole(st, 'Umbar', SH); mv.nazgul = 0; M.moveForces(st, 'Umbar', dst, mv); M.captureIfEnemy(st, dst, SH);
+  if (M.sideUnits(st, dst, FP) > 0) { const sieged = !!st.besieged[dst]; applyHits(st, dst, FP, hitsOf(st, Math.min(5, M.sideUnits(st, dst, SH)), 4)); applyHits(st, dst, SH, hitsOf(st, Math.min(5, M.sideUnits(st, dst, FP)), 4)); } } };
 const sieger = (st, nat) => Object.keys(st.besieged).filter((r) => st.besieged[r]?.def === FP && Object.keys(st.units[r] || {}).some((n) => n === nat && (st.units[r][n].r + st.units[r][n].e) > 0));
 EFFECTS.ePL4 = { ok: (st) => sarumanIn(st) && sieger(st, 'I').length > 0, run: (st) => { const r = sieger(st, 'I')[0]; for (let i = 0; i < 3 && M.sideUnits(st, r, FP) > 0; i++) applyHits(st, r, FP, hitsOf(st, Math.min(5, M.sideUnits(st, r, SH)), 5)); } };
 EFFECTS.cPL1 = { ok: (st) => wkIn(st) && st.besieged[st.minions.rey]?.def === FP, run: (st) => { const r = st.minions.rey; for (let i = 0; i < 3 && M.sideUnits(st, r, FP) > 0; i++) applyHits(st, r, FP, hitsOf(st, Math.min(5, M.sideUnits(st, r, SH)), 5)); } };
@@ -259,179 +255,3 @@ for (const k of ['cSH6', 'cSH19', 'cSH21']) EFFECTS[k] = { ok: entsOk, run: ents
 // hooks para cartas de mesa
 export const tableHas = (st, s, d, i) => (st.table?.[s] || []).some((x) => x.d === d && x.i === i);
 export function tableDiscard(st, s, d, i) { const t = st.table?.[s] || []; const k = t.findIndex((x) => x.d === d && x.i === i); if (k >= 0) st.cards[s].discard.push(t.splice(k, 1)[0]); return k >= 0; }
-
-// --- elecciones del jugador en eventos de reclutamiento (el motor no decide por él) ---
-const KN = { r: 'Regular', e: 'Élite' };
-const kindsOf = (st, n) => ['r', 'e'].filter((k) => st.reserves[n][k] > 0);
-const regKind = (st, n, regs, tag) => regs.flatMap((r) => kindsOf(st, n).map((k) => ({ id: `${r}|${k}`, label: `${tag || ''}${r} · ${KN[k]}` })));
-const pk = (ch) => { const [r, k, m] = String(ch).split('|'); return { r, k, m }; };
-const wk = (st, f) => { const o = EFFECTS[f]; return o; };
-const patch = (key, optsFn, runFn) => { EFFECTS[key].opts = optsFn; EFFECTS[key].run = runFn; };
-patch('eSH3', (st) => regKind(st, 'R', Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP))),
-  (st, s, ch) => { const { r, k } = ch ? pk(ch) : { r: 'Edoras', k: best(st, 'R') }; place(st, 'R', r, k); place(st, 'R', r, 'l'); });
-patch('ePL0', (st) => regKind(st, 'I', armiesOf(st, SH)),
-  (st, s, ch) => { const { r, k } = ch ? pk(ch) : { r: armyRegion(st, SH), k: best(st, 'I') }; place(st, 'I', r, k); });
-patch('ePL16', (st) => regKind(st, 'S', armiesOf(st, SH)),
-  (st, s, ch) => { const { r, k } = ch ? pk(ch) : { r: armyRegion(st, SH), k: best(st, 'S') }; place(st, 'S', r, k); });
-patch('eSH14', (st) => coastFP(st).map((r) => ({ id: r, label: r })),
-  (st, s, ch) => { place(st, 'E', ch || coastFP(st)[0], best(st, 'E'), 2); });
-// Colinas: ePL18 elige Monte Gram o Moria
-patch('ePL18', (st) => ['Monte Gram', 'Moria'].filter((r) => free(st, r, SH)).map((r) => ({ id: r, label: r })),
-  (st, s, ch) => { const r = ch || (free(st, 'Monte Gram', SH) ? 'Monte Gram' : 'Moria'); place(st, 'S', r, best(st, 'S'), 2); if (st.reserves.S.z > 0) { st.reserves.S.z--; st.nazgul[r] = (st.nazgul[r] || 0) + 1; } });
-// ePL3: región libre adyacente a Tierras Brunas; opcionalmente mover hasta 4 unidades de Isengard desde las Tierras Brunas
-const brunasSrc = (st) => Object.keys(REG).filter((r) => r.startsWith('Tierras Brunas'));
-patch('ePL3', (st) => brunas(st).flatMap((r) => [{ id: `${r}||0`, label: `${r} · solo reclutar` }, ...(brunasSrc(st).some((b) => st.units[b]?.I && st.units[b].I.r + st.units[b].I.e > 0) ? [{ id: `${r}||1`, label: `${r} · reclutar y mover hasta 4 unidades desde Tierras Brunas` }] : [])]),
-  (st, s, ch) => { const { r, m } = ch ? pk(ch) : { r: brunas(st).sort((a, b) => M.sideUnits(st, b, SH) - M.sideUnits(st, a, SH))[0], m: '0' }; place(st, 'I', r, 'r', 2);
-    if (m === '1') { let left = 4; for (const b of brunasSrc(st)) { if (!REG[b].adj.includes(r)) continue; const u = st.units[b]?.I; while (u && left > 0 && u.e > 0) { u.e--; M.unitsAt(st, r).I = M.unitsAt(st, r).I || { r: 0, e: 0 }; M.unitsAt(st, r).I.e++; left--; } while (u && left > 0 && u.r > 0) { u.r--; M.unitsAt(st, r).I = M.unitsAt(st, r).I || { r: 0, e: 0 }; M.unitsAt(st, r).I.r++; left--; } } M.enforceStacking(st, r, SH); } });
-
-// Fosos de Mordor: el jugador elige 3 Baluartes de Sauron (cada elección = un Baluarte; se repite hasta 3)
-const SAURON_SH = ['Barad-Dûr', 'Minas Morgul', 'Morannon', 'Dol Guldur', 'Moria', 'Monte Gundabad', 'Angmar'];
-patch('ePL9', (st) => { const ok = SAURON_SH.filter((r) => ownedFree(st, r, SH)); return ok.length <= 3 ? [] : ok.map((r) => ({ id: r, label: r })); },
-  (st, s, ch) => { const ok = SAURON_SH.filter((r) => ownedFree(st, r, SH)); const first = ch ? [ch, ...ok.filter((r) => r !== ch)] : ok; let k = 0; for (const r of first) if (k < 3) { place(st, 'S', r, 'r', 2); k++; } });
-// La Sabiduría de Elrond: el jugador elige la Nación PL a activar y avanzar
-const elrondNats = (st) => ['E', 'D', 'N', 'R', 'G'].filter((x) => st.pol[x].step > 0);
-patch('eSH2', (st) => elrondNats(st).map((n) => ({ id: n, label: { E: 'Elfos', D: 'Enanos', N: 'El Norte', R: 'Rohan', G: 'Gondor' }[n] })),
-  (st, s, ch) => { const n = ch || elrondNats(st).sort((a, b) => st.pol[a].step - st.pol[b].step)[0]; if (n) M.politicalAdvance(st, n, 1, true); });
-
-// El Ataque de los Nazgûl: el jugador PL elige entre descartar una carta de Evento de Personaje PL de la mesa o hacer la tirada de Búsqueda
-patch('cPL9', (st) => { const t = (st.table?.FP || []).map((x, i) => ({ x, i })).filter((o) => o.x.d === 'char'); if (!t.length) return []; return [{ id: 'roll', label: 'Hacer la tirada de Búsqueda' }, ...t.map((o) => ({ id: 'T' + o.i, label: `Descartar «${CARD_TEXT[cardKey(FP, 'char', o.x.i)]?.title || o.x.i}» de la mesa` }))]; },
-  (st, s, ch) => { const f = st.fellowship; moveAllNaz(st, f.region);
-    if (ch && ch[0] === 'T') { const x = st.table.FP.splice(+ch.slice(1), 1)[0]; st.cards.FP.discard.push(x); return; }
-    const h = F.huntRoll(st, {}); if (h.hits > 0) { const t = F.drawTile(st); F.resolveTile(st, t, h.hits, {}); } });
-
-// ======================================================================
-// Cadenas de elección (el jugador decide paso a paso; la IA lo hace con su autoaprendizaje en `pick`)
-// ======================================================================
-const CHAIN = {}, CONT = {};
-HOOK.chain = (st, d, id) => CHAIN[d.step](st, d, id);
-const SP = (st, side, title, opts, step, d) => { d.step = step; return HOOK.startPick(st, side, title, opts, 'chain', d); };
-const lab = (r) => r;
-const nazDests = (st) => { const set = new Set([st.fellowship.region]); for (const r of Object.keys(REG)) if (REG[r].settlement || M.sideUnits(st, r, SH) > 0 || M.sideUnits(st, r, FP) > 0) set.add(r); return [...set]; };
-function nazStart(st, then, ctx = {}) { const src = {}; for (const [r, n] of Object.entries(st.nazgul)) if (n > 0) src[r] = n; nazSrc(st, { src, then, ctx }); }
-function nazSrc(st, d) { const opts = Object.entries(d.src).filter(([, n]) => n > 0).map(([r, n]) => ({ id: r, label: `${r} · ${n} Nazgûl` }));
-  if (!opts.length) return CONT[d.then](st, d.ctx);
-  opts.push({ id: '__done', label: 'Terminar el movimiento de Nazgûl' }); SP(st, SH, 'Mueve algunos o todos los Nazgûl: ¿desde dónde?', opts, 'nzS', d); }
-CHAIN.nzS = (st, d, id) => { if (id === '__done') return CONT[d.then](st, d.ctx); d.from = id; const n = d.src[id];
-  if (n > 1) SP(st, SH, `¿Cuántos Nazgûl mueves desde ${id}?`, Array.from({ length: n }, (_, i) => ({ id: String(n - i), label: String(n - i) })), 'nzC', d); else CHAIN.nzC(st, d, '1'); };
-CHAIN.nzC = (st, d, id) => { d.cnt = +id; SP(st, SH, `Destino de ${id} Nazgûl desde ${d.from}`, nazDests(st).filter((r) => r !== d.from).map((r) => ({ id: r, label: lab(r) })), 'nzD', d); };
-CHAIN.nzD = (st, d, id) => { M.moveForces(st, d.from, id, { nazgul: d.cnt }); d.src[d.from] -= d.cnt; if (st.fellowship && !st.fellowship.hidden) {} nazSrc(st, d); };
-// ---- movimiento / ataque de Ejércitos por carta ----
-const armyHas = (st, pred, r) => pred === 'naz' ? (st.nazgul[r] || 0) > 0 : pred === 'wk' ? st.minions?.rey === r : true;
-function armyStart(st, s, { pred, moves, attacks, then }, ctx = {}) { armyStep(st, { s, pred, moves, attacks, used: [], then, ctx }); }
-function armyOptsOf(st, d) { const out = [];
-  for (const r of Object.keys(st.units)) { if (d.used.includes(r) || M.sideUnits(st, r, d.s) === 0 || !armyHas(st, d.pred, r) || st.besieged[r]) continue;
-    const ds = HOOK.armyDests(st, d.s, r).filter((x) => (x.att ? d.attacks > 0 : d.moves > 0)); if (ds.length) out.push(r); } return out; }
-function armyStep(st, d) { const rs = armyOptsOf(st, d); if (!rs.length || (d.moves <= 0 && d.attacks <= 0)) return d.then ? CONT[d.then](st, d.ctx) : undefined;
-  SP(st, d.s, 'Elige un Ejército para mover o atacar', [...rs.map((r) => ({ id: r, label: `${r} (${M.sideUnits(st, r, d.s)} unid.)` })), { id: '__done', label: 'No hacer más' }], 'arS', d); }
-CHAIN.arS = (st, d, id) => { if (id === '__done') return d.then ? CONT[d.then](st, d.ctx) : undefined; d.from = id;
-  const ds = HOOK.armyDests(st, d.s, id).filter((x) => (x.att ? d.attacks > 0 : d.moves > 0));
-  SP(st, d.s, `${id}: ¿adónde?`, ds.map((x) => ({ id: x.to + (x.att ? '|a' : '|m'), label: `${x.att ? '⚔ Atacar ' : '→ Mover a '}${x.to}` })), 'arD', d); };
-CHAIN.arD = (st, d, id) => { const [to, k] = id.split('|'); const att = k === 'a'; d.used.push(to);
-  if (att) { d.attacks--; d.moves = 0; } else d.moves--; if (att && d.attacks === 0 && d.s) { d.moves = 0; }
-  HOOK.armyGo(st, d.s, d.from, to, att); if (att) return; armyStep(st, d); };
-// ---- Los Espectros del Anillo ----
-CONT.esp = (st) => armyStart(st, SH, { pred: 'naz', moves: 2, attacks: 1 });
-patch('cPL2', () => [], (st) => { nazStart(st, 'esp'); });
-EFFECTS.cPL2.ok = nazMoveOk;
-// ---- La Búsqueda de los Nazgûl ----
-CONT.busq = (st) => { const f = st.fellowship; if ((st.nazgul[f.region] || 0) > 0) { f.hidden = false; f.known = f.region; } };
-patch('cPL8', () => [], (st) => { nazStart(st, 'busq'); });
-EFFECTS.cPL8.ok = (st) => st.fellowship.progress >= 1 && st.fellowship.mordorStep < 0 && nazMoveOk(st);
-// ---- El Ataque de los Nazgûl ----
-CONT.ata = (st) => { const f = st.fellowship; if ((st.nazgul[f.region] || 0) === 0) return;
-  const t = (st.table?.FP || []).map((x, i) => ({ x, i })).filter((o) => o.x.d === 'char');
-  const opts = [{ id: 'roll', label: 'Hacer la tirada de Búsqueda' }, ...t.map((o) => ({ id: 'T' + o.i, label: `Descartar «${CARD_TEXT[cardKey(FP, 'char', o.x.i)]?.title || o.x.i}» de la mesa` }))];
-  SP(st, FP, 'El Ataque de los Nazgûl: elige', opts, 'ata', {}); };
-CHAIN.ata = (st, d, id) => { if (id[0] === 'T') { const x = st.table.FP.splice(+id.slice(1), 1)[0]; st.cards.FP.discard.push(x); return; } const h = F.huntRoll(st, {}); if (h.hits > 0) { const t = F.drawTile(st); F.resolveTile(st, t, h.hits, {}); } };
-patch('cPL9', () => [], (st) => { nazStart(st, 'ata'); });
-EFFECTS.cPL9.ok = (st) => st.fellowship.progress >= 1 && st.fellowship.mordorStep < 0 && nazMoveOk(st);
-// ---- El Capitán Negro Dirige ----
-CONT.cap2 = (st) => armyStart(st, SH, { pred: 'wk', moves: 1, attacks: 1 });
-patch('cPL14', () => [], (st) => { const r = st.minions.rey; const opts = [];
-  if (st.reserves.S.z > 0) opts.push({ id: 'rec', label: `Reclutar ${Math.min(2, st.reserves.S.z)} Nazgûl en ${r}` });
-  if (nazMoveOk(st)) opts.push({ id: 'mov', label: 'Mover algunos o todos los Nazgûl' }); opts.push({ id: 'no', label: 'Ninguna de las dos' });
-  SP(st, SH, 'El Capitán Negro Dirige', opts, 'cap1', { r }); });
-CHAIN.cap1 = (st, d, id) => { if (id === 'rec') { recruitNaz(st, d.r, Math.min(2, st.reserves.S.z)); CONT.cap2(st); } else if (id === 'mov') nazStart(st, 'cap2'); else CONT.cap2(st); };
-
-// ---- Rutas de Ejércitos (Sombra se Alarga / Se Reúnen / Se Mueve / Durante un Día y una Noche) ----
-function routeStart(st, o) { routeStep(st, { ...o, used: [] }); }
-function routeOpts(st, d) { const out = [];
-  for (const a of (d.srcs ? d.srcs(st) : armiesOf(st, d.s))) { if (d.used.includes(a) || st.besieged[a]) continue;
-    const P = paths(st, d.s, a, d.steps); const ds = Object.keys(P).filter((to) => d.merge ? (M.sideUnits(st, to, d.s) > 0 && !st.besieged[to]) : M.sideUnits(st, to, d.s) === 0);
-    if (ds.length) out.push([a, ds]); } return out; }
-function routeStep(st, d) { if (d.count <= 0) return; const o = routeOpts(st, d); if (!o.length) return;
-  SP(st, d.s, `Elige el Ejército a mover (${d.count} restante${d.count > 1 ? 's' : ''})`, [...o.map(([a]) => ({ id: a, label: `${a} (${M.sideUnits(st, a, d.s)} unid.)` })), { id: '__done', label: 'No mover más' }], 'rtS', d); }
-CHAIN.rtS = (st, d, id) => { if (id === '__done') return; d.from = id; const P = paths(st, d.s, id, d.steps);
-  const ds = Object.keys(P).filter((to) => d.merge ? (M.sideUnits(st, to, d.s) > 0 && !st.besieged[to]) : M.sideUnits(st, to, d.s) === 0);
-  SP(st, d.s, `${id}: destino`, ds.map((r) => ({ id: r, label: `${r} (${P[r].length} paso${P[r].length > 1 ? 's' : ''})` })), 'rtD', d); };
-CHAIN.rtD = (st, d, id) => { const P = paths(st, d.s, d.from, d.steps); walk(st, d.s, d.from, P[id], d.comp); d.used.push(id); d.count--; routeStep(st, d); };
-patch('ePL13', () => [], (st) => routeStart(st, { s: SH, steps: 3, count: 1, merge: true }));
-patch('ePL10', () => [], (st) => routeStart(st, { s: SH, steps: 2, count: 2, merge: true }));
-patch('ePL15', () => [], (st) => routeStart(st, { s: SH, steps: 1, count: 4, merge: false }));
-patch('eSH22', () => [], (st) => routeStart(st, { s: FP, steps: 2, count: 1, merge: false, comp: true, srcs: compArmies }));
-// ---- Compañeros: separar / mover ----
-const groupAt = (st, r) => Object.entries(st.comp || {}).filter(([, c]) => c.region === r).map(([m]) => m);
-function compStart(st, o) { compWho(st, { ...o, sel: [], moved: [] }); }
-function compWho(st, d) { const f = st.fellowship; const opts = [];
-  if (d.sep && f.mordorStep < 0) for (const m of f.members.filter((x) => x !== f.guide)) if (!d.sel.includes(m)) opts.push({ id: 'S:' + m, label: `Separar a ${m}` });
-  if (d.sel.length) opts.push({ id: '__go', label: `Separar a ${d.sel.join(', ')} y elegir destino →` });
-  if (!d.sel.length && d.move) for (const r of [...new Set(Object.values(st.comp || {}).map((c) => c.region))]) if (!d.moved.includes(r)) opts.push({ id: 'G:' + r, label: `Mover al grupo en ${r}: ${groupAt(st, r).join(', ')}` });
-  if (d.repeat && !d.sel.length && d.moved.length) opts.push({ id: '__end', label: 'No mover más' });
-  if (!opts.length) return d.then && CONT[d.then](st, d);
-  SP(st, FP, d.title || 'Compañeros: elige', opts, 'cmW', d); }
-CHAIN.cmW = (st, d, id) => { if (id === '__end') return d.then && CONT[d.then](st, d);
-  if (id.startsWith('S:')) { d.sel.push(id.slice(2)); return compWho(st, d); }
-  if (id === '__go') { d.from = st.fellowship.region; d.mem = d.sel.slice(); d.kind = 'sep'; } else { d.from = id.slice(2); d.mem = groupAt(st, d.from); d.kind = 'grp'; }
-  const lv = d.lvl ?? Math.max(...d.mem.map(CH_L)); const range = (d.kind === 'sep' ? st.fellowship.progress : 0) + lv + (d.extra || 0);
-  const ds = reachCompanions(st, d.from, range); SP(st, FP, `Destino de ${d.mem.join(', ')}`, ds.map((r) => ({ id: r, label: r })), 'cmD', d); };
-CHAIN.cmD = (st, d, id) => { const f = st.fellowship;
-  if (d.kind === 'sep') { f.members = f.members.filter((m) => !d.mem.includes(m)); for (const m of d.mem) { st.comp[m] = { region: id }; actComp(st, id, m); } if (!f.members.includes(f.guide)) f.guide = F.bestGuideCandidates(st)[0]; }
-  else { for (const m of d.mem) { st.comp[m].region = id; actComp(st, id, m); } d.moved.push(id); }
-  d.dest = id; const keep = d.repeat; d.sel = []; if (keep) return compWho(st, d); if (d.then) CONT[d.then](st, d); };
-CONT.sh8 = (st) => heal(st, 1);
-CONT.sh16 = (st, d) => { if (d.mem.some((m) => ['Gimli', 'Legolas'].includes(m)) && ['Valle', 'Erebor', 'Reino del Bosque'].includes(d.dest)) { for (const n of ['D', 'N']) st.pol[n].active = true; for (const n of ['D', 'E', 'N']) M.politicalAdvance(st, n, 1, true); } };
-CONT.e9 = (st) => warIf(st, ['D'], ['Erebor', 'Ered Luin']);
-CONT.e19 = (st) => warIf(st, ['N'], ['La Comarca', 'Bree']);
-patch('cSH0', () => [], (st) => compStart(st, { sep: true, move: true, extra: 2, title: 'Probamos que somos más rápidos' }));
-EFFECTS.cSH0.ok = (st) => canSep(st) || hasComp(st);
-patch('cSH11', () => [], (st) => compStart(st, { sep: true, move: true, lvl: 4, extra: 0, title: 'Gwaihir' }));
-EFFECTS.cSH11.ok = (st) => canSep(st) || hasComp(st);
-patch('cSH8', () => [], (st) => compStart(st, { sep: true, move: false, extra: 1, then: 'sh8', title: 'Iré solo' }));
-EFFECTS.cSH8.ok = (st) => canSep(st);
-patch('cSH16', () => [], (st) => compStart(st, { sep: true, move: false, extra: 1, then: 'sh16', title: 'Historia de una ida y de una vuelta' }));
-EFFECTS.cSH16.ok = canSep;
-patch('eSH9', () => [], (st) => compStart(st, { sep: false, move: true, repeat: true, extra: 0, then: 'e9', title: 'Libro de Mazarbul: mueve Compañeros' }));
-EFFECTS.eSH9.ok = hasComp;
-patch('eSH19', () => [], (st) => compStart(st, { sep: false, move: true, repeat: true, extra: 0, then: 'e19', title: '¡Peligro! ¡Fuego! ¡Enemigos!: mueve Compañeros' }));
-EFFECTS.eSH19.ok = hasComp;
-// ---- La Disolución de la Comunidad: el jugador PL elige a quién separar ----
-patch('cPL10', () => [], (st) => { const f = st.fellowship; const t = F.drawTile(st); if (t.v === 'eye' || isCommSpecial(t)) return;
-  if (f.guide === 'Gollum') { f.corruption++; return; }
-  const n = typeof t.v === 'number' ? t.v : 0; if (n > 0) disStep(st, { left: n }); });
-EFFECTS.cPL10.ok = (st) => !st.fellowship.hidden && st.fellowship.mordorStep < 0;
-function disStep(st, d) { const f = st.fellowship; if (d.left <= 0 || !f.members.length) return; SP(st, FP, `La Disolución de la Comunidad: separa ${d.left} Compañero(s)`, f.members.map((m) => ({ id: m, label: m })), 'dis', d); }
-CHAIN.dis = (st, d, id) => { const f = st.fellowship; f.members = f.members.filter((x) => x !== id); st.comp[id] = { region: f.region }; if (f.guide === id) f.guide = F.bestGuideCandidates(st)[0]; d.left--; disStep(st, d); };
-// ---- La Atracción del Anillo: el PL elige entre Corrupción o eliminar al Compañero ----
-patch('cPL5', () => [], (st) => { const f = st.fellowship; if (f.guide === 'Gollum') { f.corruption++; return; }
-  const ms = f.members; const m = ms[Math.floor(rand(st) * ms.length)]; const lv = CH_L(m);
-  SP(st, FP, `La Atracción del Anillo: ${m} (nivel ${lv})`, [{ id: 'c', label: `Añadir ${lv} de Corrupción` }, { id: 'e', label: `Eliminar a ${m}` }], 'atr', { m, lv }); });
-CHAIN.atr = (st, d, id) => { const f = st.fellowship; if (id === 'c') f.corruption += d.lv; else { f.members = f.members.filter((x) => x !== d.m); if (f.guide === d.m) f.guide = F.bestGuideCandidates(st)[0]; } };
-// ---- Clima Cruel: la Sombra elige la región adyacente ----
-patch('cPL6', (st) => REG[st.fellowship.region].adj.map((r) => ({ id: r, label: r })), (st, s, ch) => { const f = st.fellowship; const to = ch || REG[f.region].adj[0]; if (to) { f.region = to; f.hidden = true; f.known = to; } });
-// ---- Águilas, Compañía Gris, Muertos del Sagrario, Encantamientos, Espíritu, Rangers: elecciones ----
-const strongS = (st) => Object.keys(REG).filter((x) => REG[x].nation === 'S' && M.isStronghold(x) && M.settlementOwner(st, x) === SH);
-patch('cSH15', () => [], (st) => { const r = nazNearComp(st)[0]; let k = hitsOf(st, Math.min(5, st.nazgul[r]), 5); k = Math.min(k, st.nazgul[r]); st.nazgul[r] -= k; st.reserves.S.z += k; const left = st.nazgul[r]; if (st.nazgul[r] <= 0) delete st.nazgul[r];
-  if (left > 0) SP(st, SH, `¡Vienen las Águilas! ${left} Nazgûl supervivientes: Baluarte de Sauron`, strongS(st).map((x) => ({ id: x, label: x })), 'agl', { r, left }); });
-CHAIN.agl = (st, d, id) => { M.moveForces(st, d.r, id, { nazgul: d.left }); };
-patch('cSH20', () => toDests.filter((x) => REG[x]).map((r) => ({ id: r, label: r })), (st, s, ch) => { const from = st.comp.Trancos.region; const to = ch || toDests.find((d) => REG[d]);
-  for (const c of Object.values(st.comp)) if (c.region === from) c.region = to; if (M.sideUnits(st, to, SH) > 0) { const h = roll(st); applyHits(st, to, SH, h); if (M.sideUnits(st, to, SH) > 0) applyHits(st, to, SH, 99); }
-  if (M.sideUnits(st, to, SH) === 0 && free(st, to, FP)) place(st, 'G', to, 'r', 3); });
-patch('cPL17', (st) => nazFront(st).flatMap((r) => (M.sideUnits(st, r, FP) > 0 ? [r] : []).concat(REG[r].adj.filter((x) => M.sideUnits(st, x, FP) > 0)).map((t) => ({ id: `${r}|${t}`, label: `Nazgûl en ${r} → Ejército PL en ${t}` }))),
-  (st, s, ch) => { const [r, tgt0] = ch ? ch.split('|') : [nazFront(st)[0], null]; const tgt = tgt0 || (M.sideUnits(st, r, FP) > 0 ? r : REG[r].adj.find((x) => M.sideUnits(st, x, FP) > 0)); applyHits(st, tgt, FP, hitsOf(st, Math.min(5, st.nazgul[r] + (st.minions?.rey === r ? 1 : 0)), 5)); });
-patch('eSH10', (st) => mixedSH(st).map((r) => ({ id: r, label: `${r} (${M.sideUnits(st, r, SH)} unid.)` })), (st, s, ch) => { const r = ch || biggest(st, mixedSH(st), SH); applyHits(st, r, SH, hitsOf(st, 5, 5)); });
-patch('eSH23', (st) => ithi.filter((x) => M.sideUnits(st, x, SH) > 0).map((r) => ({ id: r, label: r })), (st, s, ch) => { const r = ch || biggest(st, ithi.filter((x) => M.sideUnits(st, x, SH) > 0), SH); applyHits(st, r, SH, hitsOf(st, 3, 5)); if (M.sideUnits(st, 'Osgiliath', FP) > 0 && M.sideUnits(st, 'Osgiliath', SH) === 0) { place(st, 'G', 'Osgiliath', best(st, 'G')); place(st, 'G', 'Osgiliath', 'l'); } });
-
-// ---- Ayuda Inesperada: ataque PL desde región adyacente contra el Ejército de la Sombra que asedia; la Sombra tira 1 dado menos por unidad PL dentro ----
-const ayuda = (st) => unBesieged(st).flatMap((r) => REG[r].adj.filter((a) => M.sideUnits(st, a, FP) > 0 && !st.besieged[a] && HOOK.armyDests(st, FP, a).some((x) => x.to === r && x.att)).map((a) => ({ id: `${r}|${a}`, label: `Atacar el asedio de ${r} desde ${a}` })));
-patch('eSH13', ayuda, (st, s, ch) => { const [r, a] = ch.split('|'); HOOK.armyGo(st, FP, a, r, true, { penD: M.sideUnits(st, r, FP) }); });
-EFFECTS.eSH13.ok = (st) => ayuda(st).length > 0;

@@ -3,7 +3,6 @@
 // (4) entrenamiento por autojuego. Todo se guarda en localStorage ('wotr_ai').
 import { LEARN, DEFAULT_W, features, chooseAction, chooseAssign } from './ai.js';
 import { legalActions, apply, actorOf } from './game.js';
-import * as PL from './policy.js';
 
 const KEY = 'wotr_ai';
 const SC = { vp: 3, units: 15, step: 3, corr: 4, prog: 4, dist: 8, fig: 3, facHand: 3, settle: 1, leadership: 1, pressure: 1 };
@@ -14,10 +13,10 @@ let LV = 'medium';
 export const MEM = { games: 0, wins: 0, recent: [], opp: { mil: 0, ring: 0, n: 0 }, tally: {}, baseline: 0.5 };
 let REC = null; // grabación de la partida en curso
 
-function pull() { for (const k of Object.keys(LEARN.W)) delete LEARN.W[k]; for (const k of Object.keys(LEARN.prior)) delete LEARN.prior[k]; Object.assign(LEARN.W, STORE[LV].W); Object.assign(LEARN.prior, STORE[LV].prior); PL.load(STORE[LV].pol); }
-function push() { STORE[LV].W = { ...LEARN.W }; STORE[LV].prior = { ...LEARN.prior }; STORE[LV].pol = PL.dump(); }
+function pull() { for (const k of Object.keys(LEARN.W)) delete LEARN.W[k]; for (const k of Object.keys(LEARN.prior)) delete LEARN.prior[k]; Object.assign(LEARN.W, STORE[LV].W); Object.assign(LEARN.prior, STORE[LV].prior); }
+function push() { STORE[LV].W = { ...LEARN.W }; STORE[LV].prior = { ...LEARN.prior }; }
 export function setLevel(lv) { if (!STORE[lv] || lv === LV) return; push(); LV = lv; pull(); applyOpp(); }
-export function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { if (d.S) for (const l in d.S) STORE[l] = { W: d.S[l].W || {}, prior: d.S[l].prior || {}, pol: d.S[l].pol || {} }; else STORE.medium = { W: d.W || {}, prior: d.prior || {} }; Object.assign(MEM, d.MEM || {}); } } catch (e) {} MEM.live ||= { mil: 0, ring: 0, n: 0 }; pull(); applyOpp(); }
+export function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { if (d.S) for (const l in d.S) STORE[l] = { W: d.S[l].W || {}, prior: d.S[l].prior || {} }; else STORE.medium = { W: d.W || {}, prior: d.prior || {} }; Object.assign(MEM, d.MEM || {}); } } catch (e) {} MEM.live ||= { mil: 0, ring: 0, n: 0 }; pull(); applyOpp(); }
 export function save() { push(); try { localStorage.setItem(KEY, JSON.stringify({ S: STORE, MEM })); } catch (e) {} }
 export function reset() { for (const l in STORE) STORE[l] = { W: {}, prior: {} }; pull(); for (const k of Object.keys(LEARN.mult)) delete LEARN.mult[k]; Object.assign(MEM, { games: 0, wins: 0, recent: [], opp: { mil: 0, ring: 0, n: 0 }, live: { mil: 0, ring: 0, n: 0 }, tally: {} }); save(); }
 export const stats = () => ({ level: LV, games: MEM.games, wins: MEM.wins, recent: MEM.recent.slice(-10), oppMil: oppShare().m, oppRing: oppShare().r, nW: Object.keys(LEARN.W).length });
@@ -32,11 +31,11 @@ function applyOpp() { // mezcla histórico + partida en curso (x3): se actualiza
 }
 
 // ---- grabación de una partida contra la IA ----
-export function begin(aiSide) { PL.begin(); MEM.live = { mil: 0, ring: 0, n: 0 }; REC = { ai: aiSide, f: [], acts: {}, nAi: 0 }; }
+export function begin(aiSide) { MEM.live = { mil: 0, ring: 0, n: 0 }; REC = { ai: aiSide, f: [], acts: {}, nAi: 0 }; }
 export function noteAI(st, a) { if (!REC) return; REC.f.push(features(st, REC.ai)); REC.acts[a.t] = (REC.acts[a.t] || 0) + 1; REC.nAi++; }
 export function noteOpp(a) { if (!a || !REC) return; const L = MEM.live ||= { mil: 0, ring: 0, n: 0 }; if (MIL.has(a.t)) L.mil++; else if (RING.has(a.t)) L.ring++; L.n++; applyOpp(); }
 export function end(winnerSide) {
-  if (!REC) return; const R = REC; REC = null; PL.end(winnerSide, R.ai); if (R.nAi < 10) return;
+  if (!REC) return; const R = REC; REC = null; if (R.nAi < 10) return;
   const y = winnerSide === R.ai ? 1 : -1; const mean = {};
   for (const f of R.f) for (const k in f) mean[k] = (mean[k] || 0) + f[k] / R.f.length;
   const lr = 0.06;

@@ -134,8 +134,7 @@ export function resolveHuntChoice(st, choice) { const p = st.huntPending; st.hun
     return afterHunt(st, finishHunt(st, t, { hits: p.hits }, { to: p.to }, opts.find((o) => o === 'c22' || o === 'nenya') || null)); } const out = finishHunt(st, p.tile, { hits: p.hits }, { to: p.to }, choice); return afterHunt(st, out); }
 export function mordorMove(st, ctl = {}) {
   const f = st.fellowship; const t = drawTile(st);
-  const hits = st.huntBox.SH + (st.huntBox.FP || 0); // Ojo en Mordor = nº de dados en la Casilla de Búsqueda, incluidos los dados PL usados ese turno
-  const res = resolveTile(st, t, hits, ctl);
+  const hits = st.huntBox.SH; const res = resolveTile(st, t, hits, ctl);
   if (!t.stop && !st.winner) { f.mordorStep++; if (f.mordorStep >= 5 && f.corruption < 12) st.winner = { side: FP, how: 'ring' }; }
   return { tile: t, res };
 }

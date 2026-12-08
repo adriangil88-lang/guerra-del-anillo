@@ -50,19 +50,17 @@ export function ctbPre(st, r, sd, t, X) {
   return log;
 }
 // Tras la tirada y la repetición del líder, antes de retirar bajas. res: {attHits,defHits}; mine/their: claves de res
-export function ctbMid(st, r, sd, t, mineKey, theirKey, res, cap = 99) {
+export function ctbMid(st, r, sd, t, mineKey, theirKey, res) {
   const log = { side: sd, ctb: t };
-  if (t === 'Fierce Folk') { const n = Math.min(here(st, 'dunl', r), res[theirKey], cap); if (n > 0) { W.removeFig(st, 'dunl', r, n); res[theirKey] -= n; log.cancel = n; } }
+  if (t === 'Fierce Folk') { const n = Math.min(here(st, 'dunl', r), res[theirKey]); if (n > 0) { W.removeFig(st, 'dunl', r, n); res[theirKey] -= n; log.cancel = n; } }
   if (t === 'Webs of Shadow' && res[mineKey] > res[theirKey] && here(st, 'spiders', r) > 0) { W.removeFig(st, 'spiders', r, 1); res[mineKey]++; log.plus = 1; }
   return log;
 }
 // Tras aplicar bajas: devuelve impactos al enemigo y/o transportes
-// Unidades de la Sombra en regiones adyacentes que pueden ser transportadas (id 'región|ficha|r/e')
-export function buCands(st, r, sel) { const o = []; for (const a of REG[r].adj) { if (hasFP(st, a)) continue; for (const [nm, u] of Object.entries(st.units[a] || {})) { if (side(nm) !== SH) continue; for (const k of ['e', 'r']) { const used = sel.filter((x) => x === `${a}|${nm}|${k}`).length; if ((u[k] || 0) - used > 0) o.push({ id: `${a}|${nm}|${k}`, label: `${k === 'e' ? 'Élite' : 'Regular'} ${nm} en ${a}`, lead: k === 'e' ? 2 : 1 }); } } } return o; }
-export function ctbPost(st, r, sd, t, sel = []) {
+export function ctbPost(st, r, sd, t) {
   const log = { side: sd, ctb: t, hits: 0 };
   if (t === 'Speeding on a Gathering Wind') { const n = Math.min(5, here(st, 'eagles', r)); let h = 0; const ds = []; for (let i = 0; i < n; i++) ds.push(roll(st)); for (const d of ds) { if (d === 1) W.removeFig(st, 'eagles', r, 1); if (d === 6) h++; } log.dice = ds; log.hits = h; }
-  if (t === 'Borne up on the Wind') { W.removeFig(st, 'corsairs', r, 1); let m = 0; for (const id of sel.slice(0, 2)) { const [a, nm, k] = id.split('|'); const u = st.units[a]?.[nm]; if (!u || !(u[k] > 0) || hasFP(st, a)) continue; u[k]--; (st.units[r][nm] ||= { r: 0, e: 0 })[k]++; m++; } log.moved = m; }
+  if (t === 'Borne up on the Wind') { W.removeFig(st, 'corsairs', r, 1); let m = 0; for (const a of REG[r].adj) { if (m >= 2) break; if (hasFP(st, a)) continue; for (const [nm, u] of Object.entries(st.units[a] || {})) { if (side(nm) !== SH) continue; while (m < 2 && u.r > 0) { u.r--; (st.units[r][nm] ||= { r: 0, e: 0 }).r++; m++; } } } log.moved = m; }
   return log;
 }
 // Fin de ronda opcional: ¿terminar la batalla?

@@ -10,15 +10,15 @@ export const COMBAT = {
   'Lucha enconada': { req: () => true, fx: () => ({ modA: 2, modD: 2 }) },
   'Batalla desesperada': { req: () => true, fx: () => ({ modA: 1, modD: 1 }) },
   'Valor': { req: (c) => c.mine.elite > 0, fx: (c) => own(c, 1) },
-  'Brujería de Orthanc': { req: (c) => c.mine.nations.includes('I') && c.stronghold, fx: (c) => own(c, 1) },
-  'Uno para el Señor Oscuro': { req: (c) => c.fellowshipHere, fx: (c) => own(c, 1) },
-  'Es un regalo': { req: (c) => c.fellowshipHere, fx: (c) => own(c, 1) },
+  'Brujería de Orthanc': { req: (c) => c.mine.nations.includes('I') && c.defSide === c.opp && false || (c.mine.nations.includes('I') && c.defIsOpp && c.stronghold), fx: (c) => own(c, 1) },
+  'Uno para el Señor Oscuro': { req: (c) => c.fellowshipHere && c.myRoleDef, fx: (c) => own(c, 1) },
+  'Es un regalo': { req: (c) => c.fellowshipHere && c.myRoleDef, fx: (c) => own(c, 1) },
   'Luz del día': { req: () => true, fx: (c) => limit(c, 3) },
-  'La oscuridad de los Ucornos': { req: (c) => inRohanLike(c.r), fx: (c) => limit(c, 2) },
-  'La furia de los Ents': { req: (c) => inRohanLike(c.r), fx: (c) => own(c, 2) },
-  'Posición ventajosa': { req: (c) => c.nationFP, fx: (c) => ({ [c.mySlot === 'A' ? 'modD' : 'modA']: -1 }) },
+  'La oscuridad de los Ucornos': { req: (c) => c.myRoleDef && inRohanLike(c.r), fx: (c) => limit(c, 2) },
+  'La furia de los Ents': { req: (c) => c.myRoleDef && inRohanLike(c.r), fx: (c) => own(c, 2) },
+  'Posición ventajosa': { req: (c) => c.myRoleDef && c.nationFP, fx: (c) => ({ [c.mySlot === 'A' ? 'modD' : 'modA']: -1 }) },
   'Muro de escudos': { req: () => true, fx: (c) => ({ cancel: c.mySlot }) },
-  'Gran hueste': { req: () => true, fx: (c) => ({ great: c.mySlot }) },
+  'Gran hueste': { req: (c) => c.mine.units >= 2 * c.opp.units, fx: (c) => ({ [c.mySlot === 'A' ? 'autoA' : 'autoD']: 1 }) },
   'Confusión': { req: () => true, fx: (c) => ({ onesSelf: c.mySlot === 'A' ? 'D' : 'A' }) },
   'Sin cuartel': { req: () => true, fx: (c) => ({ noQuarter: c.mySlot }) },
   'Carga': { req: (c) => c.mine.elite > 0, fx: () => ({ preElite: 1 }) },
@@ -28,9 +28,9 @@ export const COMBAT = {
   'Embestida': { req: () => true, fx: (c) => ({ selfPost: c.mine.units >= 6 ? 3 : c.mine.units >= 4 ? 2 : 0 }) },
   'Muerte heroica': { req: (c) => c.leadersHere + c.companionsHere > 0, fx: () => ({ heroic: 1 }) },
   'Golpe mortal': { req: (c) => c.leadersHere + c.companionsHere > 0, fx: () => ({ deadly: 1 }) },
-  'Ataque poderoso': { req: (c) => c.compLead > 0, fx: (c) => ({ leadAuto: 1, leadLossSelf: c.compLead }) },
+  'Ataque poderoso': { req: (c) => c.compLead > 0, fx: () => ({ leadAuto: 1 }) },
   'Andúril': { req: (c) => c.compNames.includes('Trancos') || c.compNames.includes('Aragorn'), fx: (c) => ({ leadAuto: c.compNames.includes('Aragorn') ? 2 : 1 }) },
-  'Mûmakil': { req: (c) => (c.mine.eliteN?.H || 0) > 0, fx: (c) => ({ ...own(c, 1), mumakil: 1 }) },
+  'Mûmakil': { req: (c) => c.mine.nations.includes('H') && c.mine.elite > 0, fx: (c) => ({ ...own(c, 1), mumakil: 1 }) },
   'Nube de murciélagos': { req: () => true, fx: () => ({ cancelEnemyCard: 1 }) },
   'Hedor repelente': { req: (c) => c.nazLead >= 1, fx: (c) => ({ noLeadEnemy: c.nazLead >= c.enemyLead ? 1 : 0 }) },
   'Miedo y desesperación': { req: (c) => c.nazLead >= 1, fx: (c) => ({ leadLossSelf: c.nazLead, lessDiceEnemy: c.nazLead }) },
@@ -41,30 +41,26 @@ export const COMBAT = {
   'Hálito negro': { req: (c) => c.nazLead >= 1, fx: () => ({ hauntPost: 1 }) },
   'Desafío audaz': { req: (c) => c.companionsHere > 0, fx: (c) => ({ cancelEnemyCard: 1, leadLossSelf: c.compLead }) },
   'Servidor del Fuego Secreto': { req: (c) => c.compNames.some((n) => n.startsWith('Gandalf')), fx: (c) => own(c, 1) },
-  'Bosque sin nombre': { req: (c) => inRohanLike(c.r), fx: () => ({ forest: 1 }) },
+  'Bosque sin nombre': { req: (c) => c.myRoleDef && inRohanLike(c.r), fx: () => ({ forest: 1 }) },
   'Hoja del Oesternesse': { req: (c) => c.hobbit && c.oppMinion, fx: () => ({ minionKill: 1 }) },
   'Exploradores': { req: (c) => c.canScout, fx: () => ({ scout: 1 }) },
   'Servidor de la Sombra': { req: (c) => c.minionN > 0, fx: (c) => ({ leadLossSelf: c.minionLead, lessDiceEnemy: c.minionLead }) },
   'Miedo a sus amos': { req: (c) => c.minionN > 0, fx: (c) => ({ leadLossSelf: c.mine.lead, ...own(c, 2), fear: 1 }) },
   'El daño de Durin': { req: (c) => c.durinOk, fx: () => ({ durin: 1 }) },
-  'Resistencia valiente': { req: (c) => c.companionsHere > 0, fx: (c) => ({ [c.mySlot === 'A' ? 'maxD' : 'maxA']: Math.max(1, Math.min(5, c.opp.units) - c.companionsHere) }) },
+  'Resistencia valiente': { req: (c) => c.companionsHere > 0, fx: (c) => ({ [c.mySlot === 'A' ? 'maxD' : 'maxA']: Math.max(1, c.opp.units - c.companionsHere) }) },
 };
 const own = (c, v) => ({ [c.mySlot === 'A' ? 'modA' : 'modD']: v });
 const limit = (c, n) => ({ [c.mySlot === 'A' ? 'maxD' : 'maxA']: n });
 export const combatName = (s, card) => (CT[cardKey(s, card.d, card.i)]?.text.match(/COMBATE "([^"]+)"/) || [])[1];
 
 // elegir carta jugable de la mano (heurística: evita descartar cartas con mejor uso de evento)
-import * as PL from './policy.js';
 export function chooseCombatCard(st, s, ctx, level = 'medium') {
-  const hand = st.cards[s].hand, cand = [];
+  const hand = st.cards[s].hand; let best = null, bv = 0;
   for (const h of hand) { const nm = combatName(s, h); const e = COMBAT[nm]; if (!e) continue; if (!e.req(ctx)) continue;
     if (nm === 'Exploradores' && ctx.mine.units >= ctx.opp.units) continue;
     if (['Asalto implacable','Embestida'].includes(nm) && ctx.mine.units < 4) continue;
-    cand.push({ h, nm, v: nm === 'Lucha enconada' ? (ctx.mine.units >= ctx.opp.units ? 1 : 0.2) : nm === 'Batalla desesperada' ? 0.5 : 1 }); }
-  if (!cand.length) return null;
-  // la elección (incluida la de no jugar carta) sale de la política aprendida; el prior sólo arranca en frío
-  const uniq = [...new Map(cand.map((c) => [c.nm, c])).values()], labs = [...uniq.map((c) => c.nm), 'none'];
-  const i = PL.choose(st, s, 'ccard', PL.bucket(ctx.mine.units, ctx.opp.units), labs, labs.map((l, j) => (j < uniq.length ? uniq[j].v * (st.bpar?.[s]?.card ?? 0.8) : 0.3)));
-  return i < uniq.length ? uniq[i].h : null;
+    const v = nm === 'Lucha enconada' ? (ctx.mine.units >= ctx.opp.units ? 1 : 0.2) : nm === 'Batalla desesperada' ? 0.5 : 1;
+    if (v > bv) { bv = v; best = h; } }
+  return best;
 }
 export function applyCardFx(st, s, card, ctx) { const e = COMBAT[combatName(s, card)]; const c = st.cards[s]; const k = c.hand.findIndex((h) => h.d === card.d && h.i === card.i); c.discard.push(c.hand.splice(k, 1)[0]); return e.fx(ctx); }

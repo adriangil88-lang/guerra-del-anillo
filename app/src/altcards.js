@@ -1,5 +1,5 @@
 // Eventos alternativos (PrintSheets Lords of Middle-earth). Opción 'altEvents'. Solo las cartas con efecto implementado entran en el mazo; sin su carta de combate.
-import { FP, SH, REG, ALT_ID, altOn, side } from './engine1.js';
+import { FP, SH, REG, ALT_ID, altOn } from './engine1.js';
 import * as M from './engine2.js';
 import { EFFECTS, CARD_TEXT, place, best, heal, ownedFree } from './cards.js';
 import { rand } from './engine4.js';
@@ -7,8 +7,6 @@ import { applyHits } from './engine3.js';
 import { REG as RG } from './engine1.js';
 import CHARS from './characters.js';
 import { EXTRA } from './lords.js';
-import { HOOK } from './hook.js';
-import { cardKey } from './cards.js';
 const both = (st, n, r, k) => { const u = ['e', 'r'].includes(k) ? k : best(st, n, r); return place(st, n, r, u); };
 const freeOf = (st, r, s) => M.sideUnits(st, r, M.other(s)) === 0;
 const huntPts = (st, n) => { st.huntBox.SH = Math.min(5, st.huntBox.SH + n); };
@@ -19,13 +17,13 @@ const aragornIn = (st) => st.fellowship.members.some((m) => m.startsWith('Aragor
 const D = [
   ['FP Event-C3', 0, FP, 'char', 'Athelas', 'Cura 1 de corrupción (2 si Aragorn está en la Comunidad).', (st) => st.fellowship.corruption > 0, (st) => heal(st, aragornIn(st) ? 2 : 1)],
   ['FP Event-C3', 7, FP, 'char', 'Pipe-Weed', 'Cura 1 de corrupción (2 si Gandalf está en la Comunidad).', (st) => st.fellowship.corruption > 0, (st) => heal(st, gandalfIn(st) ? 2 : 1)],
-  ['FP Event-C1', 8, FP, 'char', 'Miruvor', 'Cura 1 de corrupción; puedes descartar un evento para curar 1 más.', (st) => st.fellowship.corruption > 0, (st) => { heal(st, 1); const h = st.cards.FP.hand; if (h.length > 0 && st.fellowship.corruption > 0) HOOK.startPick(st, FP, 'Miruvor: ¿descartar un Evento de tu mano para curar 1 punto más de Corrupción?', [{ id: 'no', label: 'No' }, ...h.map((x, k) => ({ id: String(k), label: `Descartar «${CARD_TEXT[cardKey(FP, x.d, x.i)]?.title || '?'}»` }))], 'miruvor', {}); }],
+  ['FP Event-C1', 8, FP, 'char', 'Miruvor', 'Cura 1 de corrupción; puedes descartar un evento para curar 1 más.', (st) => st.fellowship.corruption > 0, (st) => { heal(st, 1); const h = st.cards.FP.hand; if (h.length > 1 && st.fellowship.corruption > 0) { st.cards.FP.discard.push(h.splice(Math.floor(rand(st) * h.length), 1)[0]); heal(st, 1); } }],
   ['FP Event-C2', 4, FP, 'char', 'Song of Eärendil', 'Cura 1 de corrupción (2 si Sméagol es el Guía).', (st) => st.fellowship.corruption > 0, (st) => heal(st, st.fellowship.guide === 'Gollum' ? 2 : 1)],
   ['FP Event-C2', 3, FP, 'char', 'Sam Ringbearer', 'Cura 6 de corrupción (sin los efectos persistentes de la carta original).', (st) => st.fellowship.corruption >= 3, (st) => heal(st, 6)],
   ['FP Event-C3', 6, FP, 'char', 'Free Peoples Ambassadors', 'Cada Nación PL avanza 1 paso hacia la guerra por cada Compañero situado en alguno de sus Asentamientos.', (st) => Object.values(st.comp || {}).some((c) => { const g = REGN(c.region); return g && st.pol[g].step > 0; }), (st) => { for (const c of Object.values(st.comp || {})) { const g = REGN(c.region); if (g && st.pol[g].step > 0) M.politicalAdvance(st, g, 1, true); } }],
   ['FP Event-S3', 2, FP, 'strat', 'Marchwarden of Haldir', 'Coloca 1 Élite y 1 Regular Elfas en Lórien.', (st) => ownedFree(st, 'Lórien', FP), (st) => { place(st, 'E', 'Lórien', 'e'); place(st, 'E', 'Lórien', 'r'); }],
   ['FP Event-S1', 5, FP, 'strat', 'Bowmen of Thranduil', 'Coloca 1 Élite y 1 Regular Elfas en el Reino del Bosque.', (st) => ownedFree(st, 'Reino del Bosque', FP), (st) => { place(st, 'E', 'Reino del Bosque', 'e'); place(st, 'E', 'Reino del Bosque', 'r'); }],
-  ['FP Event-S1', 8, FP, 'strat', 'Éomer, Son of Eomund', 'Coloca 1 Élite y 1 Líder de Rohan en Edoras.', (st) => rohanFree(st).length > 0, (st) => { const r = rohanFree(st)[0]; place(st, 'R', r, 'e'); place(st, 'R', r, 'l'); }],
+  ['FP Event-S1', 8, FP, 'strat', 'Éomer, Son of Eomund', 'Coloca 1 Élite y 1 Líder de Rohan en Edoras.', (st) => ownedFree(st, 'Edoras', FP), (st) => { place(st, 'R', 'Edoras', 'e'); place(st, 'R', 'Edoras', 'l'); }],
   ['FP Event-S2', 2, FP, 'strat', 'Guards of the Citadel', 'Coloca 1 Élite y 1 Líder de Gondor en Minas Tirith.', (st) => ownedFree(st, 'Minas Tirith', FP), (st) => { place(st, 'G', 'Minas Tirith', 'e'); place(st, 'G', 'Minas Tirith', 'l'); }],
   ['FP Event-S2', 7, FP, 'strat', 'Imrahil of Dol Amroth', 'Coloca 1 Élite y 1 Líder de Gondor en Dol Amroth.', (st) => ownedFree(st, 'Dol Amroth', FP), (st) => { place(st, 'G', 'Dol Amroth', 'e'); place(st, 'G', 'Dol Amroth', 'l'); }],
   ['FP Event-S2', 8, FP, 'strat', "King's Guard", 'Coloca 1 Élite y 1 Líder Enanos en Erebor.', (st) => ownedFree(st, 'Erebor', FP), (st) => { place(st, 'D', 'Erebor', 'e'); place(st, 'D', 'Erebor', 'l'); }],
@@ -46,7 +44,7 @@ const D = [
   ['SP Event-C2', 1, SH, 'char', "Gollum's Attack", 'Inflige 1 de daño de Caza (2 si Sméagol es el Guía).', (st) => !st.fellowship.hidden, (st) => { st.fellowship.corruption += st.fellowship.guide === 'Gollum' ? 2 : 1; }],
   ['FP Event-S2', 5, FP, 'strat', 'Heroes of the Free Peoples', 'Desbloquea las versiones mejoradas de Aragorn (Capitán de los Dúnedain), Boromir (Capitán de la Torre Blanca), Gimli (Guerrero Enano) y Legolas (Príncipe del Reino del Bosque): podrás sustituirlos con un dado de Reclutar al cumplir la condición de su carta.', (st) => !st.heroesUnlocked, (st) => { st.heroesUnlocked = true; }],
   ['FP Event-S2', 6, FP, 'strat', "Hobbits' Destiny", 'Si Merry está en Edoras lo sustituye Merry, Escudero de Rohan; si Pippin está en Minas Tirith, Pippin, Guardia de la Ciudadela.', (st) => (st.comp?.Merry?.region === 'Edoras') || (st.comp?.Pippin?.region === 'Minas Tirith'), (st) => { if (st.comp.Merry?.region === 'Edoras') { delete st.comp.Merry; st.comp['Merry, Escudero de Rohan'] = { region: 'Edoras' }; } if (st.comp.Pippin?.region === 'Minas Tirith') { delete st.comp.Pippin; st.comp['Pippin, Guardia de la Ciudadela'] = { region: 'Minas Tirith' }; } }],
-  ['FP Event-S2', 4, FP, 'strat', 'Help from the Maiar', 'Si controlas Dol Guldur, coloca allí a Radagast el Pardo; si controlas Rhûn del Sur, a los Magos Azules.', (st) => (M.settlementOwner(st, 'Dol Guldur') === FP && !st.comp['Radagast el Pardo']) || (M.settlementOwner(st, 'Rhûn del Sur') === FP && !st.comp['Magos Azules']), (st) => { if (M.settlementOwner(st, 'Dol Guldur') === FP && !st.comp['Radagast el Pardo']) st.comp['Radagast el Pardo'] = { region: 'Dol Guldur' }; if (M.settlementOwner(st, 'Rhûn del Sur') === FP && !st.comp['Magos Azules']) st.comp['Magos Azules'] = { region: 'Rhûn del Sur' }; }],
+  ['FP Event-S2', 4, FP, 'strat', 'Help from the Maiar', 'Si controlas Dol Guldur, coloca allí a Radagast el Pardo; si controlas Rhûn del Sur, a los Magos Azules.', (st) => (M.settlementOwner(st, 'Dol Guldur') === FP && !st.comp['Radagast el Pardo']) || (M.settlementOwner(st, 'Rhûn del Sur') === FP && !st.comp['Magos Azules']), (st) => { if (M.settlementOwner(st, 'Dol Guldur') === FP && !st.comp['Radagast el Pardo']) st.comp['Radagast el Pardo'] = { region: 'Dol Guldur' }; else st.comp['Magos Azules'] = { region: 'Rhûn del Sur' }; }],
   ['FP Event-S2', 1, FP, 'strat', "Glorfindel's Follower", 'Si Rivendel no está conquistada, coloca allí a Glorfindel y 1 Élite Elfa.', (st) => ownedFree(st, 'Rivendel', FP) && !st.comp.Glorfindel, (st) => { st.comp.Glorfindel = { region: 'Rivendel' }; place(st, 'E', 'Rivendel', 'e'); }],
   ['FP Event-C2', 2, FP, 'char', 'Powers of Elrond', 'Elimina hasta 4 Nazgûl de la Sombra del mapa (vuelven a la reserva).', (st) => nazTotal(st) > 0, (st) => { let k = 4; for (const r of Object.keys(st.nazgul)) while (k > 0 && st.nazgul[r] > 0) { st.nazgul[r]--; st.reserves.S.z = (st.reserves.S.z || 0) + 1; k--; } }],
   ['FP Event-CpS4', 5, FP, 'strat', 'The Red Arrow', 'Cond: Rohan o Gondor activas. Activa y avanza ambas Naciones un paso.', (st) => (st.pol.R.active || st.pol.G.active) && st.pol.R.step > 0 && st.pol.G.step > 0, (st) => { M.politicalAdvance(st, 'R', 1, true); M.politicalAdvance(st, 'G', 1, true); }],
@@ -66,7 +64,7 @@ const D = [
   ['SP Event-S3', 0, SH, 'strat', 'Mûmakil Herd', 'Persistente: con ≥3 Élites de Sureños y Orientales en batalla, +1 calavera en la 1ª ronda.', () => true, () => {}, 1],
   ['SP Event-S3', 2, SH, 'strat', 'Olog-Hai', 'Persistente: con ≥3 Élites de Sauron en batalla, +1 calavera en la 1ª ronda.', () => true, () => {}, 1],
   ['SP Event-C+S4', 8, SH, 'strat', "Wargs' Ambush", 'Persistente: con ≥3 Élites de Isengard en batalla, +1 calavera en la 1ª ronda.', () => true, () => {}, 1],
-  ['SP Event-C+S4', 1, SH, 'char', 'The Watcher in the Water', 'Cond: Moria no conquistada. Persistente: si la Comunidad revelada se mueve a Moria, 2 de daño de Caza.', (st) => M.settlementOwner(st, 'Moria') !== FP, () => {}, 1],
+  ['SP Event-C+S4', 1, SH, 'char', 'The Watcher in the Water', 'Cond: Moria no conquistada. Persistente: si la Comunidad revelada se mueve a Moria, 2 de daño de Caza.', (st) => M.settlementOwner(st, 'Moria') !== SH, () => {}, 1],
   ['SP Event-C3', 4, SH, 'char', 'Shelob', 'Cond: Minas Morgul no conquistada. Persistente: si la Comunidad revelada se mueve a Minas Morgul, 3 de daño de Caza.', (st) => M.settlementOwner(st, 'Minas Morgul') !== FP, () => {}, 1],
   ['SP Event-C1', 0, SH, 'char', "Don't Follow the Lights!", 'Persistente: si la Comunidad revelada se mueve a Ithilien del Norte o Dagorlad, 2 de corrupción.', () => true, () => {}, 1],
   ['SP Event-C1', 3, SH, 'char', 'Black Gate Heavily Guarded', 'Cond: Morannon no conquistada. Persistente: la Comunidad no puede entrar en Mordor por Morannon.', (st) => M.settlementOwner(st, 'Morannon') !== FP, () => {}, 1],
@@ -79,18 +77,8 @@ const D = [
   ['FP Event-C1', 7, FP, 'char', 'Lembas', 'Baraja dos losetas «Lembas» (curan 1 de corrupción) en la bolsa de Caza.', () => true, (st) => { for (let i = 0; i < 2; i++) st.hunt.pool.push({ v: -1, name: 'Lembas', side: FP, once: true }); }],
   ['FP Event-C2', 1, FP, 'char', 'Phial of Galadriel', 'Baraja la loseta «Redoma de Galadriel» (cura 2) en la bolsa de Caza.', () => true, (st) => { st.hunt.pool.push({ v: -2, name: 'Redoma', side: FP, once: true }); }],
   ['FP Event-C2', 5, FP, 'char', 'Sting', 'Mira la bolsa de Caza y descarta la loseta más dañina.', (st) => st.hunt.pool.length > 0, (st) => { const w = (t) => (t.v === 'eye' ? 2 : t.v); let k = 0; st.hunt.pool.forEach((t, i) => { if (w(t) > w(st.hunt.pool[k])) k = i; }); st.hunt.used.push(st.hunt.pool.splice(k, 1)[0]); }],
-  ['FP Event-C+S4', 4, FP, 'char', 'Torches', 'Mira 3 losetas de Caza al azar: la menos dañina será la próxima y las otras vuelven a la bolsa. Elimina un Nazgûl.', (st) => st.hunt.pool.length >= 3, (st) => torchStart(st)],
-  ['FP Event-S1', 4, FP, 'strat', 'Beornings', 'Si Carroca no está conquistada: coloca a Grimbeorn (Líder) y 1 Élite del Norte allí.', (st) => ownedFree(st, 'Carroca', FP), (st) => { place(st, 'N', 'Carroca', 'e'); place(st, 'N', 'Carroca', 'l'); }],
-  ['FP Event-S3', 4, FP, 'strat', 'Rangers of Faramir', 'Si hay un Ejército PL en Osgiliath: coloca 1 Élite de Gondor y a Faramir (Líder) allí.', (st) => M.sideUnits(st, 'Osgiliath', FP) > 0, (st) => { place(st, 'G', 'Osgiliath', 'e'); place(st, 'G', 'Osgiliath', 'l'); }],
-  ['FP Event-S1', 6, FP, 'strat', "Círdan's Vessels", 'Si los Elfos están en guerra: coloca 2 Élites Elfas en una región costera de una Nación PL.', (st) => M.atWar(st, 'E') && portsFree(st).length > 0, (st) => { place(st, 'E', portsFree(st)[0], 'e', 2); }],
-  ['FP Event-S3', 8, FP, 'strat', 'The Grey Company', 'Si Aragorn no está en la Comunidad y el Norte está en guerra: coloca 1 Líder, 1 Élite y 1 Regular del Norte con Aragorn.', (st) => !aragornIn(st) && M.atWar(st, 'N') && !!aragReg(st), (st) => { const r = aragReg(st); if (r) { place(st, 'N', r, 'l'); place(st, 'N', r, 'e'); place(st, 'N', r, 'r'); } }],
-  ['SP Event-S2', 7, SH, 'strat', 'Men Serving Sauron', 'Coloca 1 Regular de Sureños y Orientales en cada uno de dos Asentamientos de Sureños y Orientales.', (st) => menPairs(st).length > 0, (st) => { const p = menPairs(st)[0]; if (p) for (const r of p.split('|')) place(st, 'H', r, 'r'); }],
+  ['FP Event-C+S4', 4, FP, 'char', 'Torches', 'Mira 3 losetas de Caza al azar: la menos dañina será la próxima y las otras vuelven a la bolsa. Elimina un Nazgûl.', (st) => st.hunt.pool.length >= 3, (st) => { const w = (t) => (t.v === 'eye' ? 2 : t.v); const v = []; for (let i = 0; i < 3; i++) v.push(st.hunt.pool.splice(Math.floor(rand(st) * st.hunt.pool.length), 1)[0]); v.sort((a, b) => w(a) - w(b)); (st.hunt.top = st.hunt.top || []).unshift(v[0]); st.hunt.pool.push(v[1], v[2]); const r = Object.keys(st.nazgul).find((x) => st.nazgul[x] > 0); if (r) { st.nazgul[r]--; st.reserves.S.z = (st.reserves.S.z || 0) + 1; } }],
 ];
-const rohanFree = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP));
-const portsFree = (st) => Object.keys(REG).filter((r) => REG[r].port && REG[r].settlement && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation) && ownedFree(st, r, FP));
-const aragReg = (st) => Object.entries(st.comp || {}).find(([n, c]) => /^(Aragorn|Trancos|Elessar)/.test(n) && c.region && M.sideUnits(st, c.region, SH) === 0)?.[1].region ?? null;
-const menSet = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'H' && REG[r].settlement && freeOf(st, r, SH));
-const menPairs = (st) => { const a = menSet(st), o = []; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) o.push(a[i] + '|' + a[j]); return o; };
 const NR = ['Colinas del Viento', 'Bree', 'Bosque Viejo', 'La Comarca'];
 const rangersR = (st) => NR.find((r) => M.sideUnits(st, r, SH) > 0) ?? null;
 const nazTotal = (st) => Object.values(st.nazgul || {}).reduce((a, b) => a + b, 0);
@@ -103,41 +91,3 @@ D.forEach((d, k) => { const key = `a${d[2]}${100 + k}`; if (d[8]) ALT_ID[d[4]] =
 export function addAltEvents(st) {
   for (const a of ALT) { const dk = st.cards[a.side][a.deck]; dk.splice(Math.floor(rand(st) * (dk.length + 1)), 0, a.id); }
 }
-
-// --- Elecciones del jugador en cartas alternativas (antes las decidía el motor) ---
-const KEYOF = (t) => { const k = D.findIndex((d) => d[4] === t); return `a${D[k][2]}${100 + k}`; };
-const PT = (t, optsFn, runFn) => { const e = EFFECTS[KEYOF(t)]; e.opts = optsFn; e.run = runFn; };
-const o1 = (arr) => arr.map((x) => ({ id: x, label: x }));
-PT('The Spirit of Mordor', (st) => o1(Object.keys(st.units).filter((r) => ['S', 'I', 'H'].some((n) => st.units[r]?.[n]?.r > 0))),
-  (st, s, ch) => { const r = ch || Object.keys(st.units).find((x) => ['S', 'I', 'H'].some((n) => st.units[x]?.[n]?.r > 0)); if (!r) return; for (const n of ['S', 'I', 'H']) { const u = st.units[r]?.[n]; if (u?.r > 0) { u.r--; st.reserves[n].r++; } } });
-const ambushR = (st) => Object.keys(st.units).filter((r) => M.sideUnits(st, r, SH) > 0 && !REG[r].settlement);
-PT('Éomer, Son of Eomund', (st) => o1(rohanFree(st)), (st, s, ch) => { const r = ch || rohanFree(st)[0]; if (r) { place(st, 'R', r, 'e'); place(st, 'R', r, 'l'); } });
-PT("Círdan's Vessels", (st) => o1(portsFree(st)), (st, s, ch) => { const r = ch || portsFree(st)[0]; if (r) place(st, 'E', r, 'e', 2); });
-PT('Men Serving Sauron', (st) => menPairs(st).map((x) => ({ id: x, label: x.replace('|', ' y ') })), (st, s, ch) => { const p = ch || menPairs(st)[0]; if (p) for (const r of p.split('|')) place(st, 'H', r, 'r'); });
-PT('Ambush', (st) => o1(ambushR(st)), (st, s, ch) => { const r = ch || ambushR(st)[0]; if (r) applyHits(st, r, SH, 2); });
-const terrorOpts = (st) => { const o = []; for (const r of Object.keys(st.nazgul)) if (st.nazgul[r] > 0) for (const [n, u] of Object.entries(st.units[r] || {})) if (side(n) === FP && u.r > 0) o.push({ id: `${r}|${n}`, label: `Regular de ${n} en ${r}` }); return o; };
-PT('Magic of Terror', terrorOpts, (st, s, ch) => { const [r, n] = (ch || terrorOpts(st)[0]?.id || '|').split('|'); const u = st.units[r]?.[n]; if (u?.r > 0) { u.r--; st.reserves[n].r++; } });
-PT('Wrath of the Huorns', (st) => [...['Fangorn', 'Bosque Viejo'].filter((r) => M.sideUnits(st, r, SH) > 0).map((r) => ({ id: r, label: `2 impactos al Ejército de la Sombra en ${r}` })), ...(st.fellowship.corruption > 0 ? [{ id: '_heal', label: 'Curar 1 punto de Corrupción' }] : [])],
-  (st, s, ch) => { if (ch === '_heal') { heal(st, 1); return; } const r = ch || ['Fangorn', 'Bosque Viejo'].find((x) => M.sideUnits(st, x, SH) > 0); if (r) applyHits(st, r, SH, 2); });
-const tileLbl = (t) => `Loseta ${t.v === 'eye' ? 'Ojo' : t.v}${t.reveal ? ' · Revelar' : ''}${t.smeagol ? ' · Sméagol' : ''}`;
-PT('Sting', (st) => st.hunt.pool.map((t, i) => ({ id: String(i), label: tileLbl(t) })), (st, s, ch) => { let k = +ch; if (!(k >= 0)) { const w = (t) => (t.v === 'eye' ? 2 : t.v); k = 0; st.hunt.pool.forEach((t, i) => { if (w(t) > w(st.hunt.pool[k])) k = i; }); } st.hunt.used.push(st.hunt.pool.splice(k, 1)[0]); });
-const strongs = (st) => Object.keys(REG).filter((r) => REG[r].settlement && M.isStronghold(r) && M.settlementOwner(st, r) === FP);
-PT('Supervised Defenses', (st) => o1(strongs(st)), (st, s, ch) => { st.supDef = ch || strongs(st)[0] || 'Minas Tirith'; });
-// Cadenas: «Poderes de Elrond» (hasta 4 Nazgûl) y «Montaraces del Norte» (2 impactos + 1 Élite)
-{ const e = EFFECTS[KEYOF('Powers of Elrond')]; e.run = (st) => nazChain(st, 4); }
-function nazChain(st, k) { const rs = Object.keys(st.nazgul).filter((r) => st.nazgul[r] > 0); if (!rs.length || k <= 0) return;
-  HOOK.startPick(st, FP, `Poderes de Elrond: Nazgûl a eliminar (quedan ${k})`, [...rs.map((r) => ({ id: r, label: `${r} (${st.nazgul[r]})` })), ...(k < 4 ? [{ id: '_stop', label: 'No eliminar más' }] : [])], 'elrond', { k }); }
-export function elrondStep(st, id, k) { if (id !== '_stop' && st.nazgul[id] > 0) { st.nazgul[id]--; if (!st.nazgul[id]) delete st.nazgul[id]; st.reserves.S.z = (st.reserves.S.z || 0) + 1; nazChain(st, k - 1); } }
-{ const e = EFFECTS[KEYOF('Rangers of the North')]; e.run = (st) => rangHit(st, 2); }
-function rangHit(st, h) { const rs = NR.filter((r) => M.sideUnits(st, r, SH) > 0); if (h <= 0 || !rs.length) return rangPlace(st);
-  HOOK.startPick(st, FP, `Montaraces del Norte: región del impacto (quedan ${h})`, rs.map((r) => ({ id: r, label: r })), 'rangersA', { h }); }
-function rangPlace(st) { const f = NR.filter((r) => M.sideUnits(st, r, SH) === 0 && M.settlementOwner(st, r) !== SH); if (!f.length) return; HOOK.startPick(st, FP, 'Montaraces del Norte: región donde colocar la Élite del Norte', o1(f), 'rangersP', {}); }
-export function rangStep(st, cont, id, h) { if (cont === 'rangersA') { applyHits(st, id, SH, 1); return rangHit(st, h - 1); } place(st, 'N', id, 'e'); }
-
-HOOK.altStep = (st, cont, id, data) => { if (cont === 'elrond') elrondStep(st, id, data.k); else rangStep(st, cont, id, data.h); };
-
-function torchStart(st) { const v = []; for (let i = 0; i < 3 && st.hunt.pool.length; i++) v.push(st.hunt.pool.splice(Math.floor(rand(st) * st.hunt.pool.length), 1)[0]);
-  HOOK.startPick(st, FP, 'Antorchas: loseta de Caza que será la próxima en robarse (las otras vuelven a la bolsa)', v.map((t, k) => ({ id: String(k), label: tileLbl(t) })), 'torchTop', { v }); }
-const torchNaz = (st) => { const rs = Object.keys(st.nazgul).filter((r) => st.nazgul[r] > 0); if (rs.length) HOOK.startPick(st, FP, 'Antorchas: Nazgûl a eliminar', rs.map((r) => ({ id: r, label: `${r} (${st.nazgul[r]})` })), 'torchNaz', {}); };
-const _alt = HOOK.altStep; HOOK.altStep = (st, cont, id, data) => { if (cont === 'torchTop') { const v = data.v.slice(); const top = v.splice(+id, 1)[0]; (st.hunt.top = st.hunt.top || []).unshift(top); st.hunt.pool.push(...v); return torchNaz(st); }
-  if (cont === 'torchNaz') { st.nazgul[id]--; if (!st.nazgul[id]) delete st.nazgul[id]; st.reserves.S.z = (st.reserves.S.z || 0) + 1; return; } return _alt(st, cont, id, data); };

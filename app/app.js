@@ -18,7 +18,7 @@ const $ = (s) => document.querySelector(s);
 const NC = { E: '#3f9b5a', D: '#8b5a2b', N: '#5aa7d6', R: '#d9b43c', G: '#e6e2d6', I: '#5b3a7a', S: '#b8322a', H: '#e07a2b' };
 const FACE = { char: ['⚔', 'Personaje'], army: ['🏰', 'Ejército'], muster: ['✦', 'Alistar'], muster_army: ['✦🏰', 'Alis./Ejér.'], event: ['❖', 'Evento'], will: ['☀', 'Voluntad'], eye: ['👁', 'Ojo'], card: ['🂠', 'Robar carta'], balrog: ['🔥', 'Usar Balrog'], 'faction:recruit': ['⚑', 'Facción: reclutar'], 'faction:play': ['⚑', 'Facción: carta'], 'faction:recruit_play': ['⚑', 'Facción: reclutar/carta'], 'faction:recruit_draw': ['⚑', 'Facción: reclutar/robar'], 'faction:eye': ['👁', 'Facción: Ojo'], 'faction:wild': ['⚑', 'Facción: comodín'] };
 const solo = () => cfg.vs !== 'hot';
-const SET = { confirm: true, follow: true, speed: 1 }; try { Object.assign(SET, JSON.parse(localStorage.getItem('wotr_set') || '{}')); } catch (e) {}
+const SET = { confirm: false, follow: true, speed: 1 }; try { Object.assign(SET, JSON.parse(localStorage.getItem('wotr_set') || '{}')); } catch (e) {}
 const saveSet = () => { try { localStorage.setItem('wotr_set', JSON.stringify(SET)); } catch (e) {} };
 const REPL = { cur: [], last: [] };
 let UNDO = [], lastLabel = '', afterModal = null;
@@ -34,7 +34,13 @@ $('#startBtn').onclick = () => { if (cfg.vs === 'net') return openLobby(); Learn
 function save() { try { localStorage.setItem('wotr', JSON.stringify({ G, cfg })); } catch (e) {} }
 try { if (localStorage.getItem('wotr')) $('#resumeBtn').hidden = false; } catch (e) {}
 $('#resumeBtn').onclick = () => { try { const d = JSON.parse(localStorage.getItem('wotr')); G = d.G; cfg = d.cfg; oppMark = G.events.length; UNDO = []; REPL.cur = []; REPL.last = []; startGame(); } catch (e) { alert('No se pudo cargar'); } };
-$('#btnMenu').onclick = () => gameMenu(); $('#btnLayers').onclick = () => layersModal();
+$('#btnMenu').onclick = () => gameMenu(); $('#btnLayers').onclick = () => layersModal(); $('#btnTok').onclick = () => { LAY.units = !LAY.units; $('#btnTok').classList.toggle('on', !LAY.units); if (G) render(); };
+function homeSlots() { const el = $('#homeSlots'); if (!el) return; let sl = []; try { sl = JSON.parse(localStorage.getItem('wotr_slots') || '[]'); } catch (e) {}
+  const cur = (() => { try { const d = JSON.parse(localStorage.getItem('wotr')); return d && d.G ? { name: `Autoguardado · ${SN[d.cfg.vs === 'ai' ? d.cfg.human : actorOf(d.G)]} · turno ${d.G.turn} · PV ${d.G.vp.FP}-${d.G.vp.SH}`, d } : null; } catch (e) { return null; } })();
+  const list = [cur, ...sl.map((x) => x && { name: x.name, d: x.d, t: x.t })].filter(Boolean);
+  el.innerHTML = list.length ? '<h4 style="margin:10px 0 4px">Tus partidas</h4>' + list.map((x, i) => `<button class="ghost" data-i="${i}" style="width:100%;text-align:left">▶ ${x.name}${x.t ? `<br><small>${new Date(x.t).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>` : ''}</button>`).join('') : '';
+  el.querySelectorAll('button').forEach((b) => b.onclick = () => { try { loadData(list[+b.dataset.i].d); } catch (e) { alert('No se pudo cargar'); } }); }
+homeSlots();
 $('#slotsBtn').onclick = () => slotsModal(); $('#rulesMenuBtn').onclick = () => openRules(null);
 
 const upTog = () => { const b = $('#btnTog'); if (b) b.textContent = V3.on ? '2D' : '3D'; };
@@ -152,7 +158,7 @@ function render() {
     if (nz) items.push({ n: 'NZ', r: 0, e: 0, l: nz });
     items.forEach((it, i) => { const ox = x - items.length * 62 + i * 124 + 62, oy = y + 40; const col = it.n === 'NZ' ? '#201020' : NC[it.n];
       const fp = 'EDNRG'.includes(it.n); const key = it.n === 'NZ' ? 'SH_NZ' : (fp ? 'FP_' : 'SH_') + it.n + '_' + (it.e > 0 ? 'e' : it.r > 0 ? 'r' : 'l');
-      g += `<g transform="translate(${ox},${oy})">${GL ? '' : `<ellipse cx="0" cy="46" rx="52" ry="16" fill="${col}" stroke="#fff" stroke-width="5" opacity=".95"/>`}`;
+      g += `<g data-tk="${it.n}" transform="translate(${ox},${oy})">${GL ? '' : `<ellipse cx="0" cy="46" rx="52" ry="16" fill="${col}" stroke="#fff" stroke-width="5" opacity=".95"/>`}`;
       let chips = it.n === 'NZ' ? `☠${it.l}` : `${it.r ? '●' + it.r : ''}${it.r && it.e ? ' ' : ''}${it.e ? '◆' + it.e : ''}${it.l ? ' ⚑' + it.l : ''}`;
       if (V3.on) { S3.push({ x: ox, y: oy + 30, w: 150, key, chips: chips.trim(), kind: it.n === 'NZ' ? 'nz' : 'unit', rg: r, n: it.n, r: it.r, e: it.e, l: it.l, col, gi: i, gn: items.length, ax: x, ay: y }); g += `</g>`; return; }
       g += `<image href="units/${key}.png" x="-75" y="-108" width="150" height="150"/>`;
@@ -207,9 +213,14 @@ function render() {
   if (G.wome?.on && G.wome.table.FP.some((i) => WM.card('FP', i).title === 'The Western Way')) { const [wx, wy] = REG['Camino del Oeste'].anchor, [px, py] = REG['Puertos Grises'].anchor; g += `<line x1="${wx}" y1="${wy}" x2="${px}" y2="${py}" stroke="#7fd4ff" stroke-width="10" stroke-dasharray="30 18"/><circle cx="${wx}" cy="${wy}" r="95" fill="#12384f" stroke="#7fd4ff" stroke-width="8" opacity=".9"/><text x="${wx}" y="${wy - 12}" font-size="40" text-anchor="middle" fill="#fff">⛵ Camino</text><text x="${wx}" y="${wy + 34}" font-size="40" text-anchor="middle" fill="#fff">del Oeste</text>`; }
   for (const r of Object.values(REG)) { if (r.pseudo && !(G.wome?.on && G.wome.table.FP.some((i) => WM.card('FP', i).title === 'The Western Way'))) continue; const [x, y] = r.anchor; g += `<circle data-r="${r.name}" cx="${x}" cy="${y}" r="105" fill="transparent"/>`; }
   { const u = shadeURL(); if (GL) { stage.innerHTML = ''; sceneGL(g); B3.hideMap = !LAY.map; B3.setOverlay(u ? `<svg xmlns="http://www.w3.org/2000/svg" width="1423" height="980" viewBox="0 0 1423 980"><image href="${u}" width="1423" height="980"/></svg>` : '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'); } else { lb3.innerHTML = ''; if (u) g = g.replace(/^(<image href="board.jpg"[^>]*\/>)/, `$1<image href="${u}" x="0" y="0" width="${W}" height="${H}"/>`); if (!LAY.map) g = g.replace(/^<image href="board.jpg"[^>]*\/>/, `<rect width="${W}" height="${H}" fill="#1c1812"/>`); } }
+  const oldTk = GL ? [] : [...stage.querySelectorAll('g[data-tk]')].map((e) => { const m = /translate\(([-\d.]+),([-\d.]+)\)/.exec(e.getAttribute('transform') || ''); return m ? { n: e.dataset.tk, x: +m[1], y: +m[2], u: 0 } : null; }).filter(Boolean);
   stage.innerHTML = GL ? '' : g; u3.innerHTML = GL ? '' : S3.map((o) => `<div class="sp" data-x="${o.x}" data-y="${o.y}" data-w="${o.w}"><img src="units/${o.key}.png" alt="">${o.chips ? '<b>' + o.chips + '</b>' : ''}</div>`).join(''); setView();
+  if (oldTk.length && !GL && !document.hidden) { stage.querySelectorAll('g[data-tk]').forEach((e) => { const m = /translate\(([-\d.]+),([-\d.]+)\)/.exec(e.getAttribute('transform') || ''); if (!m) return; const x = +m[1], y = +m[2];
+    if (oldTk.some((o) => !o.u && o.n === e.dataset.tk && Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 3 && (o.u = 1))) return;
+    let best = null, bd = 1e9; for (const o of oldTk) if (!o.u && o.n === e.dataset.tk) { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } }
+    if (best && bd > 3 && bd < 1500 && e.animate) { best.u = 1; e.animate([{ transform: `translate(${best.x}px,${best.y}px)` }, { transform: `translate(${x}px,${y}px)` }], { duration: 650 / (SET.speed || 1), easing: 'ease-in-out' }); } }); }
   stage.querySelectorAll('circle[data-r]').forEach((c) => c.addEventListener('click', () => { if (moved < 12) onRegion(c.dataset.r); }));
-  renderTop(); renderDock();
+  renderTop(); renderDock(); syncActSel();
 }
 // ---------- escena 3D (WebGL) ----------
 const POLAB = { E: 'El', D: 'En', N: 'No', R: 'Ro', G: 'Go', I: 'Is', S: 'Sa', H: 'SE' };
@@ -302,6 +313,10 @@ function renderTop() {
 function phaseName() { return { community: '2 · Comunidad', assign: '3 · Asignación de búsqueda', actions: '5 · Resolución de acciones' }[G.phase]; }
 const isHumanTurn = () => !G.winner && (cfg.vs === 'hot' || actorOf(G) === cfg.human);
 
+function syncActSel() { const sel = $('#actSel'); if (!sel) return; const bs = [...document.querySelectorAll('#actions button')].filter((b) => !b.disabled);
+  sel.innerHTML = '<option value="">Acción…</option>' + bs.map((b, i) => `<option value="${i}">${b.textContent.trim().slice(0, 60)}</option>`).join('');
+  sel.onchange = () => { const b = bs[+sel.value]; sel.value = ''; if (b) b.click(); }; }
+$('#dockTog').onclick = () => $('#game').classList.toggle('dockOpen');
 function renderDock() {
   const dice = $('#dice'), act = $('#actions'), msg = $('#phaseMsg'); dice.innerHTML = ''; act.innerHTML = '';
   if (G.winner) { msg.textContent = `¡Victoria de ${SN[G.winner.side]}!`; act.innerHTML = '<button onclick="location.reload()">Nueva partida</button>'; return; }
@@ -451,11 +466,11 @@ $('#btnState').onclick = () => {
 function gameMenu() {
   modal('Menú de partida', `<div class="stack"><button id="gmSave">💾 Guardar partida / cargar / exportar</button><button id="gmUndo" ${undoOK() ? '' : 'disabled'}>↶ Deshacer la última acción${undoOK() ? ': ' + UNDO[UNDO.length - 1].label : ' (no disponible)'}</button><button id="gmSet">⚙ Ajustes: confirmación, cámara y velocidad</button><button id="gmRules">📖 Libro de reglas</button><button id="gmHome">🏠 Volver al menú principal (la partida queda guardada)</button></div>`);
   $('#gmSave').onclick = slotsModal; $('#gmUndo').onclick = () => { closeModal(); undo(); }; $('#gmSet').onclick = settingsModal; $('#gmRules').onclick = () => openRules(G?.battle ? rbFocus(G.battle) : null);
-  $('#gmHome').onclick = () => { closeModal(); save(); $('#game').hidden = true; $('#menu').hidden = false; try { if (localStorage.getItem('wotr')) $('#resumeBtn').hidden = false; } catch (e) {} };
+  $('#gmHome').onclick = () => { closeModal(); save(); $('#game').hidden = true; $('#menu').hidden = false; homeSlots(); try { if (localStorage.getItem('wotr')) $('#resumeBtn').hidden = false; } catch (e) {} };
 }
 function settingsModal() {
   const row = (k, label, opts) => `<div style="margin:10px 0"><div style="color:#a99a7c;font-size:13px;margin-bottom:4px">${label}</div><div class="seg" data-k="${k}">${opts.map(([v, t]) => `<button data-v="${v}" class="${String(SET[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
-  modal('Ajustes', row('confirm', 'Confirmar cada acción antes de ejecutarla', [[true, 'Sí'], [false, 'No']]) + row('follow', 'Cámara que sigue los movimientos del rival y las acciones automáticas', [[true, 'Sí'], [false, 'No']]) + row('speed', 'Velocidad de esos movimientos', [[0.5, 'x1/2'], [1, 'Normal'], [2, 'x2']]));
+  modal('Ajustes', row('confirm', 'Confirmar mis acciones (resumen con Confirmar / Cancelar antes de ejecutar; también en 2 jugadores)', [[true, 'Sí'], [false, 'No']]) + row('follow', 'Cámara que sigue los movimientos del rival y las acciones automáticas', [[true, 'Sí'], [false, 'No']]) + row('speed', 'Velocidad de esos movimientos', [[0.5, 'x1/2'], [1, 'Normal'], [2, 'x2']]));
   document.querySelectorAll('#modalB .seg[data-k] button').forEach((b) => b.onclick = () => { const k = b.parentElement.dataset.k; SET[k] = k === 'speed' ? +b.dataset.v : b.dataset.v === 'true'; saveSet(); b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); });
 }
 const SLOTS = 5, getSlots = () => { try { return JSON.parse(localStorage.getItem('wotr_slots') || '[]'); } catch (e) { return []; } };
@@ -660,3 +675,19 @@ document.addEventListener('keydown', (e) => {
 
 // el zoom de página del navegador se bloquea con touch-action:none (CSS); el zoom del tablero va por pointer events
 document.addEventListener('dblclick', (e) => e.preventDefault());
+// doble toque: carta -> zoom; región del mapa -> desglose de todas las unidades
+let lastTap = { t: 0, el: null };
+function zoomCard(src, title) { modal(title || 'Carta', `<img src="${src}" style="width:100%;max-width:520px;display:block;margin:auto;border-radius:10px">`); }
+function regionBreakdown(r) {
+  if (!G || !r) return; const rows = [];
+  const u = G.units[r] || {}, l = G.leaders[r] || {}, nz = G.nazgul[r] || 0;
+  Object.entries(u).forEach(([n, x]) => { if (x.r + x.e > 0) rows.push(`<div class="logrow ${side(n)}"><b>${n}</b> · regulares ${x.r}${x.e ? ` · élites ${x.e}` : ''}</div>`); });
+  Object.entries(l).forEach(([n, x]) => { if (x) rows.push(`<div class="logrow ${side(n)}"><b>Líderes ${n}</b> · ${x}</div>`); });
+  if (nz) rows.push(`<div class="logrow SH"><b>Nazgûl</b> · ${nz}</div>`);
+  const m = (G.minions || {})[r]; if (m) rows.push(`<div class="logrow SH"><b>Súbditos/Compañeros</b> · ${Array.isArray(m) ? m.join(', ') : JSON.stringify(m)}</div>`);
+  if (G.besieged && G.besieged[r]) rows.push('<div class="logrow">⛨ Asediada</div>');
+  modal(String(r), rows.join('') || '<p class="fine">Sin unidades aquí.</p>');
+}
+document.addEventListener('pointerup', (e) => { const el = e.target, now = Date.now(); const same = lastTap.el === el && now - lastTap.t < 380; lastTap = { t: now, el }; if (!same) return; lastTap.t = 0;
+  if (el.tagName === 'IMG' && /cards\//.test(el.src) && !el.closest('#modalB')) return zoomCard(el.src);
+  const rg = el.closest && el.closest('[data-r]'); if (rg && G && !$('#game').hidden) regionBreakdown(rg.dataset.r); });

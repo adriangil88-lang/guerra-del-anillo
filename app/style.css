@@ -72,3 +72,15 @@ img,canvas,svg{-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-user-se
 #cardToast{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:30;pointer-events:none;background:#000b;border:2px solid #d9a93f;border-radius:12px;padding:8px;text-align:center;color:#f1e6cf;font-size:13px}
 #cardToast img{display:block;width:min(46vw,210px);border-radius:8px;margin:0 auto 4px}
 #actions button.on{background:var(--gold);color:#20170a;border-color:var(--gold);font-weight:bold}
+
+/* móvil apaisado: el mapa ocupa todo; acciones en panel desplegable */
+#dockTog,#actSel{display:none}
+@media(orientation:landscape) and (max-height:520px){
+#game{display:block;position:relative}#top{position:absolute;left:0;right:0;top:0;z-index:5;background:#1b140ecc}
+#stageWrap{position:absolute;inset:0;height:100%}
+#dock{position:absolute;right:0;top:34px;bottom:0;width:min(330px,60vw);z-index:6;background:#1b140ef2;transform:translateX(100%);transition:transform .25s}
+#game.dockOpen #dock{transform:none}
+#dockTog{display:block;position:absolute;right:6px;bottom:8px;z-index:7;padding:8px 12px;border-radius:20px;background:#d9a93f;color:#1b140e;border:0;font-weight:700}
+#actSel{display:block;position:absolute;left:6px;bottom:8px;z-index:7;max-width:55vw;padding:8px;border-radius:10px;background:#2a2118;color:#f1e6cf;border:1px solid #d9a93f}
+}
+#btnTok.on{background:#d9a93f;color:#1b140e}
