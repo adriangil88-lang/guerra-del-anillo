@@ -291,3 +291,4 @@ El mod solo referencia el placeholder paste.ee/HueaF (8 KB, compartido con mucha
 - Online WebRTC sin servidor (código de invitación/respuesta una sola vez) ya existía: ver net.js.
 - Resaltado del rival: numeración de acciones, panel `#oppBar` con el texto, también en online y 2 jugadores (`hotStart`).
 - Deslizamiento de fichas también en WebGL (tween de `items` por grupo `UNOW/UPREV`). Layout iPad en style.css.
+- Alt nuevos ids 167–169: Uprising of the Dunlendings (1 Regular de Isengard en cada Tierras Brunas), White Lady of Rohan (Éowyn + Regular en Edoras), Distracted by War (dado gratuito 'altMove': solo mover ejército). Pendientes: Unexpected Help y The Shadow Spreads (movimiento de ejército de hasta 5/3 regiones: requiere mover por ruta), Uruk-Hai Officer, Corsairs, Capturing Gollum, Celeborn, Wizard Staff, Rohan Horses, Secret Path, Strider, Under the Cover of Shadow.
