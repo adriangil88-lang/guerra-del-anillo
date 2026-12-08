@@ -8,6 +8,7 @@ import { REG as RG } from './engine1.js';
 import CHARS from './characters.js';
 import { EXTRA } from './lords.js';
 import { HOOK } from './hook.js';
+import { grantFree } from './lome_events.js';
 import { cardKey } from './cards.js';
 const both = (st, n, r, k) => { const u = ['e', 'r'].includes(k) ? k : best(st, n, r); return place(st, n, r, u); };
 const freeOf = (st, r, s) => M.sideUnits(st, r, M.other(s)) === 0;
@@ -85,6 +86,9 @@ const D = [
   ['FP Event-S1', 6, FP, 'strat', "Círdan's Vessels", 'Si los Elfos están en guerra: coloca 2 Élites Elfas en una región costera de una Nación PL.', (st) => M.atWar(st, 'E') && portsFree(st).length > 0, (st) => { place(st, 'E', portsFree(st)[0], 'e', 2); }],
   ['FP Event-S3', 8, FP, 'strat', 'The Grey Company', 'Si Aragorn no está en la Comunidad y el Norte está en guerra: coloca 1 Líder, 1 Élite y 1 Regular del Norte con Aragorn.', (st) => !aragornIn(st) && M.atWar(st, 'N') && !!aragReg(st), (st) => { const r = aragReg(st); if (r) { place(st, 'N', r, 'l'); place(st, 'N', r, 'e'); place(st, 'N', r, 'r'); } }],
   ['SP Event-S2', 7, SH, 'strat', 'Men Serving Sauron', 'Coloca 1 Regular de Sureños y Orientales en cada uno de dos Asentamientos de Sureños y Orientales.', (st) => menPairs(st).length > 0, (st) => { const p = menPairs(st)[0]; if (p) for (const r of p.split('|')) place(st, 'H', r, 'r'); }],
+  ['SP Event-C+S4', 7, SH, 'strat', 'Uprising of the Dunlendings', 'Coloca 1 Regular de Isengard (Hombre de las Colinas) en Tierras Brunas del Norte y otro en Tierras Brunas del Sur.', (st) => ['Tierras Brunas del Norte', 'Tierras Brunas del Sur'].some((r) => freeOf(st, r, SH)), (st) => { for (const r of ['Tierras Brunas del Norte', 'Tierras Brunas del Sur']) place(st, 'I', r, 'r'); }],
+  ['FP Event-C+S4', 8, FP, 'strat', 'White Lady of Rohan', 'Si Edoras no está conquistada: coloca a Éowyn y 1 Regular de Rohan allí.', (st) => M.settlementOwner(st, 'Edoras') === FP && freeOf(st, 'Edoras', FP), (st) => { place(st, 'R', 'Edoras', 'l'); place(st, 'R', 'Edoras', 'r'); }],
+  ['FP+SP Remainder', 6, SH, 'strat', 'Distracted by War', 'La Sombra mueve inmediatamente (sin atacar) un Ejército de la Sombra.', (st) => Object.keys(st.units).some((r) => M.sideUnits(st, r, SH) > 0), (st) => { grantFree(st, SH, 'army', 'altMove'); }],
 ];
 const rohanFree = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP));
 const portsFree = (st) => Object.keys(REG).filter((r) => REG[r].port && REG[r].settlement && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation) && ownedFree(st, r, FP));

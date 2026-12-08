@@ -58,6 +58,7 @@ export function grantFree(st, side, f, tok) { st.dice[side].push({ f, used: fals
 export function tokAllow(tok, x) {
   if (tok === 'move') return x.t === 'nazgul' || x.t === 'mmove' || x.t === 'endNM'; if (tok === 'adv') return x.t === 'pol';
   if (tok === 'balrogEv') return ['balrogUse', 'move', 'attack', 'cmove'].includes(x.t) && !(x.t === 'balrogUse' && x.what === 'activate');
+  if (tok === 'altMove') return x.t === 'move';
   if (tok === 'dolEv') return ['move', 'attack'].includes(x.t) && x.from === 'Dol Guldur'; return true;
 }
 // --- definición de cartas: [id, bando, mazo, título(EN), texto ES (con COMBATE "nombre"), ok, run, persistente] ---
