@@ -289,3 +289,5 @@ El mod solo referencia el placeholder paste.ee/HueaF (8 KB, compartido con mucha
 - Pantalla de inicio: lista «Tus partidas» (autoguardado + 5 ranuras) con carga directa (`homeSlots`).
 - Móvil apaisado (`orientation:landscape` y alto ≤520): mapa a toda la pantalla, panel de acciones desplegable (☰) y `<select id=actSel>` con las acciones (`syncActSel`).
 - Online WebRTC sin servidor (código de invitación/respuesta una sola vez) ya existía: ver net.js.
+- Resaltado del rival: numeración de acciones, panel `#oppBar` con el texto, también en online y 2 jugadores (`hotStart`).
+- Deslizamiento de fichas también en WebGL (tween de `items` por grupo `UNOW/UPREV`). Layout iPad en style.css.

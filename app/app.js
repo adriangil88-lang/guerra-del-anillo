@@ -142,12 +142,14 @@ function render() {
   S3 = []; const GL = useGL();
   let g = GL ? '' : `<image href="board.jpg" x="0" y="0" width="${W}" height="${H}"/>`;
   // sombreado de acciones del rival
-  for (const e of opp) {
+  let oi = 0;
+  for (const e of opp) { oi++;
     if (e.from && e.to) { const [x1, y1] = A(e.from), [x2, y2] = A(e.to); const c = e.side === 'FP' ? '#4aa3c7' : '#e0603f';
       if (GL) S3.push({ kind: 'opp', x1, y1, x2, y2, c, atk: e.kind === 'attack' }); else {
       g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="26" stroke-linecap="round" stroke-dasharray="${e.kind === 'attack' ? '10 36' : '60 28'}" opacity=".9"/>`;
       g += `<circle cx="${x1}" cy="${y1}" r="95" fill="${c}" opacity=".25"/><circle class="glow" cx="${x2}" cy="${y2}" r="120" fill="${c}" opacity=".45" stroke="${c}" stroke-width="12"/>`;
-      if (e.kind === 'attack') g += `<text x="${x2}" y="${y2 - 140}" font-size="120" text-anchor="middle">⚔</text>`; } }
+      if (e.kind === 'attack') g += `<text x="${x2}" y="${y2 - 140}" font-size="120" text-anchor="middle">⚔</text>`;
+      g += `<circle cx="${x2 + 70}" cy="${y2 - 70}" r="34" fill="#000" stroke="${c}" stroke-width="8"/><text x="${x2 + 70}" y="${y2 - 56}" font-size="40" font-weight="bold" fill="#fff" text-anchor="middle">${oi}</text>`; } }
     else if (e.region) { const [x, y] = A(e.region); if (GL) S3.push({ kind: 'hl', x, y, c: '#ffd34d', r: 130 }); else g += `<circle class="glow" cx="${x}" cy="${y}" r="130" fill="#ffd34d" opacity=".4"/>`; }
   }
   // fichas de unidades
@@ -259,8 +261,9 @@ function drawGuide(c, w, h, nm, pt) { const d = guideData(nm);
   if (d.after) { c.font = 'bold 20px system-ui'; c.fillStyle = '#7a4a10'; c.fillText('Tras separarse', 36, y + 20); c.font = '19px system-ui'; c.fillStyle = '#2a2014'; wrapT(c, d.after, 36, y + 48, w - 72, 25); } }
 function guideSVG(nm, x, y, w, h) { const d = guideData(nm), esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); const k = 'units/C_' + nm.replace(/ /g, '_') + '.png';
   return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#efe2bd" stroke="#2a2014" stroke-width="10"/><text x="${x + w / 2}" y="${y + 60}" font-size="34" font-weight="bold" text-anchor="middle" fill="#3a2a12">${esc(nm)}</text><image href="${k}" x="${x + 90}" y="${y + 86}" width="${w - 180}" height="238"/><text x="${x + w / 2}" y="${y + 372}" font-size="24" font-weight="bold" text-anchor="middle" fill="#3a2a12">Nivel ${d.lvl} · Liderazgo ${d.lead}</text><foreignObject x="${x + 30}" y="${y + 395}" width="${w - 60}" height="${h - 410}"><div xmlns="http://www.w3.org/1999/xhtml" style="font:19px system-ui;color:#2a2014"><b style="color:#7a4a10">Habilidad de Guía</b><br>${esc(d.guide)}${d.after ? `<br><b style="color:#7a4a10">Tras separarse</b><br>${esc(d.after)}` : ''}</div></foreignObject></g>`; }
+let UPREV = [], UNOW = [], glTw = 0;
 function sceneGL(overlay) {
-  const items = []; diceHit = [];
+  const items = []; diceHit = []; UPREV = UNOW; UNOW = [];
   for (const sd of ['FP', 'SH']) { const sg = (G.dice?.[sd] || []).map((d) => d.f).join(',') + '|' + G.turn; if (sg !== rollSig[sd]) { if (rollSig[sd] !== undefined || (G.dice?.[sd] || []).length) rollT0 = performance.now(); rollSig[sd] = sg; } } const SC = 1.5; const hex = (c) => DISC(c);
   for (const o of S3) {
     let x = o.x, z = o.y + 10;
@@ -284,7 +287,7 @@ function sceneGL(overlay) {
       for (let d = 30; d + dl < len - 90; d += dl + gap) items.push({ t: 'bar', x: o.x1 + dx / len * (d + dl / 2), z: o.y1 + dz / len * (d + dl / 2), yaw, l: dl, w: 24, h: 5, col: c, a: .92 });
       items.push({ t: 'ring', x: o.x1, z: o.y1, r: 95, col: c, a: .55 }); items.push({ t: 'ring', x: o.x2, z: o.y2, r: 120, col: c, a: .95, pulse: true });
       if (o.atk) items.push({ t: 'plate', x: o.x2, y: 90, z: o.y2, h: 90, c: { k: 'sw', segs: [], bare: '⚔' }, face: true, lean: 0 }); continue; }
-    if (o.kind === 'unit' || o.kind === 'nz') {
+    if (o.kind === 'unit' || o.kind === 'nz') { const i0 = items.length; UNOW.push({ n: o.n || 'NZ', x, z, i0 });
       const nz = o.kind === 'nz', fp = !nz && 'EDNRG'.includes(o.n), col = nz ? [.1, .06, .12] : DISC(NC[o.n]);
       items.push({ t: 'disc', x, z, r: 62, hh: 7, col });
       // una sola figura por grupo: líder > élite > regular; debajo, el recuento
@@ -294,6 +297,7 @@ function sceneGL(overlay) {
       if (o.l > 0 && !fp && !nz) { const px = x + 46; items.push({ t: 'pole', x: px, z: z - 10, h: 190 }); items.push({ t: 'flag', x: px, y: 96, z: z - 10, w: 62, h: 80, art: `models/banner_${o.n}.jpg`, face: true }); }
       const segs = nz ? [{ i: 'z', n: o.l }] : [o.r && { i: 'r', n: o.r }, o.e && { i: 'e', n: o.e }, o.l && { i: 'l', n: o.l }].filter(Boolean);
       if (segs.length) plate(x, z + 78, segs, { bg: fp ? '#1d4a85' : '#8a1d18' });
+      UNOW[UNOW.length - 1].i1 = items.length;
     } else if (o.kind === 'minion') { items.push({ t: 'disc', x, z: o.y + 4, r: 54, hh: 8, col: o.col || [.55, .13, .12] }); items.push({ t: 'mesh', key: o.key, x, z: o.y + 4, h: 132 * SC, face: true });
     } else if (o.kind === 'comp') { items.push({ t: 'disc', x, z: o.y + 4, r: 44, hh: 7, col: [.29, .64, .78] }); items.push({ t: 'mesh', key: o.key, x, z: o.y + 4, h: 86 * SC, face: true }); }
     else if (o.kind === 'fell') { items.push({ t: 'disc', x, z: o.y - 34, r: 66, hh: 8, col: [.85, .66, .25] }); items.push({ t: 'mesh', key: 'C_Portadores', x, z: o.y - 34, h: 96 * SC, face: true }); if (o.rev) items.push({ t: 'ring', x, z: o.y - 34, r: 92, col: [.88, .38, .25], a: .95, pulse: true }); }
@@ -303,10 +307,14 @@ function sceneGL(overlay) {
   if (TRY) { const tr = TRY.T_uboat_Tray_Uboat, ar = TRY.T_uboat_DiceArea_Uboat; for (const [sd, cx, cz, s] of [['FP', W * 0.12 + 1.5 * 125, H + 326, 55], ['SH', W * 0.66 + 3 * 125, H + 476, 82]]) { items.push({ t: 'mesh', key: 'T_uboat_Tray_Uboat', x: cx, z: cz, y: -34, h: tr.H * s, yaw: 0, mt: 1 }); items.push({ t: 'mesh', key: 'T_uboat_DiceArea_Uboat', x: cx, z: cz, y: -34 + (ar.ymin - tr.ymin) * s, h: ar.H * s, yaw: 0, mt: 1 }); } } // bandejas de dados del mod (Das Boot)
   if (MTN) for (const m of MTN.items) items.push({ t: 'mesh', key: m.k, x: (.5 + m.x / 151) * W, z: (.5 - m.z / 104) * H, h: .5 * MTN.h[m.k] * m.s * W / 151, yaw: -m.yaw * Math.PI / 180, mt: 1, tint: [2.1, 1.95, 1.75] }); // montañas del mod (decorado)
   ensureGL().setScene(items, ''); placeLabels();
+  { const mv = []; for (const u of UNOW) { if (u.i1 == null) continue; if (UPREV.some((p) => !p.u && p.n === u.n && Math.abs(p.x - u.x) < 3 && Math.abs(p.z - u.z) < 3 && (p.u = 1))) continue; let b = null, bd = 1e9; for (const p of UPREV) if (!p.u && p.n === u.n) { const d = Math.hypot(p.x - u.x, p.z - u.z); if (d < bd) { bd = d; b = p; } } if (b && bd > 3 && bd < 1500) { b.u = 1; mv.push({ u, dx: b.x - u.x, dz: b.z - u.z, o: items.slice(u.i0, u.i1).filter((it) => it.x !== undefined && it.z !== undefined).map((it) => [it, it.x, it.z]) }); } }
+    cancelAnimationFrame(glTw); if (mv.length) { const t0 = performance.now(), D = 650 / (SET.speed || 1), B = ensureGL(); const f = (now) => { const k = Math.min(1, (now - t0) / D), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; for (const m of mv) for (const [it, ox, oz] of m.o) { it.x = ox + m.dx * (1 - e); it.z = oz + m.dz * (1 - e); } B.dirty = true; if (k < 1) glTw = requestAnimationFrame(f); }; f(t0); } }
 }
-function oppEvents() { if (!G) return []; const me = solo() ? cfg.human : null; return G.events.slice(oppMark).filter((e) => (cfg.vs === 'ai' ? e.side !== me : false) && !e.secret); }
+function oppEvents() { if (!G) return []; const me = cfg.vs === 'hot' ? actorOf(G) : cfg.human; return G.events.slice(oppMark).filter((e) => e.side !== me && !e.secret); }
 
-function renderTop() {
+function renderOppBar() { let b = document.getElementById('oppBar'); if (!b) { b = document.createElement('div'); b.id = 'oppBar'; b.style.cssText = 'position:absolute;left:6px;top:44px;z-index:4;max-width:62%;background:#000b;color:#f1e6cf;border-radius:8px;padding:4px 8px;font-size:12px;line-height:1.35;pointer-events:none'; const w = document.getElementById('stageWrap'); (w || document.body).appendChild(b); }
+  const ev = oppEvents().filter((e) => e.text).slice(-4); b.style.display = ev.length ? '' : 'none'; b.innerHTML = ev.map((e, i, arr) => `<div style="color:${e.side === 'FP' ? '#7fc6e6' : '#ee866b'}">▸ ${e.text}</div>`).join(''); }
+function renderTop() { try { renderOppBar(); } catch (e) {}
   $('#turnInfo').textContent = G.winner ? `Fin: ${SN[G.winner.side]} (${G.winner.how})` : `Turno ${G.turn} · ${phaseName()}`;
   $('#vpInfo').textContent = `PV  PL ${G.vp.FP} · S ${G.vp.SH} · Corr ${G.fellowship.corruption}/12`;
 }
@@ -569,7 +577,7 @@ function step0(a, remote) { const mineBefore = cfg.vs === 'ai' && actorOf(G) ===
   if (mineBefore) { UNDO.push({ j: JSON.stringify(G), turn: G.turn, label: describeAct(a) }); if (UNDO.length > 60) UNDO.shift(); if (REPL.cur.length) { REPL.last = REPL.cur; REPL.cur = []; } }
   const pre = posSnap(); const rs0 = G.rngState; sel = { die: null, from: null, act: null, sep: null }; const before = actorOf(G), evN = G.events.length; if (cfg.vs === 'ai' && before === cfg.human) Learn.noteOpp(a); apply(G, a); if (mineBefore && G.rngState !== rs0 && UNDO.length) UNDO[UNDO.length - 1].rnd = 1; G.seq = (G.seq || 0) + 1; if (cfg.vs === 'net' && !remote && LINK) LINK.send({ t: 'act', a, seq: G.seq }); save();
   const newEv = G.events.slice(evN); { const au = newEv.filter((e) => e.auto); if (au.length) { modal('Acción automática del motor', au.map((e) => `<p>${e.text}</p>`).join('') + '<button id="autoOk" style="width:100%">OK</button>'); $('#autoOk').onclick = closeModal; } }
-  if (cfg.vs === 'hot' && G.phase === 'actions' && actorOf(G) !== before && !G.winner) { oppMark = G.events.length; return handoff(actorOf(G)); }
+  if (cfg.vs === 'hot' && G.phase === 'actions' && actorOf(G) !== before && !G.winner) { oppMark = hotStart; hotStart = G.events.length; return handoff(actorOf(G)); }
   const fl = SET.follow && cfg.vs !== 'hot' ? focusOf(newEv, pre, [a.from, a.to, a.region]) : [];
   render(); if (!fl.length) return advance();
   busy = true; render(); follow(fl, newEv).then(() => { busy = false; render(); advance(); }); }
@@ -676,7 +684,7 @@ document.addEventListener('keydown', (e) => {
 // el zoom de página del navegador se bloquea con touch-action:none (CSS); el zoom del tablero va por pointer events
 document.addEventListener('dblclick', (e) => e.preventDefault());
 // doble toque: carta -> zoom; región del mapa -> desglose de todas las unidades
-let lastTap = { t: 0, el: null };
+let hotStart = 0; let lastTap = { t: 0, el: null };
 function zoomCard(src, title) { modal(title || 'Carta', `<img src="${src}" style="width:100%;max-width:520px;display:block;margin:auto;border-radius:10px">`); }
 function regionBreakdown(r) {
   if (!G || !r) return; const rows = [];
