@@ -38,7 +38,10 @@ export function assignHunt(st, n) {
   st.huntBox.SH = Math.min(max, Math.max(0, n)); // Ojos se suman tras tirar
   F.rollDice(st); st.phase = 'actions'; st.toAct = FP; st.passed = { FP: false, SH: false };
 }
-function reach(from, n, st) { const d = { [from]: 0 }; const q = [from]; while (q.length) { const r = q.shift(); if (d[r] >= n) continue; for (const x of WM.adjN(st, r, 'comp')) if (d[x] === undefined) { d[x] = d[r] + 1; q.push(x); } } return Object.keys(d); }
+const LITM = ['Estemnet', 'Tierras Pardas Orientales', 'Tierras Pardas Occidentales', 'Emyn Muil Orientales', 'Emyn Muil Occidentales'];
+// alcance de Compañeros: coste 1 por región; Rohan Horses (-1 al cruzar un asentamiento libre de Rohan) y Lost in the Mountains (+1 en esas regiones)
+function stepCost(st, x) { let c = 1; if (altOn(st, FP, 'Rohan Horses') && REG[x].nation === 'R' && REG[x].settlement && M.settlementOwner(st, x) !== SH) c--; if (altOn(st, SH, 'Lost in the Mountains') && LITM.includes(x)) c++; return c; }
+function reach(from, n, st) { const d = { [from]: 0 }; const q = [from]; while (q.length) { const r = q.shift(); if (d[r] >= n) continue; for (const x of WM.adjN(st, r, 'comp')) { const nd = d[r] + stepCost(st, x); if (nd <= n && (d[x] === undefined || nd < d[x])) { d[x] = nd; q.push(x); } } } return Object.keys(d); }
 const COMP_NATION = { Legolas: 'E', Gimli: 'D', Boromir: 'G' };
 const TBL_BLOCK = { 'strat15': ['Bosque Viejo', 'La Comarca', 'Los Gamos'], 'strat20': ['Lórien', 'Rivendel', 'Puertos Grises'] };
 function blockedByTable(c, to) { return (TBL_BLOCK[c.d + c.i] || []).includes(to); }
