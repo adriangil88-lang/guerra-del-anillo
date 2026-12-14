@@ -40,12 +40,12 @@ export function assignHunt(st, n) {
 }
 const LITM = ['Estemnet', 'Tierras Pardas Orientales', 'Tierras Pardas Occidentales', 'Emyn Muil Orientales', 'Emyn Muil Occidentales'];
 // alcance de Compañeros: coste 1 por región; Rohan Horses (-1 al cruzar un asentamiento libre de Rohan) y Lost in the Mountains (+1 en esas regiones)
-function stepCost(st, x) { let c = 1; if (altOn(st, FP, 'Rohan Horses') && REG[x].nation === 'R' && REG[x].settlement && M.settlementOwner(st, x) !== SH) c--; if (altOn(st, SH, 'Lost in the Mountains') && LITM.includes(x)) c++; return c; }
+function stepCost(st, x) { let c = 1; if (altOn(st, FP, 'Rohan Horses') && REG[x].nation === 'R' && REG[x].settlement && REG[x].settlement !== 'fort' && M.settlementOwner(st, x) !== SH) c--; if (altOn(st, SH, 'Lost in the Mountains') && LITM.includes(x)) c++; return c; }
 function reach(from, n, st) { const d = { [from]: 0 }; const q = [from]; while (q.length) { const r = q.shift(); if (d[r] >= n) continue; for (const x of WM.adjN(st, r, 'comp')) { const nd = d[r] + stepCost(st, x); if (nd <= n && (d[x] === undefined || nd < d[x])) { d[x] = nd; q.push(x); } } } return Object.keys(d); }
 const COMP_NATION = { Legolas: 'E', Gimli: 'D', Boromir: 'G' };
 const TBL_BLOCK = { 'strat15': ['Bosque Viejo', 'La Comarca', 'Los Gamos'], 'strat20': ['Lórien', 'Rivendel', 'Puertos Grises'] };
 function blockedByTable(c, to) { return (TBL_BLOCK[c.d + c.i] || []).includes(to); }
-function activateByCompanion(st, name, r) { const rg = REG[r]; if (!rg.settlement || !rg.nation || !NATIONS[rg.nation] || side(rg.nation) !== FP) return; if (M.settlementOwner(st, r) !== FP) return; const only = COMP_NATION[name]; if (!only || only === rg.nation) st.pol[rg.nation].active = true; }
+function activateByCompanion(st, name, r) { const rg = REG[r]; if (!['C', 'B'].includes(rg.settlement) || !rg.nation || !NATIONS[rg.nation] || side(rg.nation) !== FP) return; if (M.settlementOwner(st, r) !== FP) return; const only = COMP_NATION[name]; if (!only || only === rg.nation) st.pol[rg.nation].active = true; }
 // Sirvientes de la Sombra (PrintSheets "SP Minion1"): entran con un resultado de Alistar si el asentamiento NO está conquistado
 export const MINIONS = {
   saruman: { name: 'Saruman', nation: 'I', lead: 1, places: ['Orthanc'], dice: 1, note: 'Si Orthanc no está conquistada' },
@@ -165,7 +165,7 @@ export function legalActions(st, s = st.toAct) {
     if (asMuster) {
       for (const n of Object.keys(NATIONS)) {
         if (side(n) !== s) continue;
-        if (!M.atWar(st, n)) { if (n === 'R' && s === FP && C.tableHas(st, SH, 'char', 0)) continue; if (s === SH || (st.pol[n].active && !((st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 20)))) acts.push({ t: 'pol', die: d.i, nation: n }); continue; }
+        if (!M.atWar(st, n)) { if (n === 'R' && s === FP && C.tableHas(st, SH, 'char', 0)) continue; if (s === SH || ((st.pol[n].active || st.pol[n].step > 1) && !((st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 20)))) acts.push({ t: 'pol', die: d.i, nation: n }); continue; }
         for (const r of Object.values(REG)) if (r.nation === n && M.canRecruitIn(st, n, r.name)) {
           const rs = st.reserves[n];
           if (rs.r > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'r' });
@@ -235,7 +235,7 @@ function apply0(st, a) {
   if (a.die !== undefined && s === SH && st.dice[s][a.die]?.f === 'muster' && !st.dice[s][a.die].sp && ['move', 'attack', 'siege', 'sally'].includes(a.t)) { if (st.minions?.boca && st.msgrTurn !== st.turn) st.msgrTurn = st.turn; else st.gsTurn = st.turn; }
   switch (a.t) {
     case 'endCommunity': endCommunity(st); return;
-    case 'declare': { const r = st.fellowship.region; F.declareFellowship(st, r); ev(st, FP, `Declara la Comunidad en ${r}`, { region: r, kind: 'declare' }); const rg = REG[r]; if (rg.nation && NATIONS[rg.nation] && side(rg.nation) === FP && rg.settlement) { M.politicalAdvance(st, rg.nation, 0, true); if (['C', 'B'].includes(rg.settlement) && M.settlementOwner(st, r) === FP) st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1); } return; }
+    case 'declare': { const r = st.fellowship.region; F.declareFellowship(st, r); ev(st, FP, `Declara la Comunidad en ${r}`, { region: r, kind: 'declare' }); const rg = REG[r]; if (rg.nation && NATIONS[rg.nation] && side(rg.nation) === FP && ['C', 'B'].includes(rg.settlement)) { M.politicalAdvance(st, rg.nation, 0, true); if (['C', 'B'].includes(rg.settlement) && M.settlementOwner(st, r) === FP) st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1); } return; }
     case 'enterMordor': { const f = st.fellowship; f.known = f.region; f.progress = 0; f.mordorStep = 0; { const h = st.hunt; const eyes = h.used.filter((t) => t.v === 'eye'); h.pool = [...h.pool, ...eyes, ...h.special.map((nm) => ({ ...F.SPECIAL[nm], name: nm }))]; h.used = []; h.special = []; } ev(st, FP, 'La Comunidad entra en Mordor', { kind: 'mordor' }); return; }
     case 'assign': assignHunt(st, a.n); if (st.lome?.choose?.length) st.loreDefer = true; else LE.afterRoll(st); return;
     case 'pick': LE.pickDone(st, a.v); return;
@@ -292,7 +292,7 @@ function apply0(st, a) {
     case 'enterFP': { useDie(a.die); if (a.replace) delete st.comp[a.replace]; st.comp[a.who] = { region: a.region }; st.diceCount.FP += 1; if (a.who === 'Gandalf el Blanco') { st.whiteIn = true; LM.setInPlay(st, 'gandalfWhite', true); } activateByCompanion(st, a.who, a.region);
       ev(st, FP, `${a.who} entra en juego en ${a.region}`, { region: a.region, kind: 'sep' }); break; }
     case 'compAdv': { useDie(a.die); M.politicalAdvance(st, a.nation, 1, true); ev(st, FP, `${a.who} hace avanzar a ${NATIONS[a.nation][0]} un paso en la pista política`, { kind: 'pol' }); break; }
-    case 'pol': { useDie(a.die); M.politicalAdvance(st, a.nation, 1, true); if (side(a.nation) === FP && st.table?.SH) { const k = st.table.SH.find((c) => c.i === 20 && c.d === 'strat'); if (k) { st.table.SH = st.table.SH.filter((c) => c !== k); st.cards.SH.discard.push(k); } } if (s === FP && st.wome?.on && String(st.dice[s][a.die]?.f0 || st.dice[s][a.die]?.f || '').startsWith('muster')) WA.stoneAdvance(st); ev(st, s, `Avanza ${NATIONS[a.nation][0]}`, { kind: 'pol' }); break; }
+    case 'pol': { useDie(a.die); M.politicalAdvance(st, a.nation, 1, false); if (side(a.nation) === FP && st.table?.SH) { const k = st.table.SH.find((c) => c.i === 20 && c.d === 'strat'); if (k) { st.table.SH = st.table.SH.filter((c) => c !== k); st.cards.SH.discard.push(k); } } if (s === FP && st.wome?.on && String(st.dice[s][a.die]?.f0 || st.dice[s][a.die]?.f || '').startsWith('muster')) WA.stoneAdvance(st); ev(st, s, `Avanza ${NATIONS[a.nation][0]}`, { kind: 'pol' }); break; }
     case 'drawCard': { useDie(a.die); C.drawFrom(st, s, a.deck || 'strat'); C.trimHand(st, s); ev(st, s, 'Roba una carta', { kind: 'card' }); break; }
     case 'flipFD': { const key = C.flipFacedown(st, s, a.idx); ev(st, s, `Gira una carta persistente boca abajo: ${C.CARD_TEXT[key]?.title || key}`, { kind: 'card' }); break; }
     case 'playCard': if (a.fd) { useDie(a.die); C.playFacedown(st, s, a.card); ev(st, s, 'Juega una carta persistente boca abajo', { kind: 'card', secret: true }); break; } { if (!a.noDie) useDie(a.die); if (a.choice === undefined) { const os = C.cardOpts(st, s, a.card); if (os.length > 1) { LE.startPick(st, s, `${C.CARD_TEXT[C.cardKey(s, a.card.d, a.card.i)]?.title}: elige`, os, 'cardChoice', { side: s, a }); break; } if (os.length === 1) a = { ...a, choice: os[0].id }; } const k = C.playCard(st, s, a.card, a.choice); const pal = s === SH && st.dice.SH[a.die]?.f === 'event' && C.tableHas(st, SH, 'char', 4); if (pal) C.drawFrom(st, SH, st.cards.SH.char.length ? 'char' : 'strat');

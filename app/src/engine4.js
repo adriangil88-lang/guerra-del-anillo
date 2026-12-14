@@ -6,6 +6,7 @@ import { other, settlementOwner, settlementPV, sideUnits, isStronghold } from '.
 import CH from './characters.js';
 import * as RV from './rivendell.js';
 import { HOOK } from './hook.js';
+import * as PL from './policy.js';
 
 // Losetas de caza: {v: daño|'eye', reveal: bool, stop: bool}
 export const HUNT_POOL = [
@@ -75,8 +76,8 @@ export function resolveTile(st, tile, hits, ctl = {}) {
     dmg = Math.max(0, dmg - reduce);
     if (dmg > 0) {
       const choice = ctl.casualty?.(st, dmg) ?? 'ring'; // 'ring' = corrupción | 'companion'
-      if (choice === 'companion' && f.members.length) {
-        const m = f.members[Math.floor(rand(st) * f.members.length)];
+      if ((choice === 'companion' || choice === 'guide') && f.members.length) {
+        const m = choice === 'guide' && f.members.includes(f.guide) ? f.guide : f.members[Math.floor(rand(st) * f.members.length)]; // Baja: el PL elige al Guía o a un Compañero al azar (la Sombra saca ficha)
         f.members = f.members.filter((x) => x !== m); res.casualties.push(m); if ((m === 'Merry' || m === 'Pippin') && f.mordorStep < 0) st.comp[m] = { region: f.region }; // Llevadlos vivos: vuelve a entrar como separado
         { const t18 = (st.table?.SH || []).find((x) => x.d === 'char' && x.i === 18); if (t18) { const h = st.cards.FP.hand.filter((c) => c.d === 'char'); if (h.length) { const c = h[Math.floor(rand(st) * h.length)]; st.cards.FP.hand.splice(st.cards.FP.hand.indexOf(c), 1); st.cards.FP.discard.push(c); } } }
         const lv = CH.companions[m].level; if (dmg > lv) f.corruption += dmg - lv; // exceso a corrupción
@@ -103,9 +104,11 @@ export function huntOptions(st, t) { const o = []; const tb = st.table?.FP || []
   if (dmgP && f.guide === 'Gollum' && f.hidden && f.members.length === 0) o.push('gollum');                                                 // Gollum Guía: revelar la Comunidad para reducir el daño en 1
   if (dmgP && (f.guide === 'Merry' || f.guide === 'Pippin') && f.mordorStep < 0 && f.members.length > 1) o.push('sepGuide');             // Hobbit Guía: separarse para reducir el daño en 1
   if (!t.side && st.riv?.on && ['Merry', 'Pippin'].includes(f.guide) && RV.isAlt(st, 'Merry') && RV.isAlt(st, 'Pippin') && f.members.includes('Merry') && f.members.includes('Pippin') && f.mordorStep < 0) o.push('hobbits');   // Hobbit Guía (alt.): eliminar a ambos para cancelar una loseta estándar
+  if (t.side !== FP && f.mordorStep < 0 && f.members.length > 0 && (t.v === 'eye' || t.v === 'die' || t.v > 0)) { if (f.guide && f.members.includes(f.guide)) o.push('cGuide'); o.push('cRand'); } // Baja: si queda daño, el PL puede sufrir una baja (Guía o Compañero al azar) en vez de Corrupción
   return o; }
 export function finishHunt(st, t, h, ctl, choice) { const tb = st.table?.FP || []; const out = { hunt: h };
   if (choice === 'gollum' || choice === 'sepGuide') { ctl = { ...ctl, guideAct: choice }; choice = null; }
+  if (choice === 'cGuide' || choice === 'cRand') { const cas = choice === 'cGuide' ? 'guide' : 'companion'; ctl = { ...ctl, casualty: () => cas }; choice = null; }
   if (choice === 'hobbits') { const f2 = st.fellowship; f2.members = f2.members.filter((m) => m !== 'Merry' && m !== 'Pippin'); st.hunt.used.pop(); out.tile = { v: 0, cancelled: true }; out.res = { cancelled: true, casualties: ['Merry', 'Pippin'] }; out.choice = choice; if (f2.members.length && !f2.members.includes(f2.guide)) f2.guide = f2.members[0]; return out; }
   if (choice === 'c22') { const c22 = tb.find((x) => x.d === 'char' && x.i === 22); st.table.FP = tb.filter((x) => x !== c22); st.cards.FP.discard.push(c22); st.hunt.used.pop(); st.hunt.pool.push(t); t = drawTile(st); }
   else if (choice === 'nenya') { st.hunt.used.pop(); st.lome.rings.nenya = 'SH'; st.rings.FP--; st.rings.SH++; t = drawTile(st); /* la loseta cancelada sale del juego */ }
@@ -123,7 +126,11 @@ export function moveFellowship(st, ctl = {}) {
       if (ctl.interactive && wsgiOk(st)) { st.huntPending = { tile: t, hits: h.hits, opts: ['wsgi'], to: ctl.to, actor: SH, stage: 'wsgi' }; return { pending: true, hunt: h }; }
       const opts = huntOptions(st, t);
       if (ctl.interactive && opts.length && (st.humans || []).includes(FP)) { st.huntPending = { tile: t, hits: h.hits, opts, to: ctl.to }; return { pending: true, hunt: h }; }
-      out = finishHunt(st, t, h, ctl, opts.find((o) => o === 'c22' || o === 'nenya') || null); } }
+      let pre = opts.find((o) => o === 'c22' || o === 'nenya') || null;
+      if (!pre && opts.some((o) => o === 'cGuide' || o === 'cRand')) { const dm = t.v === 'eye' ? h.hits : typeof t.v === 'number' ? t.v : 1; const labs = ['ring', ...opts.filter((o) => o === 'cGuide' || o === 'cRand')]; const cor = f.corruption + dm;
+        const pr = labs.map((l) => (l === 'ring' ? (cor >= 11 ? -3 : -0.15 * dm) : -0.6 - 0.1 * f.members.length));
+        const k = PL.choose(st, FP, 'hcas', `d${Math.min(dm, 3)}c${Math.min(3, Math.floor(f.corruption / 3))}m${Math.min(f.members.length, 5)}`, labs, pr); if (labs[k] !== 'ring') pre = labs[k]; }
+      out = finishHunt(st, t, h, ctl, pre); } }
   return afterHunt(st, out);
 }
 function afterHunt(st, out) { const f = st.fellowship;

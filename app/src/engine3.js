@@ -74,6 +74,7 @@ export function combatRound(st, r, attSide, opts = {}) {
   ra.hits += opts.autoA || 0; rd.hits += opts.autoD || 0;
   if (opts.great) { const ua = Math.max(0, A.units - rd.hits), ud = Math.max(0, D.units - ra.hits); if (opts.great === 'A' && ua > 0 && ua >= 2 * ud) ra.hits++; if (opts.great === 'D' && ud > 0 && ud >= 2 * ua) rd.hits++; } // Gran hueste: tras retirar bajas, al menos el doble
   if (opts.cancel === 'A' && rd.hits >= 2) rd.hits--; if (opts.cancel === 'D' && ra.hits >= 2) ra.hits--;
+  ra.need = opts.hitAtt ?? 5; rd.need = opts.hitDef ?? 5; ra.mod = opts.modAtt || 0; rd.mod = opts.modDef || 0;
   out.attHits = ra.hits; out.defHits = rd.hits; out.rolls = { att: ra, def: rd };
   return out;
 }
@@ -121,7 +122,7 @@ const pol = {
 export function cleanupSieges(st) {
   for (const r of Object.keys(st.besieged || {})) {
     const b = st.besieged[r]; if (!b) continue;
-    if (sideUnits(st, r, b.def) === 0 || sideUnits(st, r, other(b.def)) === 0) delete st.besieged[r];
+    if (sideUnits(st, r, b.def) === 0 || sideUnits(st, r, other(b.def)) === 0) { const wasDef0 = sideUnits(st, r, b.def) === 0; delete st.besieged[r]; if (wasDef0) captureIfEnemy(st, r, other(b.def)); } // los defensores del Baluarte mueren y el sitiador conserva ≥1 unidad: captura
   }
 }
 const cardsDraw = (st) => { const c = st.cards.SH; if (c.strat.length) c.hand.push({ d: 'strat', i: c.strat.pop() }); };
@@ -224,7 +225,7 @@ export function battleRun(st) {
     }
     if (B.step === 'roll') {
       const A = sideForce(st, r, att), D = sideForce(st, r, def);
-      const opts = { ...(B.penA ? { maxAttDice: Math.max(1, Math.min(5, A.units) - B.penA) } : {}), ...(B.penD ? { maxDefDice: Math.max(1, Math.min(5, D.units) - B.penD) } : {}), hitAtt: B.siege || (B.holds && (isStronghold(r) || isCity(r)) && B.rounds === 1) ? 6 : 5 }; const used = []; const flags = { A: {}, D: {} };
+      const opts = { ...(B.penA ? { maxAttDice: Math.max(1, Math.min(5, A.units) - B.penA) } : {}), ...(B.penD ? { maxDefDice: Math.max(1, Math.min(5, D.units) - B.penD) } : {}), hitAtt: B.siege || (B.holds && (isStronghold(r) || isCity(r) || REG[r].settlement === 'fort') && B.rounds === 1) ? 6 : 5 }; const used = []; const flags = { A: {}, D: {} };
       const SPECIAL = ['scout', 'mumakil', 'hauntPost', 'forest', 'cancelEnemyCard', 'lossLead', 'leadMod', 'noLeadEnemy', 'leadLossEnemy', 'leadLossSelf', 'lessDiceEnemy', 'preElite', 'preLead', 'postElite', 'selfPre', 'selfPost', 'heroic', 'deadly', 'leadAuto', 'minionKill', 'orderly', 'durin', 'fear', 'skull', 'shield', 'fury', 'killNazE', 'killLeaderE', 'killRegSelf', 'killCompSelf', 'drawStrat', 'healCorr', 'noCasualties', 'trapped', 'cardRes', 'extraRound', 'discEnemy', 'reembody', 'oath', 'eagle', 'slaughter'];
       const fxs = { A: null, D: null };
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue;
@@ -363,17 +364,27 @@ export function battleRun(st) {
         if (isHuman(st, def) && B.picks.rf === undefined) { B.wait = { side: def, kind: 'retreatField', dest }; return; }
         const go = B.picks.rf !== undefined ? B.picks.rf : pol.fieldRetreat(st, def, D2, A2);
         B.picks.rf = undefined;
-        if (go) { moveDefenders(st, r, dest, def); B.log.push({ ended: 'defender retreats', to: dest }); return battleEnd(st); }
+        if (go) { let to = dest; const ds = retreatDests(st, r, def, D2);
+          if (ds.length > 1) { const opts = ds.map((x) => ({ id: x, label: x, lead: 0 }));
+            if (isHuman(st, def)) { if (B.picks['rd' + def] === undefined) { B.wait = { side: def, kind: 'target', key: 'rdPick', name: 'Retirada: elige la región a la que se retira el ejército', options: opts }; B.picks.rf = true; return; } to = B.picks['rd' + def]; delete B.picks['rd' + def]; }
+            else to = ds[PL.choose(st, def, 'rdest', ds.length, ds.map((_, i) => String(i)), ds.map((x) => (settlementOwner(st, x) === def ? 1 : 0) + (sideUnits(st, x, def) > 0 ? 0.5 : 0)))]; }
+          B.picks.rf = undefined; moveDefenders(st, r, to, def); B.log.push({ ended: 'defender retreats', to }); return battleEnd(st); }
       }
       B.step = 'pre'; B.rounds++; B.forceStop = null;
     }
   }
 }
-function retreatDest(st, r, def, D) { // región adyacente libre de enemigos donde retirarse (prefiere amiga con asentamiento)
-  let best = null, bv = -1;
+export function retreatDests(st, r, def, D) { // regiones libres adyacentes: sin unidades enemigas ni asentamiento controlado por el enemigo (el defensor elige)
+  const out = [];
   for (const to of REG[r].adj) {
     if (sideUnits(st, to, other(def)) > 0) continue;
-    if (!D.nations.every((n) => st.pol[n].step === 0 || !REG[to].nation || REG[to].nation === n || true)) continue;
+    if (REG[to].settlement && REG[to].settlement !== 'fort' && settlementOwner(st, to) === other(def)) continue; // asentamiento enemigo: no es región libre
+    out.push(to); }
+  return out;
+}
+function retreatDest(st, r, def, D) { // elección por defecto (IA/exploradores): prefiere amiga con asentamiento
+  let best = null, bv = -1;
+  for (const to of retreatDests(st, r, def, D)) {
     let v = 1 + (settlementOwner(st, to) === def ? 2 : 0) + (sideUnits(st, to, def) > 0 ? 1 : 0); if (v > bv) { bv = v; best = to; } }
   return best;
 }
@@ -393,6 +404,7 @@ export function battleApplyChoice(st, value) {
   else if (w.kind === 'card') { const key = w.slot === 'A' ? 'cardA' : 'cardD'; B.picks[key] = value == null || value < 0 ? null : { card: w.options[value].card, name: w.options[value].name }; }
   else if (w.kind === 'ctb') B.picks[w.slot === 'A' ? 'ctbA' : 'ctbD'] = value == null || value < 0 ? null : w.options[value];
   else if (w.kind === 'siegeExt') B.picks.sx = value == null || value < 0 ? null : w.options[value];
+  else if (w.kind === 'target' && w.key === 'rdPick') B.picks['rd' + w.side] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
   else if (w.kind === 'target' && w.key === 'udPick') B.picks['ud' + w.side] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
   else if (w.kind === 'target' && w.key === 'buPick') { const o = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))], S = B.bu[w.side]; if (o.id === 'stop') S.done = true; else S.sel.push(o.id); }
   else if (w.kind === 'target') B.picks['t' + w.slot] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
