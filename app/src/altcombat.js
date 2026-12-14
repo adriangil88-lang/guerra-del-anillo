@@ -85,8 +85,11 @@ export const ALT_COMBAT_NAME = {
 };
 // Cartas con dos usos a elegir: cada variante es una opción distinta de carta de combate.
 export const ALT_VARIANTS = { 'Uruk Armor': ['Uruk Armor (escudo)', 'Uruk Armor (calavera)'], 'Variags': ['Variags (calavera)', 'Variags (eliminar Líder)'] };
+import { rand } from './engine4.js';
+import { REG } from './engine1.js';
 const has = (c, n) => c.mine.nations.includes(n);
 const fig = (c, k) => c.st.wome?.fig?.[k]?.[c.r] || 0;
+const dist = (st, a, b) => { const d = { [a]: 0 }, q = [a]; while (q.length) { const x = q.shift(); if (x === b) return d[x]; for (const y of REG[x]?.adj || []) if (d[y] === undefined) { d[y] = d[x] + 1; q.push(y); } } return 99; };
 const sk = (n) => () => ({ skull: n });
 export const ALT_COMBAT = {
   'Fatal Blow': { req: (c) => c.companionsHere > 0 && (c.st.nazgul[c.r] || 0) > 0, fx: () => ({ killNazE: 1 }) },
@@ -129,4 +132,9 @@ export const ALT_COMBAT = {
   'Narrow Pass': { req: () => true, fx: () => ({ narrow: 3 }) },
   'Terror': { req: () => true, fx: () => ({ terrorEnemy: 1 }) },
   'Unnatural Darkness': { req: () => true, fx: () => ({ discEnemy: 2 }) },
+  'Re-embodied by Mandos': { req: (c) => (c.st.fallen || []).length > 0, fx: () => ({ reembody: 1 }) },
+  'Oath of the Dead': { req: (c) => fig(c, 'deadmen') >= 4, fx: () => ({ skull: 4, oath: 1 }) },
+  'Eagles Attack': { req: (c) => Object.keys(c.st.wome?.fig?.eagles || {}).some((x) => x !== c.r), fx: (c) => { const e = c.st.wome.fig.eagles; const from = Object.keys(e).filter((x) => x !== c.r).sort((a, b) => dist(c.st, a, c.r) - dist(c.st, b, c.r))[0]; if (from) { e[from]--; if (!e[from]) delete e[from]; e[c.r] = (e[c.r] || 0) + 1; } return { eagle: 1 }; } },
+  'Diversion': { req: (c) => !!c.st.huntCards, fx: (c) => { const p = c.st.hunt.pool; p.push({ name: 'Distraídos por la guerra', v: 0 }); for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(rand(c.st) * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return {}; } },
+  'Slaughter': { req: () => true, fx: () => ({ slaughter: 1 }) },
 };

@@ -35,6 +35,7 @@ export function minionLeadHere(st, r) { let l = 0, n = 0; const ML = { rey: 2, s
 const ML_ = { rey: 2, saruman: 1, boca: 3, jefe: 1, bocaN: 2 }, MN_NAME = { rey: 'Rey Brujo', saruman: 'Saruman', boca: 'Boca de Sauron', jefe: 'Jefe', bocaN: 'Boca de Sauron' };
 export function targetOpts(st, r, name) {
   const o = [];
+  if (name === 'Re-embodied by Mandos') return (st.fallen || []).map((n) => ({ id: n, label: `${n} (Nivel ${CH.companions[n]?.level || 0})`, lead: CH.companions[n]?.lead || 0 }));
   if (name === 'Palabras de poder' || name === 'Ataque poderoso') { for (const [n, c] of Object.entries(st.comp || {})) if (c.region === r && (name === 'Palabras de poder' || (CH.companions[n]?.lead || 0) > 0)) o.push({ id: n, label: `${n} (Liderazgo ${CH.companions[n]?.lead || 0})`, lead: CH.companions[n]?.lead || 0 }); }
   else { for (const [k, v] of Object.entries(st.minions || {})) if (v === r) o.push({ id: k, label: `${MN_NAME[k] || k} (Liderazgo ${ML_[k] || 1})`, lead: ML_[k] || 1 });
     if (name === 'Servidor de la Sombra') { const L = st.lome; if (L?.on) { if (L.inPlay.balrog && L.pos?.balrog === r) o.push({ id: 'balrog', label: 'El Balrog (Liderazgo 3)', lead: 3 }); if (L.inPlay.gothmog && L.pos?.gothmog === r) o.push({ id: 'gothmog', label: 'Gothmog (Liderazgo 1)', lead: 1 }); } } }
@@ -187,10 +188,15 @@ export function battleRun(st) {
       }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['n' + slot] !== undefined) continue; if (!['Asalto implacable', 'Embestida'].includes(c.name)) continue;
         if (isHuman(st, sd)) { const F0 = sideForce(st, r, sd); B.wait = { side: sd, kind: 'selfN', slot, name: c.name, max: Math.min(c.name === 'Asalto implacable' ? 2 : 4, F0.units) }; return; } }
-      for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['t' + slot] !== undefined) continue; if (!['Hoja del Oesternesse', 'Palabras de poder', 'Servidor de la Sombra', 'Ataque poderoso'].includes(c.name)) continue;
+      for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['t' + slot] !== undefined) continue; if (!['Hoja del Oesternesse', 'Palabras de poder', 'Servidor de la Sombra', 'Ataque poderoso', 'Re-embodied by Mandos'].includes(c.name)) continue;
         const to = targetOpts(st, r, c.name); if (to.length <= 1) { B.picks['t' + slot] = to[0]?.id ?? null; continue; }
         if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'target', slot, name: c.name, options: to }; return; }
         { const mxl = Math.max(...to.map((o) => o.lead || 0)); B.picks['t' + slot] = to[PL.choose(st, sd, 'target', c.name, to.map((o) => String(o.id)), to.map((o) => ((o.lead || 0) === mxl ? 0.8 : 0)))].id; } }
+      if ([B.picks.cardA, B.picks.cardD].some((x) => x?.name === 'Slaughter')) for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk || B.picks['sl' + slot] !== undefined) continue;
+        let sh = 0; if (COMBAT[pk.name] && !['Strategy Countered', 'Eagles Attack', 'Diversion', 'Slaughter'].includes(pk.name)) { try { const A0 = sideForce(st, r, att), D0 = sideForce(st, r, def); sh = COMBAT[pk.name].fx(mkctx(st, r, sd, slot, A0, D0))?.shield || 0; } catch (e) { sh = 0; } }
+        if (!sh) { B.picks['sl' + slot] = 0; continue; }
+        if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'selfN', key: 'sl' + slot, slot, name: 'Matanza: escudos de tu carta que conviertes en calaveras', max: sh }; return; }
+        B.picks['sl' + slot] = pol.count(st, sd, 'slaughter', sh, sh, pk.name); }
       B.step = 'ctb'; B.ctbNow = { [att]: [], [def]: [] }; B.bu = {};
     }
     if (B.step === 'ctb') {
@@ -219,7 +225,7 @@ export function battleRun(st) {
     if (B.step === 'roll') {
       const A = sideForce(st, r, att), D = sideForce(st, r, def);
       const opts = { ...(B.penA ? { maxAttDice: Math.max(1, Math.min(5, A.units) - B.penA) } : {}), ...(B.penD ? { maxDefDice: Math.max(1, Math.min(5, D.units) - B.penD) } : {}), hitAtt: B.siege || (B.holds && (isStronghold(r) || isCity(r)) && B.rounds === 1) ? 6 : 5 }; const used = []; const flags = { A: {}, D: {} };
-      const SPECIAL = ['scout', 'mumakil', 'hauntPost', 'forest', 'cancelEnemyCard', 'lossLead', 'leadMod', 'noLeadEnemy', 'leadLossEnemy', 'leadLossSelf', 'lessDiceEnemy', 'preElite', 'preLead', 'postElite', 'selfPre', 'selfPost', 'heroic', 'deadly', 'leadAuto', 'minionKill', 'orderly', 'durin', 'fear', 'skull', 'shield', 'fury', 'killNazE', 'killLeaderE', 'killRegSelf', 'killCompSelf', 'drawStrat', 'healCorr', 'noCasualties', 'trapped', 'cardRes', 'extraRound', 'discEnemy'];
+      const SPECIAL = ['scout', 'mumakil', 'hauntPost', 'forest', 'cancelEnemyCard', 'lossLead', 'leadMod', 'noLeadEnemy', 'leadLossEnemy', 'leadLossSelf', 'lessDiceEnemy', 'preElite', 'preLead', 'postElite', 'selfPre', 'selfPost', 'heroic', 'deadly', 'leadAuto', 'minionKill', 'orderly', 'durin', 'fear', 'skull', 'shield', 'fury', 'killNazE', 'killLeaderE', 'killRegSelf', 'killCompSelf', 'drawStrat', 'healCorr', 'noCasualties', 'trapped', 'cardRes', 'extraRound', 'discEnemy', 'reembody', 'oath', 'eagle', 'slaughter'];
       const fxs = { A: null, D: null };
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue;
         const cx = mkctx(st, r, sd, slot, A, D), tg = B.picks['t' + slot], to = targetOpts(st, r, pk.name).find((x) => x.id === tg);
@@ -270,6 +276,7 @@ export function battleRun(st) {
       if (flags.A.fear) res.defHits += (res.rolls.def.dice.concat(res.rolls.def.redo)).filter((d) => d === 6).length; if (flags.D.fear) res.attHits += (res.rolls.att.dice.concat(res.rolls.att.redo)).filter((d) => d === 6).length;
       if (flags.A.mumakil && res.attHits > res.defHits) res.attHits++; if (flags.D.mumakil && res.defHits > res.attHits) res.defHits++;
       if (flags.A.forest && res.attHits >= 1) res.attHits += 2; if (flags.D.forest && res.defHits >= 1) res.defHits += 2;
+      if (slots.some(([, slot]) => flags[slot].slaughter)) for (const [sd, slot] of slots) { const n = Math.min(B.picks['sl' + slot] || 0, flags[slot].shield || 0); if (n) { flags[slot].shield -= n; flags[slot].skull = (flags[slot].skull || 0) + n; extra.push({ side: sd, slaughter: n }); } }
       for (const [sd, slot] of slots) { const f = flags[slot]; const sk = (f.skull || 0) + (f.fury ? Math.min(3, Math.max(0, used.length - 1)) : 0); if (sk) { res[slot === 'A' ? 'attHits' : 'defHits'] += sk; extra.push({ side: sd, skull: sk }); } }
       for (const [sd, slot] of slots) { const f = flags[slot]; if (!f.shield) continue; const key = slot === 'A' ? 'defHits' : 'attHits'; const k = Math.min(f.shield, res[key]); res[key] -= k; extra.push({ side: sd, shield: k }); }
       for (const [sd, slot, en] of slots) { const f = flags[slot];
@@ -280,11 +287,13 @@ export function battleRun(st) {
         if (f.drawStrat) for (let q = 0; q < f.drawStrat; q++) { const c = st.cards[sd]; if (c.strat.length) c.hand.push({ d: 'strat', i: c.strat.pop() }); }
         if (f.healCorr) st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1);
         if (f.trapped) B.trapRound = true;
+        if (f.reembody) { const n = B.tgt?.[slot]; const k = (st.fallen || []).indexOf(n); if (n && k >= 0) { st.fallen.splice(k, 1); st.comp[n] = { region: r }; extra.push({ side: sd, reembody: n }); } }
         if (f.extraRound) { B.extraRound = true; extra.push({ side: sd, extraRound: 1 }); }
         if (f.discEnemy) { B.disc ||= {}; B.disc[en] = (B.disc[en] || 0) + f.discEnemy; }
         if (f.cardRes) for (let q = 0; q < f.cardRes; q++) st.dice[sd].push({ f: 'card', used: false, tmp: true }); }
       if (slots.some(([, slot]) => flags[slot].noCasualties)) { res.attHits = 0; res.defHits = 0; extra.push({ noCasualties: 1 }); }
       const ld = applyHits(st, r, def, res.attHits); const la = applyHits(st, r, att, res.defHits);
+      for (const [sd, slot, en] of slots) if (flags[slot].oath && sideForce(st, r, en).units === 0) { const n = st.wome?.fig?.deadmen?.[r] || 0; if (n) { WM.removeFig(st, 'deadmen', r, n); extra.push({ side: sd, oathDone: n }); } }
       // Hálito negro
       for (const [sd, slot, en] of slots) { if (!flags[slot].hauntPost) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; if (rh < 1) continue;
         const cn = Object.entries(st.comp || {}).filter(([, c]) => c.region === r && true).map(([n]) => [n, CH.companions[n]?.level || 0]).filter(([, lv]) => lv <= rh).sort((a, b) => b[1] - a[1]);

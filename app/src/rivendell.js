@@ -20,7 +20,7 @@ export function champion(st, r) {
 }
 // Muerte del compañero en batalla; Merry/Pippin alt: vuelven a una región adyacente (Arte de desaparecer)
 export function kill(st, name, r) {
-  const c = st.comp?.[name]; delete st.comp[name];
+  const c = st.comp?.[name]; delete st.comp[name]; if (c && name !== 'Gandalf el Gris') { (st.fallen ||= []).push(name); }
   if (on(st) && isAlt(st, name) && (name === 'Merry' || name === 'Pippin')) {
     const adj = REG[r].adj.filter((x) => !Object.entries(st.units[x] || {}).some(([n, u]) => (u.r || u.e) && ['S', 'I', 'A', 'F', 'H', 'X'].includes(n)) && !(st.nazgul?.[x] > 0));
     const to = adj[0] || REG[r].adj[0]; if (to) { st.comp[name] = { region: to }; st.events.push({ turn: st.turn, side: 'FP', text: `${name}: El Arte de Desaparecer, vuelve a ${to}`, kind: 'card', auto: true }); }
