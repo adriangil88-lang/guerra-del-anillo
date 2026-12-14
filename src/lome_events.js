@@ -55,7 +55,8 @@ const FACE = { army: 'Ejército', muster: 'Reclutar', char: 'Personaje', muster_
 export function discTable(st, s, t) { const k = (st.table?.[s] || []).findIndex((x) => x.i === ALT_ID[t]); if (k >= 0) st.cards[s].discard.push(st.table[s].splice(k, 1)[0]); return k >= 0; }
 // --- dado/ficha gratuito inmediato (mover/atacar con un Ejército) ---
 export function grantFree(st, side, f, tok) { st.dice[side].push({ f, used: false, tok }); st.imm = { side, idx: st.dice[side].length - 1, tok }; }
-export function tokAllow(tok, x) {
+export function tokAllow(tok, x, st) {
+  if (tok === 'officer') return x.t === 'attack' && !!st && ((st.units[x.from]?.I?.r || 0) + (st.units[x.from]?.I?.e || 0)) > 0;
   if (tok === 'move') return x.t === 'nazgul' || x.t === 'mmove' || x.t === 'endNM'; if (tok === 'adv') return x.t === 'pol';
   if (tok === 'balrogEv') return ['balrogUse', 'move', 'attack', 'cmove'].includes(x.t) && !(x.t === 'balrogUse' && x.what === 'activate');
   if (tok === 'altMove') return x.t === 'move';

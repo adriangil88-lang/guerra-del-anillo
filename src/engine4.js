@@ -154,7 +154,7 @@ export function rollDice(st) {
   for (let i = 0; i < free; i++) { const f = DICE_FACES_SH[roll(st) - 1]; if (f === 'eye') st.huntBox.SH++; else out.SH.push(f); }
   if (altOn(st, SH, "Orthanc's Palantír") && settlementOwner(st, 'Orthanc') !== FP) { const k = out.SH.findIndex((f) => f !== 'eye'); if (k >= 0 && st.huntBox.SH < 5) { out.SH.splice(k, 1); st.huntBox.SH++; } } // Palantír de Orthanc (alt.): un dado pasa a Ojo
   if (st.wome?.on) for (const sd of [FP, SH]) if (st.wome.fdie[sd]) { const fk = WM.rollFactionDie(st, sd); if (sd === SH && fk === 'eye') st.huntBox.SH++; else out[sd].push('faction:' + fk); }
-  st.dice = { FP: out.FP.map((f) => ({ f, used: false })), SH: out.SH.map((f) => ({ f, used: false })) };
+  st.dice = { FP: out.FP.map((f) => ({ f, used: false })), SH: out.SH.map((f) => ({ f, used: false })) }; st.officerBattle = false;
   RV.addTokens(st);
   if (st.lome?.on) LM.rollSpecial(st, recov);
 }

@@ -1,6 +1,11 @@
 // Cartas de combate de los eventos alternativos (PrintSheets Lords of Middle-earth; textos en data/lords_events.md).
 // Convención: calavera = impacto extra que infliges; escudo = impacto que evitas. Solo con la opción de eventos alternativos.
 export const ALT_COMBAT_NAME = {
+  "Rohan Horses": "Strategy Countered",
+  "Lost in the Mountains": "Variags",
+  "Under the Cover of Shadow": "Unnatural Darkness",
+  "Uruk-Hai Officer": "Slaughter",
+  "Capturing Gollum": "Gollum Spying",
   "Athelas": "Wrath of the Ents",
   "Pipe-Weed": "Strategy Countered",
   "Miruvor": "Inspired by the Valar",

@@ -99,6 +99,7 @@ const D = [
   ['FP Event-S1', 0, FP, 'strat', 'Celeborn', 'Si Lórien no está conquistada. Persistente: los PL pueden usar un resultado de carta para descartar una carta Persistente (propia o rival).', (st) => M.settlementOwner(st, 'Lórien') !== SH, () => {}, 1],
   ['FP Event-C+S4', -1, FP, 'char', 'Rohan Horses', 'Persistente: al mover Compañeros (alcance), +1 alcance por cada asentamiento libre de Rohan que crucen.', () => true, () => {}, 1],
   ['SP Event-C2', -1, SH, 'char', 'Lost in the Mountains', 'Persistente: al mover Compañeros por Estemnet, Tierras Pardas Orientales/Occidentales o Emyn Muil Orientales/Occidentales, su alcance -1 por cada una de esas regiones.', () => true, () => {}, 1],
+  ['SP Event-C+S4', -1, SH, 'strat', 'Uruk-Hai Officer', 'Ataca con un Ejército que tenga una unidad de Isengard. En cada ronda de esa batalla ganas 1 resultado de carta; al final recuperas a tu mano las cartas de combate que jugaste.', (st) => Object.keys(st.units).some((r) => (st.units[r]?.I?.r || 0) + (st.units[r]?.I?.e || 0) > 0 && RG[r].adj.some((x) => M.sideUnits(st, x, FP) > 0)), (st) => { st.officerBattle = true; grantFree(st, SH, 'army', 'officer'); }],
 ];
 const rohanFree = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP));
 const portsFree = (st) => Object.keys(REG).filter((r) => REG[r].port && REG[r].settlement && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation) && ownedFree(st, r, FP));

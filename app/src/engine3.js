@@ -148,6 +148,7 @@ const COMBAT_REQ = (nm) => COMBAT[nm];
 
 export function battleStart(st, r, att, actor, extra = {}) {
   st.battle = { r, att, def: other(att), rounds: 0, step: 'init', wait: null, picks: {}, log: [], actor, hold: null, ...extra };
+  if (st.officerBattle && att === SH) { st.battle.officer = true; st.battle.offPlayed = []; } st.officerBattle = false;
   { const wk = st.minions?.rey; // Rey Brujo — «Ningún hombre vivo me estorbará»: descarta un Evento para eliminar a un Líder PL de la batalla
     if (wk && (wk === r || (st.leaders[r]?.S || 0) >= 2) && st.cards.SH.hand.length >= 3) {
       const fl = Object.keys(st.leaders[r] || {}).find((n) => side(n) === FP && st.leaders[r][n] > 0);
@@ -174,7 +175,7 @@ export function battleRun(st) {
         B.picks.retreat = undefined;
         if (go) { st.besieged[r] = { def }; trimGarrison(st, r, def); B.log.push({ ended: 'siege' }); return battleEnd(st); }
       }
-      B.step = 'cards'; B.picks.cardA = undefined; B.picks.cardD = undefined; B.trapRound = false;
+      B.step = 'cards'; B.picks.cardA = undefined; B.picks.cardD = undefined; B.trapRound = false; if (B.officer) st.dice.SH.push({ f: 'card', used: false, tmp: true });
     }
     if (B.step === 'cards') {
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) {
@@ -223,7 +224,7 @@ export function battleRun(st) {
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue;
         const cx = mkctx(st, r, sd, slot, A, D), tg = B.picks['t' + slot], to = targetOpts(st, r, pk.name).find((x) => x.id === tg);
         if (to && pk.name === 'Palabras de poder') cx.oppCompMax = to.lead; if (to && pk.name === 'Servidor de la Sombra') cx.minionLead = to.lead; if (to && pk.name === 'Ataque poderoso') cx.compLead = to.lead; B.tgt = { ...(B.tgt || {}), [slot]: tg };
-        fxs[slot] = applyCardFx(st, sd, pk.card, cx, pk.name); used.push({ side: sd, name: pk.name }); }
+        fxs[slot] = applyCardFx(st, sd, pk.card, cx, pk.name); if (B.officer && sd === SH) B.offPlayed.push({ d: pk.card.d, i: pk.card.i }); used.push({ side: sd, name: pk.name }); }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { if (!B.picks[key] || !fxs[slot]) continue; // persistentes alt. que reaccionan a jugar carta de combate
         if (sd === FP && altOn(st, FP, 'Captains of the Free Peoples') && Object.values(st.comp || {}).some((c) => c.region === r)) { applyHits(st, r, other(sd), 1); }
         if (sd === SH && altOn(st, SH, 'The Power of Minas Morgul') && (st.nazgul[r] || 0) > 0 && !B.mmDrew) { B.mmDrew = true; cardsDraw(st); } }
@@ -392,6 +393,7 @@ export function battleApplyChoice(st, value) {
   battleRun(st);
 }
 function battleEnd(st) { const B = st.battle;
+  if (B.officer) for (const c of B.offPlayed || []) { const k = st.cards.SH.discard.findIndex((x) => x.d === c.d && x.i === c.i); if (k >= 0) st.cards.SH.hand.push(st.cards.SH.discard.splice(k, 1)[0]); }
   if (altOn(st, FP, 'Arwen') && !st.arwenUsed && st.dice?.FP && sideUnits(st, B.r, FP) > 0 && sideUnits(st, B.r, SH) === 0 && Object.entries(st.comp || {}).some(([n, c]) => c.region === B.r && /^(Aragorn|Trancos|Elessar)/.test(n))) { st.arwenUsed = true; st.dice.FP.push({ f: DICE_FACES_FP[roll(st) - 1], used: false }); } // Arwen (alt.)
   // Si el atacante cesa (o no puede continuar) y el defensor sigue en la región sin quedar asediado, el ejército atacante vuelve a su región de origen
   if (st.pendingFrom && !B.siege && !B.sally && st.pendingFrom !== B.r && !st.besieged?.[B.r] && sideUnits(st, B.r, B.def) + Object.keys(leadersAt(st, B.r)).filter((n) => side(n) === B.def).length > 0) {

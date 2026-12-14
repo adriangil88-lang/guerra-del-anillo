@@ -202,7 +202,7 @@ export function legalActions(st, s = st.toAct) {
     if (s === FP && !asChar && st.fellowship.guide === 'Trancos' && !st.fellowship.hidden && f !== 'eye' && !d.sp) acts.push({ t: 'fhide', die: d.i }); // Guía Trancos: cualquier resultado de dado oculta la Comunidad revelada
     if (s === SH && asChar) acts.push(...nmActions(st, d.i));
   }
-  if (s === SH && st.dice[SH].some((d) => d.tok && !d.used)) { const ti = {}; st.dice[SH].forEach((d, i) => { if (d.tok && !d.used) ti[i] = d.tok; }); const keep = acts.filter((x) => x.die === undefined || !(x.die in ti) || LE.tokAllow(ti[x.die], x)); acts.length = 0; acts.push(...keep); }
+  if (s === SH && st.dice[SH].some((d) => d.tok && !d.used)) { const ti = {}; st.dice[SH].forEach((d, i) => { if (d.tok && !d.used) ti[i] = d.tok; }); const keep = acts.filter((x) => x.die === undefined || !(x.die in ti) || LE.tokAllow(ti[x.die], x, st)); acts.length = 0; acts.push(...keep); }
   if (st.imm && st.imm.side === s && !st.battle) { const ix = st.imm.idx; const only = acts.filter((x) => x.die === ix); return st.second?.side === s ? [...only.filter((x) => x.t === 'move' && x.die === st.second.die && !st.second.moved.includes(x.from)), { t: 'endMove', die: st.second.die }] : [...only, { t: 'skipImm' }]; }
   
   if (s === FP) acts.push(...LE.forceActs(st, mine));
