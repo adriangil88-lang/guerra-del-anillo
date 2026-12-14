@@ -91,7 +91,10 @@ export function enforceStacking(st, r, s) {
 // Política
 export function activate(st, n) { st.pol[n].active = true; }
 export function politicalAdvance(st, n, k = 1, forced = false) {
-  const p = st.pol[n]; if (side(n) === FP && !p.active) { if (!forced) return false; p.active = true; }
+  const p = st.pol[n];
+  if (side(n) === FP && !p.active) { // Pasiva: avanza (dado/cartas) pero nunca a la última casilla (En Guerra); los disparadores (forced) la activan antes
+    if (!forced) { if (p.step <= 1) return false; p.step = Math.max(1, p.step - k); return true; }
+    p.active = true; }
   p.active = true; p.step = Math.max(0, p.step - k); return true;
 }
 export function canRecruitIn(st, n, r) {
