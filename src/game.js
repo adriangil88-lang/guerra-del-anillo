@@ -40,12 +40,12 @@ export function assignHunt(st, n) {
 }
 const LITM = ['Estemnet', 'Tierras Pardas Orientales', 'Tierras Pardas Occidentales', 'Emyn Muil Orientales', 'Emyn Muil Occidentales'];
 // alcance de Compañeros: coste 1 por región; Rohan Horses (-1 al cruzar un asentamiento libre de Rohan) y Lost in the Mountains (+1 en esas regiones)
-function stepCost(st, x) { let c = 1; if (altOn(st, FP, 'Rohan Horses') && REG[x].nation === 'R' && REG[x].settlement && M.settlementOwner(st, x) !== SH) c--; if (altOn(st, SH, 'Lost in the Mountains') && LITM.includes(x)) c++; return c; }
+function stepCost(st, x) { let c = 1; if (altOn(st, FP, 'Rohan Horses') && REG[x].nation === 'R' && REG[x].settlement && REG[x].settlement !== 'fort' && M.settlementOwner(st, x) !== SH) c--; if (altOn(st, SH, 'Lost in the Mountains') && LITM.includes(x)) c++; return c; }
 function reach(from, n, st) { const d = { [from]: 0 }; const q = [from]; while (q.length) { const r = q.shift(); if (d[r] >= n) continue; for (const x of WM.adjN(st, r, 'comp')) { const nd = d[r] + stepCost(st, x); if (nd <= n && (d[x] === undefined || nd < d[x])) { d[x] = nd; q.push(x); } } } return Object.keys(d); }
 const COMP_NATION = { Legolas: 'E', Gimli: 'D', Boromir: 'G' };
 const TBL_BLOCK = { 'strat15': ['Bosque Viejo', 'La Comarca', 'Los Gamos'], 'strat20': ['Lórien', 'Rivendel', 'Puertos Grises'] };
 function blockedByTable(c, to) { return (TBL_BLOCK[c.d + c.i] || []).includes(to); }
-function activateByCompanion(st, name, r) { const rg = REG[r]; if (!rg.settlement || !rg.nation || !NATIONS[rg.nation] || side(rg.nation) !== FP) return; if (M.settlementOwner(st, r) !== FP) return; const only = COMP_NATION[name]; if (!only || only === rg.nation) st.pol[rg.nation].active = true; }
+function activateByCompanion(st, name, r) { const rg = REG[r]; if (!['C', 'B'].includes(rg.settlement) || !rg.nation || !NATIONS[rg.nation] || side(rg.nation) !== FP) return; if (M.settlementOwner(st, r) !== FP) return; const only = COMP_NATION[name]; if (!only || only === rg.nation) st.pol[rg.nation].active = true; }
 // Sirvientes de la Sombra (PrintSheets "SP Minion1"): entran con un resultado de Alistar si el asentamiento NO está conquistado
 export const MINIONS = {
   saruman: { name: 'Saruman', nation: 'I', lead: 1, places: ['Orthanc'], dice: 1, note: 'Si Orthanc no está conquistada' },
@@ -235,7 +235,7 @@ function apply0(st, a) {
   if (a.die !== undefined && s === SH && st.dice[s][a.die]?.f === 'muster' && !st.dice[s][a.die].sp && ['move', 'attack', 'siege', 'sally'].includes(a.t)) { if (st.minions?.boca && st.msgrTurn !== st.turn) st.msgrTurn = st.turn; else st.gsTurn = st.turn; }
   switch (a.t) {
     case 'endCommunity': endCommunity(st); return;
-    case 'declare': { const r = st.fellowship.region; F.declareFellowship(st, r); ev(st, FP, `Declara la Comunidad en ${r}`, { region: r, kind: 'declare' }); const rg = REG[r]; if (rg.nation && NATIONS[rg.nation] && side(rg.nation) === FP && rg.settlement) { M.politicalAdvance(st, rg.nation, 0, true); if (['C', 'B'].includes(rg.settlement) && M.settlementOwner(st, r) === FP) st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1); } return; }
+    case 'declare': { const r = st.fellowship.region; F.declareFellowship(st, r); ev(st, FP, `Declara la Comunidad en ${r}`, { region: r, kind: 'declare' }); const rg = REG[r]; if (rg.nation && NATIONS[rg.nation] && side(rg.nation) === FP && ['C', 'B'].includes(rg.settlement)) { M.politicalAdvance(st, rg.nation, 0, true); if (['C', 'B'].includes(rg.settlement) && M.settlementOwner(st, r) === FP) st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1); } return; }
     case 'enterMordor': { const f = st.fellowship; f.known = f.region; f.progress = 0; f.mordorStep = 0; { const h = st.hunt; const eyes = h.used.filter((t) => t.v === 'eye'); h.pool = [...h.pool, ...eyes, ...h.special.map((nm) => ({ ...F.SPECIAL[nm], name: nm }))]; h.used = []; h.special = []; } ev(st, FP, 'La Comunidad entra en Mordor', { kind: 'mordor' }); return; }
     case 'assign': assignHunt(st, a.n); if (st.lome?.choose?.length) st.loreDefer = true; else LE.afterRoll(st); return;
     case 'pick': LE.pickDone(st, a.v); return;

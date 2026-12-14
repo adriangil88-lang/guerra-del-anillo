@@ -67,10 +67,12 @@ export function moveForces(st, from, to, mv) {
 
 // Capturar asentamiento al entrar en región sin defensores
 export function captureIfEnemy(st, r, s) {
-  const reg = REG[r]; if (!reg.settlement) return;
+  const reg = REG[r]; if (!reg.settlement || reg.settlement === 'fort') return; // Fortificación: no es asentamiento, no se captura
   const own = settlementOwner(st, r);
   if (own && own !== s && sideUnits(st, r, other(s)) === 0 && sideUnits(st, r, s) > 0) {
-    st.control = st.control || {}; st.control[r] = s;
+    st.control = st.control || {};
+    if (reg.nation && NATIONS[reg.nation] && side(reg.nation) === s) { delete st.control[r]; return; } // el dueño original lo recupera: se quita el indicador (sin avance político)
+    st.control[r] = s;
     // activación/avance política de la nación dueña
     const n = reg.nation; if (n && NATIONS[n]) politicalAdvance(st, n, 1, true);
   }
@@ -93,7 +95,7 @@ export function politicalAdvance(st, n, k = 1, forced = false) {
   p.active = true; p.step = Math.max(0, p.step - k); return true;
 }
 export function canRecruitIn(st, n, r) {
-  const reg = REG[r]; if (!reg.settlement || reg.nation !== n) return false;
+  const reg = REG[r]; if (!reg.settlement || reg.settlement === 'fort' || reg.nation !== n) return false; // Fortificación no es asentamiento: no se recluta
   if (!atWar(st, n)) return false;
   if (settlementOwner(st, r) !== side(n)) return false; // capturado por el enemigo
   if (r === 'Lórien' && st.lome?.on && st.lome.inPlay?.galadriel) return true; // Valor del Pueblo Élfico: Galadriel permite reclutar en Lórien aun asediada
