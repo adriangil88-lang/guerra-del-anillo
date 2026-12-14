@@ -88,3 +88,6 @@ img,canvas,svg{-webkit-user-drag:none;-webkit-touch-callout:none;-webkit-user-se
 /* iPad (vertical y horizontal): dock más ancho y botones táctiles grandes */
 @media(min-width:700px) and (max-width:1100px) and (min-height:700px){#game{display:flex;flex-direction:column}#dock{max-height:38vh;font-size:16px}#dock button,#actions button{min-height:46px;font-size:16px}.topbtns button{min-width:44px;min-height:44px}}
 @media(min-width:700px) and (max-width:1100px) and (orientation:landscape) and (min-height:700px){#game{display:grid;grid-template-columns:1fr 380px;grid-template-rows:auto 1fr}#dock{max-height:none}}
+
+/* zoom semántico: las fichas crecen al alejar el mapa y se afinan al acercarlo */
+.tkin{transform-box:fill-box;transform-origin:50% 100%;transform:scale(var(--zs,1))}

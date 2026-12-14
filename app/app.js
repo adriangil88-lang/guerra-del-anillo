@@ -62,7 +62,7 @@ let MTN = null; fetch('models/mountains.json').then((r) => r.json()).then((j) =>
 function ensureGL() { if (B3) return B3; B3 = new Board3D(wrap, { W, H, fov: FOV, ovW: 2845, board: 'board.jpg', models: 'models/', yaw: { C_Gandalf_el_Gris: -45 } }); B3.onFrame = placeLabels; return B3; }
 function killGL() { if (B3) { B3.destroy(); B3 = null; } lb3.innerHTML = ''; }
 function placeLabels() { if (!B3) return; lb3.querySelectorAll('.lb').forEach((el) => { const p = B3.project(+el.dataset.x, 0, +el.dataset.z + 26); if (!p) { el.style.display = 'none'; return; } el.style.display = ''; el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,0)`; }); }
-function setView() { stage.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`); place3d(); }
+function setView() { stage.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`); stage.style.setProperty('--zs', Math.max(0.8, Math.min(1.8, view.w / (W * 0.5))).toFixed(2)); place3d(); }
 function place3d() {
   wrap.classList.toggle('v3', V3.on && !GLok); wrap.classList.toggle('gl', useGL());
   if (useGL()) { u3.style.display = 'none'; tiltEl.style.transform = 'none'; ensureGL().setCamera({ x: view.x + view.w / 2, z: view.y + view.h / 2, dist: (view.h / 2) / Math.tan(FOV * Math.PI / 360), yaw: V3.yaw, el: elOf() }); return; }
@@ -160,12 +160,12 @@ function render() {
     if (nz) items.push({ n: 'NZ', r: 0, e: 0, l: nz });
     items.forEach((it, i) => { const ox = x - items.length * 62 + i * 124 + 62, oy = y + 40; const col = it.n === 'NZ' ? '#201020' : NC[it.n];
       const fp = 'EDNRG'.includes(it.n); const key = it.n === 'NZ' ? 'SH_NZ' : (fp ? 'FP_' : 'SH_') + it.n + '_' + (it.e > 0 ? 'e' : it.r > 0 ? 'r' : 'l');
-      g += `<g data-tk="${it.n}" transform="translate(${ox},${oy})">${GL ? '' : `<ellipse cx="0" cy="46" rx="52" ry="16" fill="${col}" stroke="#fff" stroke-width="5" opacity=".95"/>`}`;
+      g += `<g data-tk="${it.n}" transform="translate(${ox},${oy})"><g class="tkin">${GL ? '' : `<ellipse cx="0" cy="46" rx="52" ry="16" fill="${col}" stroke="#fff" stroke-width="5" opacity=".95"/>`}`;
       let chips = it.n === 'NZ' ? `☠${it.l}` : `${it.r ? '●' + it.r : ''}${it.r && it.e ? ' ' : ''}${it.e ? '◆' + it.e : ''}${it.l ? ' ⚑' + it.l : ''}`;
-      if (V3.on) { S3.push({ x: ox, y: oy + 30, w: 150, key, chips: chips.trim(), kind: it.n === 'NZ' ? 'nz' : 'unit', rg: r, n: it.n, r: it.r, e: it.e, l: it.l, col, gi: i, gn: items.length, ax: x, ay: y }); g += `</g>`; return; }
+      if (V3.on) { S3.push({ x: ox, y: oy + 30, w: 150, key, chips: chips.trim(), kind: it.n === 'NZ' ? 'nz' : 'unit', rg: r, n: it.n, r: it.r, e: it.e, l: it.l, col, gi: i, gn: items.length, ax: x, ay: y }); g += `</g></g>`; return; }
       g += `<image href="units/${key}.png" x="-75" y="-108" width="150" height="150"/>`;
       if (!chips) chips = ' ';
-      g += `<rect x="-${chips.length * 15 + 12}" y="40" width="${chips.length * 30 + 24}" height="44" rx="14" fill="#000" opacity=".72"/><text y="74" text-anchor="middle" font-size="38" font-weight="bold" fill="#fff" stroke="#000" stroke-width="1">${chips}</text></g>`; });
+      g += `<rect x="-${chips.length * 15 + 12}" y="40" width="${chips.length * 30 + 24}" height="44" rx="14" fill="#000" opacity=".72"/><text y="74" text-anchor="middle" font-size="38" font-weight="bold" fill="#fff" stroke="#000" stroke-width="1">${chips}</text></g></g>`; });
   }
   for (const r of Object.keys(G.besieged || {})) { const [x, y] = A(r); if (GL) { S3.push({ kind: 'siege', x, y }); continue; } g += `<circle cx="${x}" cy="${y}" r="150" fill="none" stroke="#ff4d3a" stroke-width="16" stroke-dasharray="30 14"/>`; }
   // Siervos de la Sombra en el mapa (miniaturas del mod)
