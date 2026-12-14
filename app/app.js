@@ -33,7 +33,7 @@ function makeMatch() { return newMatch({ lords: !!cfg.lords, wome: !!cfg.wome, l
 $('#startBtn').onclick = () => { if (cfg.vs === 'net') return openLobby(); Learn.setLevel(cfg.level); G = makeMatch(); oppMark = 0; UNDO = []; REPL.cur = []; REPL.last = []; save(); startGame(); };
 function save() { try { localStorage.setItem('wotr', JSON.stringify({ G, cfg })); } catch (e) {} }
 try { if (localStorage.getItem('wotr')) $('#resumeBtn').hidden = false; } catch (e) {}
-$('#resumeBtn').onclick = () => { try { const d = JSON.parse(localStorage.getItem('wotr')); G = d.G; cfg = d.cfg; oppMark = G.events.length; UNDO = []; REPL.cur = []; REPL.last = []; startGame(); } catch (e) { alert('No se pudo cargar'); } };
+$('#resumeBtn').onclick = () => { try { const d = JSON.parse(localStorage.getItem('wotr')); G = d.G; cfg = d.cfg; oppMark = resumeMark(); UNDO = []; REPL.cur = []; REPL.last = []; startGame(); } catch (e) { alert('No se pudo cargar'); } };
 $('#btnMenu').onclick = () => gameMenu(); $('#btnLayers').onclick = () => layersModal(); $('#btnTok').onclick = () => { LAY.units = !LAY.units; $('#btnTok').classList.toggle('on', !LAY.units); if (G) render(); };
 function homeSlots() { const el = $('#homeSlots'); if (!el) return; let sl = []; try { sl = JSON.parse(localStorage.getItem('wotr_slots') || '[]'); } catch (e) {}
   const cur = (() => { try { const d = JSON.parse(localStorage.getItem('wotr')); return d && d.G ? { name: `Autoguardado · ${SN[d.cfg.vs === 'ai' ? d.cfg.human : actorOf(d.G)]} · turno ${d.G.turn} · PV ${d.G.vp.FP}-${d.G.vp.SH}`, d } : null; } catch (e) { return null; } })();
@@ -310,6 +310,8 @@ function sceneGL(overlay) {
   { const mv = []; for (const u of UNOW) { if (u.i1 == null) continue; if (UPREV.some((p) => !p.u && p.n === u.n && Math.abs(p.x - u.x) < 3 && Math.abs(p.z - u.z) < 3 && (p.u = 1))) continue; let b = null, bd = 1e9; for (const p of UPREV) if (!p.u && p.n === u.n) { const d = Math.hypot(p.x - u.x, p.z - u.z); if (d < bd) { bd = d; b = p; } } if (b && bd > 3 && bd < 1500) { b.u = 1; mv.push({ u, dx: b.x - u.x, dz: b.z - u.z, o: items.slice(u.i0, u.i1).filter((it) => it.x !== undefined && it.z !== undefined).map((it) => [it, it.x, it.z]) }); } }
     cancelAnimationFrame(glTw); if (mv.length) { const t0 = performance.now(), D = 650 / (SET.speed || 1), B = ensureGL(); const f = (now) => { const k = Math.min(1, (now - t0) / D), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; for (const m of mv) for (const [it, ox, oz] of m.o) { it.x = ox + m.dx * (1 - e); it.z = oz + m.dz * (1 - e); } B.dirty = true; if (k < 1) glTw = requestAnimationFrame(f); }; f(t0); } }
 }
+// al reanudar, resalta lo que hizo el rival desde tu última acción
+function resumeMark() { try { if (cfg.vs === 'hot') return G.events.length; for (let i = G.events.length - 1; i >= 0; i--) if (G.events[i].side === cfg.human) return i + 1; } catch (e) {} return G.events.length; }
 function oppEvents() { if (!G) return []; const me = cfg.vs === 'hot' ? actorOf(G) : cfg.human; return G.events.slice(oppMark).filter((e) => e.side !== me && !e.secret); }
 
 function renderOppBar() { let b = document.getElementById('oppBar'); if (!b) { b = document.createElement('div'); b.id = 'oppBar'; b.style.cssText = 'position:absolute;left:6px;top:44px;z-index:4;max-width:62%;background:#000b;color:#f1e6cf;border-radius:8px;padding:4px 8px;font-size:12px;line-height:1.35;pointer-events:none'; const w = document.getElementById('stageWrap'); (w || document.body).appendChild(b); }
@@ -486,7 +488,7 @@ function settingsModal() {
 }
 const SLOTS = 5, getSlots = () => { try { return JSON.parse(localStorage.getItem('wotr_slots') || '[]'); } catch (e) { return []; } };
 const putSlots = (a) => { try { localStorage.setItem('wotr_slots', JSON.stringify(a)); return true; } catch (e) { return false; } };
-function loadData(d) { if (!d || !d.G || !d.cfg || !d.G.fellowship) throw new Error('formato'); G = d.G; cfg = d.cfg; oppMark = G.events.length; UNDO = []; REPL.cur = []; REPL.last = []; busy = false; closeModal(); save(); startGame(); }
+function loadData(d) { if (!d || !d.G || !d.cfg || !d.G.fellowship) throw new Error('formato'); G = d.G; cfg = d.cfg; oppMark = resumeMark(); UNDO = []; REPL.cur = []; REPL.last = []; busy = false; closeModal(); save(); startGame(); }
 function slotsModal(msg) {
   const inGame = !!G && !$('#game').hidden, sl = getSlots(), fmt = (t) => new Date(t).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   const rows = Array.from({ length: SLOTS }, (_, i) => { const x = sl[i]; return `<div class="logrow ${x ? (x.d.cfg.human || 'FP') : ''}"><b>Ranura ${i + 1}</b>${x ? ` · ${x.name}<br><small>${fmt(x.t)}</small>` : ' · vacía'}<div class="dlgrow" style="margin-top:6px">${x ? `<button data-a="load" data-i="${i}">Cargar</button>` : ''}${inGame ? `<button data-a="save" data-i="${i}">${x ? 'Sobrescribir' : 'Guardar aquí'}</button>` : ''}${x ? `<button data-a="del" data-i="${i}">Borrar</button>` : ''}</div></div>`; }).join('');
@@ -657,7 +659,7 @@ function openAI() { const st = Learn.stats();
   $('#aiReset').onclick = () => { Learn.reset(); closeModal(); }; }
 if ($('#aiBtn')) $('#aiBtn').onclick = openAI;
 { const upd = () => { $('#aiOpts').style.display = cfg.vs === 'hot' ? 'none' : ''; $('#lvlBox').style.display = cfg.vs === 'ai' ? '' : 'none'; $('#startBtn').textContent = cfg.vs === 'net' ? 'Online: crear o unirse' : 'Empezar partida'; $('#aiBtn').style.display = cfg.vs === 'net' ? 'none' : ''; }; document.querySelectorAll('#modeSeg button').forEach((b) => b.addEventListener('click', upd)); upd(); }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../', updateViaCache: 'none' }).catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../', updateViaCache: 'none' }).then((reg) => { const upd = () => { try { reg.update(); } catch (e) {} }; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') upd(); }); window.addEventListener('pageshow', upd); setInterval(upd, 30 * 60 * 1000); }).catch(() => {});
 window.__dbg = { step: (a) => step(a), onRegion: (r) => onRegion(r), pick: (a) => armyPick(a), B3: () => B3, sv: (v) => { Object.assign(view, v); setView(); }, B3x: 0, zoom, get G() { return G; }, cfg: () => cfg, render: () => render() };
 
 $('#btnView').onclick = () => {
