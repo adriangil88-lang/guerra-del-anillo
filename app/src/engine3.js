@@ -2,8 +2,9 @@
 import { REG, NATIONS, side, roll, FP, SH, altOn, ALT_ID, DICE_FACES_FP } from './engine1.js';
 import CH from './characters.js';
 import * as RV from './rivendell.js';
-import { chooseCombatCard, applyCardFx, combatName } from './combatcards.js';
+import { chooseCombatCard, applyCardFx, combatName, combatNames } from './combatcards.js';
 import * as WC from './wome_ctb.js';
+import * as PL from './policy.js';
 import * as WM from './wome.js';
 import CT from './cardtext.js';
 import { cardKey } from './cards.js';
@@ -11,8 +12,8 @@ import { other, unitsAt, leadersAt, sideUnits, moveForces, captureIfEnemy, enfor
 
 const units = (st, r) => Object.values(st.units[r] || {}).reduce((a, u) => a + u.r + u.e, 0);
 export function sideForce(st, r, s) { // fuerza combatiente de un bando en la región
-  let reg = 0, elite = 0, lead = 0, strBonus = 0; const nations = [];
-  for (const [n, x] of Object.entries(st.units[r] || {})) if (side(n) === s && x.r + x.e > 0) { reg += x.r; elite += x.e; nations.push(n); }
+  let reg = 0, elite = 0, lead = 0, strBonus = 0; const nations = [], eliteN = {};
+  for (const [n, x] of Object.entries(st.units[r] || {})) if (side(n) === s && x.r + x.e > 0) { reg += x.r; elite += x.e; nations.push(n); eliteN[n] = x.e; }
   for (const [n, c] of Object.entries(st.leaders[r] || {})) if (side(n) === s) lead += c;
   if (s === SH) lead += st.nazgul[r] || 0;
   if (s === FP && units(st, r) > 0) for (const [nm, c] of Object.entries(st.comp || {})) if (c.region === r) lead += CH.companions[nm]?.lead || 0;
@@ -25,12 +26,19 @@ export function sideForce(st, r, s) { // fuerza combatiente de un bando en la re
       if (L.inPlay.galadriel && r === 'Lórien') lead += 2; }
     else { if (L.inPlay.balrog && pos.balrog === r) { lead += 3; strBonus = 2; }                             // Balrog: Liderazgo 3; Llama de Udûn: +2 a la fuerza (máx. 5 dados)
       if (L.inPlay.gothmog && pos.gothmog === r) lead += 1; } }
-  return { reg, elite, units: reg + elite, lead, nations, strBonus };
+  return { reg, elite, units: reg + elite, lead, nations, strBonus, eliteN };
 }
 
 function distTo(a, b) { const d = { [a]: 0 }; const q = [a]; while (q.length) { const x = q.shift(); if (x === b) return d[x]; if (d[x] >= 3) continue; for (const y of REG[x].adj) if (d[y] === undefined) { d[y] = d[x] + 1; q.push(y); } } return 9; }
 export function minionLeadHere(st, r) { let l = 0, n = 0; const ML = { rey: 2, saruman: 1, boca: 3, jefe: 1, bocaN: 2 }; for (const [k, v] of Object.entries(st.minions || {})) if (v === r) { l += ML[k] || 1; n++; }
   const L = st.lome; if (L?.on) { if (L.inPlay.balrog && L.pos?.balrog === r) { l += 3; n++; } if (L.inPlay.gothmog && L.pos?.gothmog === r) { l += 1; n++; } } return { lead: l, n }; }
+const ML_ = { rey: 2, saruman: 1, boca: 3, jefe: 1, bocaN: 2 }, MN_NAME = { rey: 'Rey Brujo', saruman: 'Saruman', boca: 'Boca de Sauron', jefe: 'Jefe', bocaN: 'Boca de Sauron' };
+export function targetOpts(st, r, name) {
+  const o = [];
+  if (name === 'Palabras de poder' || name === 'Ataque poderoso') { for (const [n, c] of Object.entries(st.comp || {})) if (c.region === r && (name === 'Palabras de poder' || (CH.companions[n]?.lead || 0) > 0)) o.push({ id: n, label: `${n} (Liderazgo ${CH.companions[n]?.lead || 0})`, lead: CH.companions[n]?.lead || 0 }); }
+  else { for (const [k, v] of Object.entries(st.minions || {})) if (v === r) o.push({ id: k, label: `${MN_NAME[k] || k} (Liderazgo ${ML_[k] || 1})`, lead: ML_[k] || 1 });
+    if (name === 'Servidor de la Sombra') { const L = st.lome; if (L?.on) { if (L.inPlay.balrog && L.pos?.balrog === r) o.push({ id: 'balrog', label: 'El Balrog (Liderazgo 3)', lead: 3 }); if (L.inPlay.gothmog && L.pos?.gothmog === r) o.push({ id: 'gothmog', label: 'Gothmog (Liderazgo 1)', lead: 1 }); } } }
+  return o; }
 export function sideLeadersOnly(st, r, s) { let n = 0; for (const [k, c] of Object.entries(st.leaders[r] || {})) if (side(k) === s) n += c; return n; }
 // Una ronda de combate. opts: {hitAtt (5|6), hitDef(5), modAtt, modDef, maxDefDice, maxAttDice}
 export function combatRound(st, r, attSide, opts = {}) {
@@ -54,14 +62,16 @@ export function combatRound(st, r, attSide, opts = {}) {
     const conv = Math.min(auto, fails.length); hits += conv; fails = fails.slice(conv);
     const rr = ex.noLead ? 0 : Math.min(5, Math.max(0, F.lead - auto - (ex.leadLoss || 0)), fails.length); const ok0 = ok; const okr = (d) => d === 6 || (d !== 1 && d + (mod || 0) + (ex.leadMod || 0) >= need);
     const redo = []; let redoHits = conv;
+    if (ex.terror) { const succ = dice.filter(ok).length - 0; const again = []; let nh = 0; for (let i = 0; i < succ; i++) { const d = roll(st); again.push(d); if (ok(d)) nh++; } hits = conv + nh; redo.push(...again); redoHits = conv + nh; }
     for (let i = 0; i < rr; i++) { const d = roll(st); redo.push(d); if (okr(d)) { hits++; redoHits++; } }
     return { hits, dice, redo, self, redoHits };
   };
-  const ra = one(A, opts.hitAtt ?? 5, opts.modAtt, opts.maxAttDice, opts.onesSelf === 'A', { auto: opts.leadAutoA || 0, leadMod: opts.leadModA, leadLoss: opts.leadLossA, noLead: opts.noLeadA });
-  const rd = one(D, opts.hitDef ?? 5, opts.modDef, opts.maxDefDice, opts.onesSelf === 'D', { auto: opts.leadAutoD || 0, leadMod: opts.leadModD, leadLoss: opts.leadLossD, noLead: opts.noLeadD });
+  const ra = one(A, opts.hitAtt ?? 5, opts.modAtt, opts.maxAttDice, opts.onesSelf === 'A', { auto: opts.leadAutoA || 0, leadMod: opts.leadModA, leadLoss: opts.leadLossA, noLead: opts.noLeadA, terror: opts.terrA });
+  const rd = one(D, opts.hitDef ?? 5, opts.modDef, opts.maxDefDice, opts.onesSelf === 'D', { auto: opts.leadAutoD || 0, leadMod: opts.leadModD, leadLoss: opts.leadLossD, noLead: opts.noLeadD, terror: opts.terrD });
   if (opts.noQuarter === 'A' && ra.hits >= 1) ra.hits++; if (opts.noQuarter === 'D' && rd.hits >= 1) rd.hits++;
   rd.hits += ra.self; ra.hits += rd.self;
   ra.hits += opts.autoA || 0; rd.hits += opts.autoD || 0;
+  if (opts.great) { const ua = Math.max(0, A.units - rd.hits), ud = Math.max(0, D.units - ra.hits); if (opts.great === 'A' && ua > 0 && ua >= 2 * ud) ra.hits++; if (opts.great === 'D' && ud > 0 && ud >= 2 * ua) rd.hits++; } // Gran hueste: tras retirar bajas, al menos el doble
   if (opts.cancel === 'A' && rd.hits >= 2) rd.hits--; if (opts.cancel === 'D' && ra.hits >= 2) ra.hits--;
   out.attHits = ra.hits; out.defHits = rd.hits; out.rolls = { att: ra, def: rd };
   return out;
@@ -98,9 +108,14 @@ export function applyHits(st, r, s, hits, prefer = null) {
 }
 
 // Política automática (primera versión): decisiones del jugador se añadirán como estados pendientes
+// (prior heurístico = sólo arranque en frío; la decisión sale de la política aprendida, policy.js)
+const bin = (st, sd, key, ctx, labels, h) => PL.choose(st, sd, key, ctx, labels, h ? [0, 1.2] : [1.2, 0]) === 1;
+const c0name = (B, slot) => B.picks[slot === 'A' ? 'cardA' : 'cardD']?.name || '';
 const pol = {
-  defRetreat: (st, r, rounds, A, D) => D.units + 0.5 * D.lead <= A.units + 0.5 * A.lead,
-  attCease: (st, r, rounds, A, D) => A.units + 0.5 * A.lead < 0.5 * (D.units + 0.5 * D.lead),
+  defRetreat: (st, r, rounds, A, D, sd) => bin(st, sd, 'retreat', PL.bucket(D.units + 0.5 * D.lead, A.units + 0.5 * A.lead) + 'r' + Math.min(rounds, 3), ['stay', 'go'], D.units + 0.5 * D.lead <= (st.bpar?.[sd]?.ret ?? 1) * (A.units + 0.5 * A.lead)),
+  attCease: (st, r, rounds, A, D, sd) => bin(st, sd, 'cease', PL.bucket(A.units + 0.5 * A.lead, D.units + 0.5 * D.lead) + 'r' + Math.min(rounds, 3), ['go on', 'stop'], A.units + 0.5 * A.lead < (st.bpar?.[sd]?.cease ?? 0.5) * (D.units + 0.5 * D.lead)),
+  fieldRetreat: (st, sd, D2, A2) => bin(st, sd, 'fretreat', PL.bucket(D2.units + 0.5 * D2.lead, A2.units + 0.5 * A2.lead), ['stay', 'go'], (D2.units + 0.5 * D2.lead) < 0.6 * (A2.units + 0.5 * A2.lead)),
+  count: (st, sd, key, max, h, ctx = '') => { const labs = []; for (let i = 0; i <= max; i++) labs.push(String(i)); return +labs[PL.choose(st, sd, key, ctx, labs, labs.map((_, i) => -0.4 * Math.abs(i - h)))]; },
 };
 export function cleanupSieges(st) {
   for (const r of Object.keys(st.besieged || {})) {
@@ -117,12 +132,15 @@ function trimGarrison(st, r, s) { // máx 5 unidades de ejército dentro del Bal
 
 // ---- Batalla como máquina de estados (pausa para decisiones de humanos) ----
 const isHuman = (st, sd) => (st.humans || []).includes(sd);
-function mkctx(st, r, me, slot, A, D) { const mine = slot === 'A' ? A : D, opp = slot === 'A' ? D : A; return { r, mine, opp, mySlot: slot, myRoleDef: slot === 'D', defIsOpp: slot === 'A', stronghold: isStronghold(r), fellowshipHere: st.fellowship.region === r, companionsHere: Object.values(st.comp || {}).filter((c) => c.region === r).length, compNames: Object.entries(st.comp || {}).filter(([, c]) => c.region === r).map(([n]) => n), compLead: Object.entries(st.comp || {}).filter(([, c]) => c.region === r).reduce((a, [n]) => a + (CH.companions[n]?.lead || 0), 0), leadersHere: sideLeadersOnly(st, r, me), nazLead: st.nazgul[r] || 0, hobbit: Object.entries(st.comp || {}).some(([n, c]) => c.region === r && ['Merry', 'Pippin'].includes(n)) || (st.fellowship.region === r && st.fellowship.members.some((m) => ['Merry', 'Pippin'].includes(m))), oppMinion: Object.values(st.minions || {}).includes(r), canScout: !!retreatDest(st, r, me, mine) && !st.besieged[r], enemyNaz: 0, enemyLead: (slot === 'A' ? D : A).lead, oppCompMax: Math.max(0, ...Object.entries(st.comp || {}).filter(([, c]) => c.region === r && me === SH).map(([n]) => CH.companions[n]?.lead || 0)), minionN: minionLeadHere(st, r).n, minionLead: minionLeadHere(st, r).lead, durinOk: (st.lome?.on && st.lome.inPlay.balrog && st.lome.pos?.balrog === r) || (me === SH && ((slot === 'A' ? D : A) && distTo(r, 'Moria') <= 2)), nationFP: REG[r].nation && NATIONS[REG[r].nation] && side(REG[r].nation) === FP }; }
+function mkctx(st, r, me, slot, A, D) { const mine = slot === 'A' ? A : D, opp = slot === 'A' ? D : A; return { r, mine, opp, mySlot: slot, myRoleDef: slot === 'D', defIsOpp: slot === 'A', stronghold: isStronghold(r), fellowshipHere: st.fellowship.region === r, companionsHere: Object.values(st.comp || {}).filter((c) => c.region === r).length, compNames: Object.entries(st.comp || {}).filter(([, c]) => c.region === r).map(([n]) => n), compLead: Object.entries(st.comp || {}).filter(([, c]) => c.region === r).reduce((a, [n]) => a + (CH.companions[n]?.lead || 0), 0), leadersHere: sideLeadersOnly(st, r, me), nazLead: st.nazgul[r] || 0, hobbit: Object.entries(st.comp || {}).some(([n, c]) => c.region === r && ['Merry', 'Pippin'].includes(n)) || (st.fellowship.region === r && st.fellowship.members.some((m) => ['Merry', 'Pippin'].includes(m))), oppMinion: Object.values(st.minions || {}).includes(r), canScout: !!retreatDest(st, r, me, mine) && !st.besieged[r], enemyNaz: 0, enemyLead: (slot === 'A' ? D : A).lead, oppCompMax: Math.max(0, ...Object.entries(st.comp || {}).filter(([, c]) => c.region === r && me === SH).map(([n]) => CH.companions[n]?.lead || 0)), minionN: minionLeadHere(st, r).n, minionLead: minionLeadHere(st, r).lead, durinOk: (st.lome?.on && st.lome.inPlay.balrog && st.lome.pos?.balrog === r) || (me === SH && ((slot === 'A' ? D : A) && distTo(r, 'Moria') <= 2)), nationFP: REG[r].nation && NATIONS[REG[r].nation] && side(REG[r].nation) === FP, st, side: me, field: !st.battle?.siege, sally: !!st.battle?.sally, siege: !!st.battle?.siege }; }
 export function playableCombat(st, sd, slot) {
   const r = st.battle.r; const A = sideForce(st, r, st.battle.att), D = sideForce(st, r, st.battle.def);
   if (sd === FP && r === 'Minas Tirith' && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) return [];
   const ctx = mkctx(st, r, sd, slot, A, D); const out = [];
-  for (const h of st.cards[sd].hand) { const nm = combatName(sd, h); const e = COMBAT_REQ(nm); if (e && e.req(ctx)) out.push({ card: h, name: nm }); }
+  for (const h of st.cards[sd].hand) for (const nm of combatNames(sd, h)) { const e = COMBAT_REQ(nm); if (e && e.req(ctx)) out.push({ card: h, name: nm }); }
+  const pk = st.battle.picks || {}, ep = (slot === 'A' ? pk.cardD : pk.cardA)?.name, mp = (slot === 'A' ? pk.cardA : pk.cardD)?.name;
+  if (slot === 'D' && pk.cardA?.name === 'Retreat') return [];
+  if (ep === 'Trapped!' && sd === FP) return out.filter((o) => o.name !== 'Retreat');
   return out;
 }
 import { COMBAT } from './combatcards.js';
@@ -152,11 +170,11 @@ export function battleRun(st) {
       const A = sideForce(st, r, att), D = sideForce(st, r, def);
       if (B.holds && isStronghold(r) && !st.besieged[r] && D.units > 0) {
         if (isHuman(st, def) && B.picks.retreat === undefined) { B.wait = { side: def, kind: 'retreat' }; return; }
-        const go = B.picks.retreat !== undefined ? B.picks.retreat : pol.defRetreat(st, r, B.rounds, A, D);
+        const go = B.picks.retreat !== undefined ? B.picks.retreat : pol.defRetreat(st, r, B.rounds, A, D, def);
         B.picks.retreat = undefined;
         if (go) { st.besieged[r] = { def }; trimGarrison(st, r, def); B.log.push({ ended: 'siege' }); return battleEnd(st); }
       }
-      B.step = 'cards'; B.picks.cardA = undefined; B.picks.cardD = undefined;
+      B.step = 'cards'; B.picks.cardA = undefined; B.picks.cardD = undefined; B.trapRound = false;
     }
     if (B.step === 'cards') {
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) {
@@ -164,9 +182,15 @@ export function battleRun(st) {
         const opts = B.noCards?.[sd] ? [] : playableCombat(st, sd, slot);
         if (!opts.length) { B.picks[key] = null; continue; }
         if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'card', slot, options: opts }; return; }
-        const A = sideForce(st, r, att), D = sideForce(st, r, def); const ch = (sd === FP && r === 'Minas Tirith' && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) ? null : chooseCombatCard(st, sd, mkctx(st, r, sd, slot, A, D)); B.picks[key] = ch ? { card: ch, name: combatName(sd, ch) } : null;
+        const A = sideForce(st, r, att), D = sideForce(st, r, def); const ch = (sd === FP && r === 'Minas Tirith' && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) ? null : chooseCombatCard(st, sd, mkctx(st, r, sd, slot, A, D)); B.picks[key] = ch ? { card: ch, name: ch.nm || combatName(sd, ch) } : null;
       }
-      B.step = 'ctb'; B.ctbNow = { [att]: [], [def]: [] };
+      for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['n' + slot] !== undefined) continue; if (!['Asalto implacable', 'Embestida'].includes(c.name)) continue;
+        if (isHuman(st, sd)) { const F0 = sideForce(st, r, sd); B.wait = { side: sd, kind: 'selfN', slot, name: c.name, max: Math.min(c.name === 'Asalto implacable' ? 2 : 4, F0.units) }; return; } }
+      for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['t' + slot] !== undefined) continue; if (!['Hoja del Oesternesse', 'Palabras de poder', 'Servidor de la Sombra', 'Ataque poderoso'].includes(c.name)) continue;
+        const to = targetOpts(st, r, c.name); if (to.length <= 1) { B.picks['t' + slot] = to[0]?.id ?? null; continue; }
+        if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'target', slot, name: c.name, options: to }; return; }
+        { const mxl = Math.max(...to.map((o) => o.lead || 0)); B.picks['t' + slot] = to[PL.choose(st, sd, 'target', c.name, to.map((o) => String(o.id)), to.map((o) => ((o.lead || 0) === mxl ? 0.8 : 0)))].id; } }
+      B.step = 'ctb'; B.ctbNow = { [att]: [], [def]: [] }; B.bu = {};
     }
     if (B.step === 'ctb') {
       B.ctbUsed ||= { [att]: [], [def]: [] };
@@ -176,18 +200,30 @@ export function battleRun(st) {
         if (!av.length) { B.picks[key] = null; continue; }
         if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'ctb', slot, options: av }; return; }
         const A = sideForce(st, r, att), D = sideForce(st, r, def); const mine = slot === 'A' ? A : D, opp = slot === 'A' ? D : A;
-        B.picks[key] = av.find((t) => !['The Terror of the Dead', 'The Forest Is Rising'].includes(t) || mine.units < opp.units) || null;
+        { const ok = av.filter((t) => !['The Terror of the Dead', 'The Forest Is Rising'].includes(t) || mine.units < opp.units), labs = [...ok, 'none'], c0 = PL.choose(st, sd, 'ctb', PL.bucket(mine.units, opp.units), labs, labs.map((_, i) => (i === 0 ? 0.8 : 0))); B.picks[key] = labs[c0] === 'none' ? null : labs[c0]; }
       }
       for (const [sd, key] of [[att, 'ctbA'], [def, 'ctbD']]) if (B.picks[key]) { B.ctbUsed[sd].push(B.picks[key]); B.ctbNow[sd].push(B.picks[key]); }
+      B.step = 'bu';
+    }
+    if (B.step === 'bu') {
+      B.bu ||= {};
+      for (const sd of [att, def]) { if (!(B.ctbNow?.[sd] || []).includes('Borne up on the Wind')) continue; const S = (B.bu[sd] ||= { sel: [], done: false });
+        while (!S.done) { const cand = WC.buCands(st, r, S.sel); if (S.sel.length >= 2 || !cand.length) { S.done = true; break; }
+          if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'target', key: 'buPick', name: 'Alzados por el viento: unidad a transportar', options: [...cand, { id: 'stop', label: 'No transportar más', lead: 0 }] }; return; }
+          { const labs = [...cand.map((o) => String(o.id)), 'stop'], c0 = PL.choose(st, sd, 'bu', S.sel.length, labs, labs.map((_, i) => (i === 0 ? 0.8 : 0))); if (labs[c0] === 'stop') { S.done = true; break; } S.sel.push(cand[c0].id); } } }
+      for (const [sd, slot] of [[att, 'A'], [def, 'D']]) { if (!(B.ctbNow?.[sd] || []).includes('Fierce Folk') || B.picks['ff' + sd] !== undefined) continue; const mx = st.wome?.fig?.dunl?.[r] || 0;
+        if (isHuman(st, sd) && mx > 0) { B.wait = { side: sd, kind: 'selfN', key: 'ff' + sd, slot, name: 'Gente feroz: Dunlendinos a eliminar como máximo (1 impacto cancelado por cada uno)', max: mx }; return; } B.picks['ff' + sd] = pol.count(st, sd, 'ffcap', mx, mx); }
       B.step = 'roll';
     }
     if (B.step === 'roll') {
       const A = sideForce(st, r, att), D = sideForce(st, r, def);
-      const opts = { ...(B.penA ? { maxAttDice: Math.max(1, A.units - B.penA) } : {}), hitAtt: B.siege || (B.holds && (isStronghold(r) || isCity(r)) && B.rounds === 1) ? 6 : 5 }; const used = []; const flags = { A: {}, D: {} };
-      const SPECIAL = ['scout', 'mumakil', 'hauntPost', 'forest', 'cancelEnemyCard', 'lossLead', 'leadMod', 'noLeadEnemy', 'leadLossEnemy', 'leadLossSelf', 'lessDiceEnemy', 'preElite', 'preLead', 'postElite', 'selfPre', 'selfPost', 'heroic', 'deadly', 'leadAuto', 'minionKill', 'orderly', 'durin', 'fear'];
+      const opts = { ...(B.penA ? { maxAttDice: Math.max(1, Math.min(5, A.units) - B.penA) } : {}), ...(B.penD ? { maxDefDice: Math.max(1, Math.min(5, D.units) - B.penD) } : {}), hitAtt: B.siege || (B.holds && (isStronghold(r) || isCity(r)) && B.rounds === 1) ? 6 : 5 }; const used = []; const flags = { A: {}, D: {} };
+      const SPECIAL = ['scout', 'mumakil', 'hauntPost', 'forest', 'cancelEnemyCard', 'lossLead', 'leadMod', 'noLeadEnemy', 'leadLossEnemy', 'leadLossSelf', 'lessDiceEnemy', 'preElite', 'preLead', 'postElite', 'selfPre', 'selfPost', 'heroic', 'deadly', 'leadAuto', 'minionKill', 'orderly', 'durin', 'fear', 'skull', 'shield', 'fury', 'killNazE', 'killLeaderE', 'killRegSelf', 'killCompSelf', 'drawStrat', 'healCorr', 'noCasualties', 'trapped', 'cardRes', 'extraRound', 'discEnemy'];
       const fxs = { A: null, D: null };
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue;
-        fxs[slot] = applyCardFx(st, sd, pk.card, mkctx(st, r, sd, slot, A, D)); used.push({ side: sd, name: pk.name }); }
+        const cx = mkctx(st, r, sd, slot, A, D), tg = B.picks['t' + slot], to = targetOpts(st, r, pk.name).find((x) => x.id === tg);
+        if (to && pk.name === 'Palabras de poder') cx.oppCompMax = to.lead; if (to && pk.name === 'Servidor de la Sombra') cx.minionLead = to.lead; if (to && pk.name === 'Ataque poderoso') cx.compLead = to.lead; B.tgt = { ...(B.tgt || {}), [slot]: tg };
+        fxs[slot] = applyCardFx(st, sd, pk.card, cx, pk.name); used.push({ side: sd, name: pk.name }); }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { if (!B.picks[key] || !fxs[slot]) continue; // persistentes alt. que reaccionan a jugar carta de combate
         if (sd === FP && altOn(st, FP, 'Captains of the Free Peoples') && Object.values(st.comp || {}).some((c) => c.region === r)) { applyHits(st, r, other(sd), 1); }
         if (sd === SH && altOn(st, SH, 'The Power of Minas Morgul') && (st.nazgul[r] || 0) > 0 && !B.mmDrew) { B.mmDrew = true; cardsDraw(st); } }
@@ -201,6 +237,8 @@ export function battleRun(st) {
           else if (k === 'leadLossEnemy') opts[me ? 'leadLossD' : 'leadLossA'] = (opts[me ? 'leadLossD' : 'leadLossA'] || 0) + v;
           else if (k === 'noLeadEnemy') { if (v) opts[me ? 'noLeadD' : 'noLeadA'] = true; }
           else if (k === 'lessDiceEnemy') { const E = me ? D : A; opts[me ? 'maxDefDice' : 'maxAttDice'] = Math.max(1, E.units - v); }
+          else if (k === 'terrorEnemy') { if (v) opts[me ? 'terrD' : 'terrA'] = true; }
+          else if (k === 'narrow') { opts.maxAttDice = Math.min(opts.maxAttDice ?? 5, v); opts.maxDefDice = Math.min(opts.maxDefDice ?? 5, v); }
           else if (k === 'cancelEnemyCard') {}
           else if (SPECIAL.includes(k)) flags[slot][k] = v; else if (k === 'modA') opts.modAtt = (opts.modAtt || 0) + v; else if (k === 'modD') opts.modDef = (opts.modDef || 0) + v; else if (k === 'maxA') opts.maxAttDice = v; else if (k === 'maxD') opts.maxDefDice = v; else opts[k] = v; } }
       const extra = [];
@@ -210,7 +248,7 @@ export function battleRun(st) {
       const dead = () => sideForce(st, r, att).units === 0 || sideForce(st, r, def).units === 0;
       // ataques/impactos previos a la tirada
       for (const [sd, slot, en] of slots) { const f = flags[slot]; if (!f) continue;
-        if (f.selfPre) { applyHits(st, r, sd, f.selfPre); opts[slot === 'A' ? 'modAtt' : 'modDef'] = (opts[slot === 'A' ? 'modAtt' : 'modDef'] || 0) + f.selfPre; extra.push({ side: sd, self: f.selfPre }); }
+        if (f.selfPre !== undefined) { const nP = Math.min(B.picks['n' + slot] ?? pol.count(st, sd, 'selfPre', Math.min(4, sideForce(st, r, sd).units), Math.round(f.selfPre * ((st.bpar?.[sd]?.self ?? 0.5) / 0.5)), c0name(B, slot)), sideForce(st, r, sd).units); if (nP > 0) { applyHits(st, r, sd, nP); opts[slot === 'A' ? 'modAtt' : 'modDef'] = (opts[slot === 'A' ? 'modAtt' : 'modDef'] || 0) + nP; extra.push({ side: sd, self: nP }); } }
         if (f.durin) { const h = xdice(3, (d) => d >= 4); if (h) applyHits(st, r, en, h); extra.push({ side: sd, pre: h, durin: true }); }
         if (dead()) break;
         if (f.preElite || f.preLead) { const F = sideForce(st, r, sd); const n = Math.min(5, f.preElite ? F.elite : F.lead); const h = xdice(n, (d) => d >= 5); if (h) applyHits(st, r, en, h); extra.push({ side: sd, pre: h }); }
@@ -227,10 +265,24 @@ export function battleRun(st) {
         if (pick) { RV.kill(st, pick[0], r); res[key] = Math.max(0, h - pick[1]); extra.push({ side: sd, heroic: pick[0] }); }
         else if (ldr) { st.leaders[r][ldr[0]]--; if (!st.leaders[r][ldr[0]]) delete st.leaders[r][ldr[0]]; res[key] = h - 1; extra.push({ side: sd, heroic: 'líder' }); } }
       for (const [sd, slot] of slots) { if (!flags[slot].orderly) continue; const key = slot === 'A' ? 'defHits' : 'attHits'; if (res[key] > 0) { res[key]--; B.forceStop = B.forceStop || {}; B.forceStop[sd] = true; extra.push({ side: sd, orderly: 1 }); } }
-      for (const [sd, slot] of slots) for (const t of B.ctbNow?.[sd] || []) { const lg = WC.ctbMid(st, r, sd, t, slot === 'A' ? 'attHits' : 'defHits', slot === 'A' ? 'defHits' : 'attHits', res); if (lg.cancel || lg.plus) extra.push(lg); }
+      for (const [sd, slot] of slots) for (const t of B.ctbNow?.[sd] || []) { const lg = WC.ctbMid(st, r, sd, t, slot === 'A' ? 'attHits' : 'defHits', slot === 'A' ? 'defHits' : 'attHits', res, B.picks['ff' + sd]); if (lg.cancel || lg.plus) extra.push(lg); }
       if (flags.A.fear) res.defHits += (res.rolls.def.dice.concat(res.rolls.def.redo)).filter((d) => d === 6).length; if (flags.D.fear) res.attHits += (res.rolls.att.dice.concat(res.rolls.att.redo)).filter((d) => d === 6).length;
       if (flags.A.mumakil && res.attHits > res.defHits) res.attHits++; if (flags.D.mumakil && res.defHits > res.attHits) res.defHits++;
       if (flags.A.forest && res.attHits >= 1) res.attHits += 2; if (flags.D.forest && res.defHits >= 1) res.defHits += 2;
+      for (const [sd, slot] of slots) { const f = flags[slot]; const sk = (f.skull || 0) + (f.fury ? Math.min(3, Math.max(0, used.length - 1)) : 0); if (sk) { res[slot === 'A' ? 'attHits' : 'defHits'] += sk; extra.push({ side: sd, skull: sk }); } }
+      for (const [sd, slot] of slots) { const f = flags[slot]; if (!f.shield) continue; const key = slot === 'A' ? 'defHits' : 'attHits'; const k = Math.min(f.shield, res[key]); res[key] -= k; extra.push({ side: sd, shield: k }); }
+      for (const [sd, slot, en] of slots) { const f = flags[slot];
+        if (f.killNazE && (st.nazgul[r] || 0) > 0) { st.nazgul[r]--; if (!st.nazgul[r]) delete st.nazgul[r]; st.reserves.S.z = (st.reserves.S.z || 0) + 1; extra.push({ side: sd, killNaz: 1 }); }
+        if (f.killLeaderE) { const l = Object.entries(st.leaders[r] || {}).find(([k, c]) => side(k) === en && c > 0); if (l) { st.leaders[r][l[0]]--; if (!st.leaders[r][l[0]]) delete st.leaders[r][l[0]]; extra.push({ side: sd, killLeader: l[0] }); } }
+        if (f.killRegSelf) { const n = Object.keys(st.units[r] || {}).find((k) => side(k) === sd && st.units[r][k].r > 0); if (n) { st.units[r][n].r--; st.reserves[n].r++; extra.push({ side: sd, killReg: n }); } }
+        if (f.killCompSelf) { const cn = Object.keys(st.comp || {}).filter((n) => st.comp[n].region === r).sort((a, b) => (CH.companions[a]?.level || 0) - (CH.companions[b]?.level || 0))[0]; if (cn) { RV.kill(st, cn, r); extra.push({ side: sd, heroic: cn }); } }
+        if (f.drawStrat) for (let q = 0; q < f.drawStrat; q++) { const c = st.cards[sd]; if (c.strat.length) c.hand.push({ d: 'strat', i: c.strat.pop() }); }
+        if (f.healCorr) st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1);
+        if (f.trapped) B.trapRound = true;
+        if (f.extraRound) { B.extraRound = true; extra.push({ side: sd, extraRound: 1 }); }
+        if (f.discEnemy) { B.disc ||= {}; B.disc[en] = (B.disc[en] || 0) + f.discEnemy; }
+        if (f.cardRes) for (let q = 0; q < f.cardRes; q++) st.dice[sd].push({ f: 'card', used: false, tmp: true }); }
+      if (slots.some(([, slot]) => flags[slot].noCasualties)) { res.attHits = 0; res.defHits = 0; extra.push({ noCasualties: 1 }); }
       const ld = applyHits(st, r, def, res.attHits); const la = applyHits(st, r, att, res.defHits);
       // Hálito negro
       for (const [sd, slot, en] of slots) { if (!flags[slot].hauntPost) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; if (rh < 1) continue;
@@ -240,13 +292,13 @@ export function battleRun(st) {
         else if (cn.length) { RV.kill(st, cn[0][0], r); extra.push({ side: sd, haunt: cn[0][0] }); } }
       // Golpe mortal: un Nazgûl adicional si la repetición del líder impacta
       for (const [sd, slot, en] of slots) { if (!flags[slot].deadly) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; if (rh >= 1 && en === SH && !(st.nazgul[r] > 0) && Object.keys(st.minions || {}).find((x) => st.minions[x] === r)) { const k = Object.keys(st.minions).find((x) => st.minions[x] === r); const MN = { saruman: ['I', 1], rey: ['S', 2], boca: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2] }[k]; delete st.minions[k]; const l = st.leaders[r]; if (l?.[MN[0]]) { l[MN[0]] = Math.max(0, l[MN[0]] - MN[1]); if (!l[MN[0]]) delete l[MN[0]]; } extra.push({ side: sd, deadly: k }); } else if (rh >= 1 && en === SH && st.nazgul[r] > 0) { st.nazgul[r]--; if (!st.nazgul[r]) delete st.nazgul[r]; st.reserves.S.z++; extra.push({ side: sd, deadly: 'nazgul' }); } }
-      for (const [sd, slot, en] of slots) { if (!flags[slot].minionKill) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; const k = rh >= 1 && Object.keys(st.minions || {}).find((x) => st.minions[x] === r);
+      for (const [sd, slot, en] of slots) { if (!flags[slot].minionKill) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; const tk = B.picks['t' + slot]; const k = rh >= 1 && ((tk && st.minions?.[tk] === r) ? tk : Object.keys(st.minions || {}).find((x) => st.minions[x] === r));
         if (k) { const MN = { saruman: ['I', 1], rey: ['S', 2], boca: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2] }[k]; delete st.minions[k]; const l = st.leaders[r]; if (l?.[MN[0]]) { l[MN[0]] = Math.max(0, l[MN[0]] - MN[1]); if (!l[MN[0]]) delete l[MN[0]]; } extra.push({ side: sd, minionKill: k }); } }
-      for (const [sd, slot, en] of slots) for (const t of B.ctbNow?.[sd] || []) { if (dead()) break; const lg = WC.ctbPost(st, r, sd, t); if (lg.hits) applyHits(st, r, en, lg.hits); if (lg.dice || lg.moved !== undefined) extra.push(lg); }
+      for (const [sd, slot, en] of slots) for (const t of B.ctbNow?.[sd] || []) { if (dead()) break; const lg = WC.ctbPost(st, r, sd, t, B.bu?.[sd]?.sel || []); if (lg.hits) applyHits(st, r, en, lg.hits); if (lg.dice || lg.moved !== undefined) extra.push(lg); }
       // ataques tras las bajas
       for (const [sd, slot, en] of slots) { if (dead()) break; const f = flags[slot];
         if (f.postElite) { const n = Math.min(5, sideForce(st, r, sd).elite); const h = xdice(n, (d) => d >= 5); if (h) applyHits(st, r, en, h); extra.push({ side: sd, post: h }); }
-        if (f.selfPost) { const k = Math.min(f.selfPost, Math.max(0, sideForce(st, r, sd).units - 1)); if (k) { applyHits(st, r, sd, k); const h = xdice(k, (d) => d >= 4); if (h) applyHits(st, r, en, h); extra.push({ side: sd, self: k, post: h }); } } }
+        if (f.selfPost !== undefined) { const k = Math.min(B.picks['n' + slot] ?? pol.count(st, sd, 'selfPost', Math.min(4, sideForce(st, r, sd).units), Math.round(f.selfPost * ((st.bpar?.[sd]?.self ?? 0.5) / 0.5)), c0name(B, slot)), sideForce(st, r, sd).units); if (k) { applyHits(st, r, sd, k); const h = xdice(k, (d) => d >= 4); if (h) applyHits(st, r, en, h); extra.push({ side: sd, self: k, post: h }); } } }
       B.log.push({ round: B.rounds, attHits: res.attHits, defHits: res.defHits, rolls: res.rolls, defLoss: ld, attLoss: la, cards: used, extra });
       B.picks = {};
       const A2 = sideForce(st, r, att), D2 = sideForce(st, r, def);
@@ -261,27 +313,33 @@ export function battleRun(st) {
       const opts = [...(evil ? ['evil'] : []), ...(nat ? ['elite'] : []), ...(cors ? ['corsair'] : [])];
       if (!opts.length) { B.log.push({ ended: 'siege round' }); return battleEnd(st); }
       if (isHuman(st, att) && B.picks.sx === undefined) { B.wait = { side: att, kind: 'siegeExt', options: opts }; return; }
-      const ch = B.picks.sx !== undefined ? B.picks.sx : (!pol.attCease(st, r, B.rounds, A2, D2) ? (evil ? 'evil' : cors ? 'corsair' : 'elite') : null);
+      const ch = B.picks.sx !== undefined ? B.picks.sx : (!pol.attCease(st, r, B.rounds, A2, D2, att) ? opts[PL.choose(st, att, 'siegeExt', '', opts.map(String), opts.map((o) => (o === (evil ? 'evil' : cors ? 'corsair' : 'elite') ? 0.8 : 0)))] : null);
       B.picks.sx = undefined;
       if (!ch) { B.log.push({ ended: 'siege round' }); return battleEnd(st); }
       if (ch === 'evil') { B.evilUsed = true; B.log.push({ round: B.rounds, extra: [{ side: att, evil: true }] }); } else if (ch === 'corsair') { WM.removeFig(st, 'corsairs', r, 1); } else { st.units[r][nat].e--; st.units[r][nat].r++; B.log.push({ round: B.rounds, extra: [{ side: att, reduced: nat }] }); }
       B.step = 'pre'; B.rounds++; B.forceStop = null;
     }
     if (B.step === 'ctbEnd') {
+      for (const sd of [att, def]) { while ((B.disc?.[sd] || 0) > 0) { const hand = st.cards[sd].hand; if (!hand.length) { B.disc[sd] = 0; break; }
+        const opts = hand.map((h, k) => ({ id: k, label: `Carta de ${h.d === 'strat' ? 'estrategia' : 'personaje'} nº ${h.i}`, lead: 0 }));
+        let k; if (isHuman(st, sd)) { if (B.picks['ud' + sd] === undefined) { B.wait = { side: sd, kind: 'target', key: 'udPick', name: 'Oscuridad antinatural: descarta una carta de evento', options: opts }; return; } k = B.picks['ud' + sd]; delete B.picks['ud' + sd]; }
+        else k = PL.choose(st, sd, 'ud', B.disc[sd], opts.map((o) => String(o.id)), opts.map(() => 0));
+        st.cards[sd].discard.push(hand.splice(Math.max(0, Math.min(k, hand.length - 1)), 1)[0]); B.disc[sd]--; B.log.push({ side: sd, discUD: 1 }); } }
       for (const sd of [att, def]) { const ec = WC.ctbEndCards(st, r, sd, B).filter((t) => (B.ctbNow?.[sd] || []).includes(t)); if (!ec.length) continue;
         const A2 = sideForce(st, r, att), D2 = sideForce(st, r, def);
         if (isHuman(st, sd) && B.picks['end' + sd] === undefined) { B.wait = { side: sd, kind: 'ctbEnd', options: ec }; return; }
         const mine = sd === att ? A2 : D2, opp = sd === att ? D2 : A2;
-        const go = B.picks['end' + sd] !== undefined ? B.picks['end' + sd] : mine.units < opp.units;
+        const go = B.picks['end' + sd] !== undefined ? B.picks['end' + sd] : bin(st, sd, 'ctbEnd', PL.bucket(mine.units, opp.units), ['no', 'yes'], mine.units < opp.units);
         B.picks['end' + sd] = undefined;
         if (go) { WC.ctbEnd(st, r, ec[0]); B.log.push({ ended: 'ctb', by: sd, card: WC.CTB_ES[ec[0]] }); return battleEnd(st); } }
+      if (B.extraRound) { B.extraRound = false; B.picks.retreat = false; B.step = 'pre'; B.rounds++; continue; }
       B.step = B.siege ? 'siegeExt' : 'cease';
     }
     if (B.step === 'cease') {
       if (B.noCease) { B.step = 'retreatField'; } else {
       const A2 = sideForce(st, r, att), D2 = sideForce(st, r, def);
       if (isHuman(st, att) && B.picks.cease === undefined && !B.forceStop?.[att]) { B.wait = { side: att, kind: 'cease' }; return; }
-      const stop = B.forceStop?.[att] ? true : B.picks.cease !== undefined ? B.picks.cease : pol.attCease(st, r, B.rounds, A2, D2);
+      const stop = B.forceStop?.[att] ? true : B.picks.cease !== undefined ? B.picks.cease : pol.attCease(st, r, B.rounds, A2, D2, att);
       B.picks.cease = undefined;
       if (stop) { B.log.push({ ended: 'attacker ceases' }); return battleEnd(st); }
       B.step = 'retreatField';
@@ -290,10 +348,10 @@ export function battleRun(st) {
     if (B.step === 'retreatField') {
       const A2 = sideForce(st, r, att), D2 = sideForce(st, r, def);
       const dest = retreatDest(st, r, def, D2);
-      if (dest && (!st.besieged[r] || B.sally) && !(B.holds && isStronghold(r))) {
+      if (dest && !B.trapRound && (!st.besieged[r] || B.sally) && !(B.holds && isStronghold(r))) {
         if (B.forceStop?.[def]) B.picks.rf = true;
         if (isHuman(st, def) && B.picks.rf === undefined) { B.wait = { side: def, kind: 'retreatField', dest }; return; }
-        const go = B.picks.rf !== undefined ? B.picks.rf : (D2.units + 0.5 * D2.lead) * 1.0 < 0.6 * (A2.units + 0.5 * A2.lead);
+        const go = B.picks.rf !== undefined ? B.picks.rf : pol.fieldRetreat(st, def, D2, A2);
         B.picks.rf = undefined;
         if (go) { moveDefenders(st, r, dest, def); B.log.push({ ended: 'defender retreats', to: dest }); return battleEnd(st); }
       }
@@ -325,12 +383,21 @@ export function battleApplyChoice(st, value) {
   else if (w.kind === 'card') { const key = w.slot === 'A' ? 'cardA' : 'cardD'; B.picks[key] = value == null || value < 0 ? null : { card: w.options[value].card, name: w.options[value].name }; }
   else if (w.kind === 'ctb') B.picks[w.slot === 'A' ? 'ctbA' : 'ctbD'] = value == null || value < 0 ? null : w.options[value];
   else if (w.kind === 'siegeExt') B.picks.sx = value == null || value < 0 ? null : w.options[value];
+  else if (w.kind === 'target' && w.key === 'udPick') B.picks['ud' + w.side] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
+  else if (w.kind === 'target' && w.key === 'buPick') { const o = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))], S = B.bu[w.side]; if (o.id === 'stop') S.done = true; else S.sel.push(o.id); }
+  else if (w.kind === 'target') B.picks['t' + w.slot] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
+  else if (w.kind === 'selfN') B.picks[w.key || 'n' + w.slot] = Math.max(0, Math.min(+value || 0, w.max));
   else if (w.kind === 'majesty') B.picks.mg = !!value;
   else if (w.kind === 'ctbEnd') B.picks['end' + w.side] = !!value;
   battleRun(st);
 }
 function battleEnd(st) { const B = st.battle;
   if (altOn(st, FP, 'Arwen') && !st.arwenUsed && st.dice?.FP && sideUnits(st, B.r, FP) > 0 && sideUnits(st, B.r, SH) === 0 && Object.entries(st.comp || {}).some(([n, c]) => c.region === B.r && /^(Aragorn|Trancos|Elessar)/.test(n))) { st.arwenUsed = true; st.dice.FP.push({ f: DICE_FACES_FP[roll(st) - 1], used: false }); } // Arwen (alt.)
+  // Si el atacante cesa (o no puede continuar) y el defensor sigue en la región sin quedar asediado, el ejército atacante vuelve a su región de origen
+  if (st.pendingFrom && !B.siege && !B.sally && st.pendingFrom !== B.r && !st.besieged?.[B.r] && sideUnits(st, B.r, B.def) + Object.keys(leadersAt(st, B.r)).filter((n) => side(n) === B.def).length > 0) {
+    const mv = { units: {}, leaders: {}, nazgul: 0 }; for (const [n, u] of Object.entries(st.units[B.r] || {})) if (side(n) === B.att && u.r + u.e > 0) mv.units[n] = { r: u.r, e: u.e };
+    for (const [n, c] of Object.entries(st.leaders[B.r] || {})) if (side(n) === B.att && c > 0) mv.leaders[n] = c; if (B.att === SH && st.nazgul[B.r]) mv.nazgul = st.nazgul[B.r];
+    if (Object.keys(mv.units).length || Object.keys(mv.leaders).length || mv.nazgul) { moveForces(st, B.r, st.pendingFrom, mv); B.log.push({ returned: st.pendingFrom }); } }
   cleanupSieges(st); st.lastBattle = { r: B.r, att: B.att, log: B.log, actor: B.actor, from: st.pendingFrom }; st.battle = null; }
 
 // compatibilidad (batalla automática sin pausas)

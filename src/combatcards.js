@@ -2,6 +2,7 @@
 import { FP, SH, REG, side } from './engine1.js';
 import CT from './cardtext.js';
 import { cardKey } from './cards.js';
+import { ALT_COMBAT_NAME, ALT_VARIANTS, ALT_COMBAT } from './altcombat.js';
 
 const REGIONS_ENTS = ['Rohan', 'Fangorn', 'Orthanc', 'Edoras', 'Abismo de Helm', 'Quebrada de Rohan', 'Vados del Isen', 'Folde Oriental', 'Folde Occidental', 'Campos de Pelennor'];
 const inRohanLike = (r) => REG[r]?.nation === 'R' || ['Fangorn', 'Orthanc'].includes(r);
@@ -51,13 +52,14 @@ export const COMBAT = {
 };
 const own = (c, v) => ({ [c.mySlot === 'A' ? 'modA' : 'modD']: v });
 const limit = (c, n) => ({ [c.mySlot === 'A' ? 'maxD' : 'maxA']: n });
-export const combatName = (s, card) => (CT[cardKey(s, card.d, card.i)]?.text.match(/COMBATE "([^"]+)"/) || [])[1];
+export const combatName = (s, card) => card.i >= 100 ? ALT_COMBAT_NAME[CT[cardKey(s, card.d, card.i)]?.title] : (CT[cardKey(s, card.d, card.i)]?.text.match(/COMBATE "([^"]+)"/) || [])[1];
+export const combatNames = (s, card) => { const n = combatName(s, card); return ALT_VARIANTS[n] || [n]; };
 
 // elegir carta jugable de la mano (heurística: evita descartar cartas con mejor uso de evento)
 import * as PL from './policy.js';
 export function chooseCombatCard(st, s, ctx, level = 'medium') {
   const hand = st.cards[s].hand, cand = [];
-  for (const h of hand) { const nm = combatName(s, h); const e = COMBAT[nm]; if (!e) continue; if (!e.req(ctx)) continue;
+  for (const h of hand) for (const nm of combatNames(s, h)) { const e = COMBAT[nm]; if (!e) continue; if (!e.req(ctx)) continue;
     if (nm === 'Exploradores' && ctx.mine.units >= ctx.opp.units) continue;
     if (['Asalto implacable','Embestida'].includes(nm) && ctx.mine.units < 4) continue;
     cand.push({ h, nm, v: nm === 'Lucha enconada' ? (ctx.mine.units >= ctx.opp.units ? 1 : 0.2) : nm === 'Batalla desesperada' ? 0.5 : 1 }); }
@@ -65,6 +67,8 @@ export function chooseCombatCard(st, s, ctx, level = 'medium') {
   // la elección (incluida la de no jugar carta) sale de la política aprendida; el prior sólo arranca en frío
   const uniq = [...new Map(cand.map((c) => [c.nm, c])).values()], labs = [...uniq.map((c) => c.nm), 'none'];
   const i = PL.choose(st, s, 'ccard', PL.bucket(ctx.mine.units, ctx.opp.units), labs, labs.map((l, j) => (j < uniq.length ? uniq[j].v * (st.bpar?.[s]?.card ?? 0.8) : 0.3)));
-  return i < uniq.length ? uniq[i].h : null;
+  return i < uniq.length ? Object.assign({}, uniq[i].h, { nm: uniq[i].nm }) : null;
 }
-export function applyCardFx(st, s, card, ctx) { const e = COMBAT[combatName(s, card)]; const c = st.cards[s]; const k = c.hand.findIndex((h) => h.d === card.d && h.i === card.i); c.discard.push(c.hand.splice(k, 1)[0]); return e.fx(ctx); }
+export function applyCardFx(st, s, card, ctx, name) { const e = COMBAT[name || combatName(s, card)]; const c = st.cards[s]; const k = c.hand.findIndex((h) => h.d === card.d && h.i === card.i); c.discard.push(c.hand.splice(k, 1)[0]); return e.fx(ctx); }
+
+Object.assign(COMBAT, ALT_COMBAT);
