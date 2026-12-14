@@ -141,7 +141,10 @@ export const wsgiOk = (st) => !!(st.lome?.on && st.lome.weShallGetIt && st.fello
 export function resolveHuntChoice(st, choice) { const p = st.huntPending; st.huntPending = null;
   if (p.stage === 'wsgi') { let t = p.tile; if (choice === 'wsgi') { st.lome.weShallGetIt = false; if (!t.once) { st.hunt.used.pop(); st.hunt.pool.push(t); } t = drawTile(st); }
     const opts = huntOptions(st, t); if (opts.length && (st.humans || []).includes(FP)) { st.huntPending = { tile: t, hits: p.hits, opts, to: p.to }; return { pending: true }; }
-    return afterHunt(st, finishHunt(st, t, { hits: p.hits }, { to: p.to }, opts.find((o) => o === 'c22' || o === 'nenya') || null)); } const out = finishHunt(st, p.tile, { hits: p.hits }, { to: p.to }, choice); return afterHunt(st, out); }
+    return afterHunt(st, finishHunt(st, t, { hits: p.hits }, { to: p.to }, opts.find((o) => o === 'c22' || o === 'nenya') || null)); } if (choice === 'sepGuide' && !p.guideAct) { // Habilidad del Guía y después, si queda daño, baja o Corrupción (libro: orden cartas → Guía → baja/Anillo)
+    const dm = p.tile.v === 'eye' ? p.hits : typeof p.tile.v === 'number' ? p.tile.v : 2; const f = st.fellowship;
+    if (dm - 1 > 0 && f.members.length > 2) { st.huntPending = { ...p, guideAct: 'sepGuide', opts: ['cGuide', 'cRand'] }; return { pending: true }; } }
+  const out = finishHunt(st, p.tile, { hits: p.hits }, { to: p.to, ...(p.guideAct ? { guideAct: p.guideAct } : {}) }, choice); return afterHunt(st, out); }
 export function mordorMove(st, ctl = {}) {
   const f = st.fellowship; const t = drawTile(st);
   const hits = st.huntBox.SH + (st.huntBox.FP || 0); // Ojo en Mordor = nº de dados en la Casilla de Búsqueda, incluidos los dados PL usados ese turno

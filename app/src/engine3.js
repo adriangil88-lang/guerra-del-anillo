@@ -8,7 +8,7 @@ import * as PL from './policy.js';
 import * as WM from './wome.js';
 import CT from './cardtext.js';
 import { cardKey } from './cards.js';
-import { other, unitsAt, leadersAt, sideUnits, moveForces, captureIfEnemy, enforceStacking, politicalAdvance, settlementOwner, isStronghold, isCity } from './engine2.js';
+import { other, unitsAt, leadersAt, sideUnits, moveForces, captureIfEnemy, enforceStacking, politicalAdvance, threatsOff, settlementOwner, isStronghold, isCity } from './engine2.js';
 
 const units = (st, r) => Object.values(st.units[r] || {}).reduce((a, u) => a + u.r + u.e, 0);
 export function sideForce(st, r, s) { // fuerza combatiente de un bando en la región
@@ -155,7 +155,7 @@ export function battleStart(st, r, att, actor, extra = {}) {
     if (wk && (wk === r || (st.leaders[r]?.S || 0) >= 2) && st.cards.SH.hand.length >= 3) {
       const fl = Object.keys(st.leaders[r] || {}).find((n) => side(n) === FP && st.leaders[r][n] > 0);
       if (fl) { st.cards.SH.discard.push(st.cards.SH.hand.pop()); st.leaders[r][fl]--; if (!st.leaders[r][fl]) delete st.leaders[r][fl]; } } }
-  const D0 = sideForce(st, r, other(att)); for (const n of D0.nations) politicalAdvance(st, n, 1, true);
+  const D0 = sideForce(st, r, other(att)); for (const n of D0.nations) { politicalAdvance(st, n, 1, true); if (side(n) === FP) threatsOff(st); }
   battleRun(st);
 }
 export function battleRun(st) {

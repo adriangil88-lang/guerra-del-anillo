@@ -3,6 +3,7 @@ import { newMatch } from '../src/game.js';
 import * as C from '../src/cards.js';
 import * as M from '../src/engine2.js';
 import { FP, SH, REG as await_REG } from '../src/engine1.js';
+{ let x = 12345; Math.random = () => { x = (x + 0x6D2B79F5) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; } // determinista
 const mk = () => newMatch({ seed: 7, humans: [] });
 let ok = 0, bad = 0; const T = (n, f) => { try { const r = f(); if (r === false) { bad++; console.log('FALLA', n); } else { ok++; console.log('ok   ', n); } } catch (e) { bad++; console.log('ERROR', n, e.message); } };
 T('ePL21 El Rey es Descubierto', () => { const st = mk(); st.comp.Aragorn = { region: 'Rivendel' }; const r = 'Minas Morgul'; st.units[r] = {}; const z0 = st.reserves.S.z; if (!C.EFFECTS.ePL21.ok(st)) return false; C.EFFECTS.ePL21.run(st, SH); return (st.units[r].S?.r === 5) && (st.nazgul[r] === 1 || st.reserves.S.z < z0); });

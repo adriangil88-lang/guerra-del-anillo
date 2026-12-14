@@ -22,9 +22,8 @@ Prueba de mutación hecha: romper «5-6 impacta» salta BAT-2.
 Búsqueda: nivel, +1 por dados PL, repeticiones (Baluarte/ejército/Nazgûl), orden dado-PL tras mover; asignación (mín. 1 si hubo dado, máx. Compañeros, ≥1);
 pasar (menos dados sin usar), Mordor (+1 corrupción si no actúa), siege/sally/relief.
 
+8. Cartas «Poder de Tom Bombadil», «Un poder demasiado grande» y «La Flecha Roja» solo avanzan (no activan); «Amenazas y promesas» ahora solo bloquea avanzar Pasivas con dado y se descarta cuando una Nación PL avanza por ataque o habilidad de Compañero (antes se descartaba con dado). Guía hobbit (separarse) + baja en la misma loseta ya es posible.
+
 ## Pendiente / no verificado
-- Cartas de evento que «avanzan» una nación: el motor las activa; no verificado carta por carta si deben dejarla Pasiva.
-- Habilidades del Guía + baja en la misma loseta (solo se ofrece una opción a la vez).
 - `turno > 60 → victoria Sombra por tiempo` es una regla de la casa (no está en el libro); se mantiene como red de seguridad.
-- Cartas alternativas sin mecánica (Capturing Gollum, Gollum Spying, dados de fortificación, Covered by Bats).
-- Prueba dirigida «Slaughter» depende de los dados (intermitente).
+- Sin reglas en los materiales entregados (no se pueden implementar con exactitud): Capturing Gollum / Gollum Spying (dados de Gollum como Servidor), cartas de «dado de Fortificación» (Siege Engines, Defense Expert, Minion's Power) y Covered by Bats (figuras Murciélago). Hacen falta sus reglas del mod.

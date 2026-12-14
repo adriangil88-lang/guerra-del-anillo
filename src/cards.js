@@ -40,7 +40,7 @@ export const EFFECTS = {
   eSH7: { ok: (st) => ownedFree(st, 'Valle', FP), run: (st) => { place(st, 'N', 'Valle', 'r', 2); drawFrom(st, FP, 'strat'); } },
   eSH12: { ok: (st) => ownedFree(st, 'Carroca', FP), run: (st) => { place(st, 'N', 'Carroca', best(st, 'N')); place(st, 'N', 'Carroca', 'l'); } },
   eSH21: { ok: (st) => ownedFree(st, 'Erebor', FP), run: (st) => { place(st, 'D', 'Erebor', best(st, 'D')); place(st, 'D', 'Erebor', 'l'); } },
-  eSH16: { ok: (st) => st.pol.G.active && ownedFree(st, 'Edoras', FP), run: (st) => { M.politicalAdvance(st, 'R', 1, true); place(st, 'R', 'Edoras', best(st, 'R')); place(st, 'R', 'Edoras', 'l'); } },
+  eSH16: { ok: (st) => st.pol.G.active && ownedFree(st, 'Edoras', FP), run: (st) => { M.politicalAdvance(st, 'R', 1, false); place(st, 'R', 'Edoras', best(st, 'R')); place(st, 'R', 'Edoras', 'l'); } },
   eSH18: { ok: (st) => ownedFree(st, 'La Comarca', FP) && ownedFree(st, 'Ered Luin', FP), run: (st) => { place(st, 'N', 'La Comarca', best(st, 'N')); place(st, 'D', 'Ered Luin', best(st, 'D')); drawFrom(st, FP, 'strat'); } },
   // --- Pueblos Libres personaje ---
   cSH1: { ok: (st) => st.fellowship.corruption > 0, run: (st) => heal(st, 1) },
@@ -212,8 +212,8 @@ EFFECTS.cSH20 = { ok: (st) => !!st.comp?.Trancos && REG[st.comp.Trancos.region].
   if (M.sideUnits(st, to, SH) === 0 && free(st, to, FP)) place(st, 'G', to, 'r', 3); } };
 
 const onTblS = (st, d, i) => (st.table?.FP || []).some((x) => x.d === d && x.i === i);
-EFFECTS.eSH15 = { table: true, ok: (st) => !onTblS(st, 'strat', 15), run: (st) => { M.politicalAdvance(st, 'N', 1, true); } };
-EFFECTS.eSH20 = { table: true, ok: (st) => !onTblS(st, 'strat', 20), run: (st) => { M.politicalAdvance(st, 'E', 1, true); } };
+EFFECTS.eSH15 = { table: true, ok: (st) => !onTblS(st, 'strat', 15), run: (st) => { M.politicalAdvance(st, 'N', 1, false); } };
+EFFECTS.eSH20 = { table: true, ok: (st) => !onTblS(st, 'strat', 20), run: (st) => { M.politicalAdvance(st, 'E', 1, false); } };
 
 const onTblSH = (st, d, i) => (st.table?.SH || []).some((x) => x.d === d && x.i === i);
 EFFECTS.cPL15 = { table: true, ok: (st) => st.fellowship.mordorStep < 0 && !onTblSH(st, 'char', 15), run: () => {} };
