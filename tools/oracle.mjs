@@ -23,6 +23,12 @@ for (let g = 0; g < N; g++) {
     // ---- Batalla (libro: Ronda de combate) ----
     if (st.lastBattle && st.lastBattle !== LB) {
       LB = st.lastBattle;
+      { const rd0 = LB.log.find((q) => q.rolls); const rg = REG[LB.r]; const defS = LB.att === 'FP' ? 'SH' : 'FP';
+        if (rd0 && rg?.settlement && ['C', 'B', 'fort'].includes(rg.settlement) && !LB.log.some((q) => q.ended === 'siege') && rd0.round === 1 && rd0.rolls.att && !rd0.cards?.length) {
+          const owner = st.control?.[LB.r] ?? (rg.nation && NATIONS[rg.nation] ? side(rg.nation) : null);
+          const sally = LB.from === LB.r; hit('bat.ciudad-1a-ronda');
+          if (owner === defS && !sally && !st.besieged?.[LB.r] && rd0.rolls.att.need !== undefined && rd0.rolls.att.need !== 6 && !rd0.rolls.att.siege) V('BAT-5 Ciudad/Fortificación: 1ª ronda atacante sólo con 6', `${LB.r} need ${rd0.rolls.att.need}`);
+        } }
       for (const rd of LB.log) {
         if (!rd.rolls) continue; hit('bat.ronda');
         const plain = !rd.cards?.length && !rd.extra?.length;
