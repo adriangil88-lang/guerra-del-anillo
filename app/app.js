@@ -415,6 +415,16 @@ function targets() {
   else for (const a of mv.filter((a) => a.from === sel.from)) { t.to.push(a.to); if (a.t === 'attack') t.atk.add(a.to); }
   return t;
 }
+// Por qué no se puede mover/atacar desde una región con el dado elegido (reglas del libro, sin suposiciones)
+function whyNoArmy(r) {
+  const me = actorOf(G); const mine = Object.entries(G.units[r] || {}).filter(([n, u]) => side(n) === me && (u.r + u.e) > 0);
+  const leads = Object.entries(G.leaders[r] || {}).filter(([n, c]) => side(n) === me && c > 0).length + (me === 'SH' ? (G.nazgul[r] || 0) : 0);
+  if (!mine.length && !leads) return `No tienes ningún ejército en ${r}.`;
+  if (G.besieged?.[r]) return `${r} está asediado: tu ejército no puede moverse ni atacar desde allí (solo puede intentar una salida).`;
+  if (mine.length && mine.every(([n]) => G.pol?.[n]?.step !== 0)) return `Las Naciones de ${r} aún no están En guerra: sus unidades no pueden moverse ni atacar.`;
+  if (!mine.length) return `En ${r} solo hay Líderes: un ejército necesita al menos una unidad.`;
+  return `Con este dado ningún ejército de ${r} puede moverse ni atacar: no hay destino legal (límite de apilamiento, fronteras o paso bloqueado).`;
+}
 function onRegion(r) {
   if (G?.nm && G.nm.side === G.toAct) { sel.die = G.nm.die; sel.mode = 'nz'; } else if (G?.second && G.second.side === G.toAct) { sel.die = G.second.die; sel.mode = 'army'; }
   if (!isHumanTurn() || G.phase !== 'actions' || sel.die == null || busy) return; const la = legalActions(G, G.toAct).filter((a) => a.die === sel.die);
@@ -424,6 +434,7 @@ function onRegion(r) {
     if (sel.mode === 'army') {
       const sg = la.find((a) => (a.t === 'siege' || a.t === 'sally') && a.region === r); if (sg && !la.some((a) => (a.t === 'move' || a.t === 'attack' || a.t === 'cmove') && a.from === r)) return sg.t === 'sally' ? armyPick(sg) : step(sg);
       if (la.some((a) => (a.t === 'move' || a.t === 'attack' || a.t === 'cmove') && a.from === r)) { sel.from = r; render(); hint(`Elige destino desde ${r}`); return; }
+      return hint(whyNoArmy(r));
     }
     if (sel.mode === 'nz') {
       const ns = la.filter((a) => (a.t === 'nazgul' || a.t === 'mmove') && a.to === r);
@@ -433,7 +444,7 @@ function onRegion(r) {
     if (sel.mode === 'fm') { const n = la.find((a) => a.t === 'fmove' && a.to === r); if (n) return step(n); }
   } else {
     const a = la.find((x) => (x.t === 'move' || x.t === 'attack' || x.t === 'cmove') && x.from === sel.from && x.to === r); if (a) return (a.t === 'cmove' ? step(a) : armyPick(a));
-    sel.from = null; render();
+    const from0 = sel.from; sel.from = null; render(); hint(`${r} no es un destino legal desde ${from0} con este dado (debe ser una región adyacente que permita el apilamiento y el movimiento del ejército).`);
   }
 }
 // Elegir qué parte del ejército se mueve/ataca (el resto queda como retaguardia)
