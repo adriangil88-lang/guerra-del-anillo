@@ -107,6 +107,7 @@ export function legalActions(st, s = st.toAct) {
   if (st.phase !== 'actions') return [];
   const acts = []; const mine = unused(st, s), theirs = unused(st, M.other(s)); const nReal = realUnused(st, s).length, nTh = realUnused(st, M.other(s)).length;
   if (nReal < nTh || nReal === 0) { if (nReal <= nTh) acts.push({ t: 'pass' }); }
+  if (s === SH && st.fdTable?.SH?.length) st.fdTable.SH.forEach((cd, idx) => { if (C.canFlip(st, SH, idx)) acts.push({ t: 'flipFD', idx }); });
   if (st.lome?.on && s === FP) { const L = st.lome;
     if (L.inPlay.elrond && L.rings.vilya === 'FP' && st.lastUsed?.s === FP) { const d = st.dice.FP[st.lastUsed.die]; if (d && d.used && d.f !== 'will') acts.push({ t: 'vilya', die: st.lastUsed.die }); }
     if (L.rings.narya === 'FP' && mine.length > 0) { const gr = gandalfRegion(st); if (gr && REG[gr].settlement && REG[gr].nation && side(REG[gr].nation) === FP && M.settlementOwner(st, gr) === FP) { const n = REG[gr].nation; if (!M.atWar(st, n)) for (const d of mine) acts.push({ t: 'narya', die: d.i, nation: n }); } } }
@@ -187,7 +188,7 @@ export function legalActions(st, s = st.toAct) {
     if (st.wome?.on) acts.push(...WA.factionActions(st, s, d));
     if (f === 'card') { for (const dk of ['strat', 'char']) if (st.cards[s][dk].length) acts.push({ t: 'drawCard', die: d.i, deck: dk }); }
     if (asEvent) { for (const dk of ['strat', 'char']) if (st.cards[s][dk].length) acts.push({ t: 'drawCard', die: d.i, deck: dk });
-      for (const h of st.cards[s].hand) if (C.playable(st, s, h)) acts.push({ t: 'playCard', die: d.i, card: h }); }
+      for (const h of st.cards[s].hand) if (C.playable(st, s, h)) { acts.push({ t: 'playCard', die: d.i, card: h }); if (s === SH && altOn(st, SH, 'Under the Cover of Shadow') && C.EFFECTS[C.cardKey(s, h.d, h.i)]?.table) acts.push({ t: 'playCard', die: d.i, card: h, fd: true }); } }
     if (s === FP && asChar) {
       const f0 = st.fellowship;
       if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level; for (const to of reach(f0.region, f0.progress + lv, st)) acts.push({ t: 'separate', die: d.i, name, to }); }
@@ -293,7 +294,8 @@ function apply0(st, a) {
     case 'compAdv': { useDie(a.die); M.politicalAdvance(st, a.nation, 1, true); ev(st, FP, `${a.who} hace avanzar a ${NATIONS[a.nation][0]} un paso en la pista política`, { kind: 'pol' }); break; }
     case 'pol': { useDie(a.die); M.politicalAdvance(st, a.nation, 1, true); if (side(a.nation) === FP && st.table?.SH) { const k = st.table.SH.find((c) => c.i === 20 && c.d === 'strat'); if (k) { st.table.SH = st.table.SH.filter((c) => c !== k); st.cards.SH.discard.push(k); } } if (s === FP && st.wome?.on && String(st.dice[s][a.die]?.f0 || st.dice[s][a.die]?.f || '').startsWith('muster')) WA.stoneAdvance(st); ev(st, s, `Avanza ${NATIONS[a.nation][0]}`, { kind: 'pol' }); break; }
     case 'drawCard': { useDie(a.die); C.drawFrom(st, s, a.deck || 'strat'); C.trimHand(st, s); ev(st, s, 'Roba una carta', { kind: 'card' }); break; }
-    case 'playCard': { if (!a.noDie) useDie(a.die); if (a.choice === undefined) { const os = C.cardOpts(st, s, a.card); if (os.length > 1) { LE.startPick(st, s, `${C.CARD_TEXT[C.cardKey(s, a.card.d, a.card.i)]?.title}: elige`, os, 'cardChoice', { side: s, a }); break; } if (os.length === 1) a = { ...a, choice: os[0].id }; } const k = C.playCard(st, s, a.card, a.choice); const pal = s === SH && st.dice.SH[a.die]?.f === 'event' && C.tableHas(st, SH, 'char', 4); if (pal) C.drawFrom(st, SH, st.cards.SH.char.length ? 'char' : 'strat');
+    case 'flipFD': { const key = C.flipFacedown(st, s, a.idx); ev(st, s, `Gira una carta persistente boca abajo: ${C.CARD_TEXT[key]?.title || key}`, { kind: 'card' }); break; }
+    case 'playCard': if (a.fd) { useDie(a.die); C.playFacedown(st, s, a.card); ev(st, s, 'Juega una carta persistente boca abajo', { kind: 'card', secret: true }); break; } { if (!a.noDie) useDie(a.die); if (a.choice === undefined) { const os = C.cardOpts(st, s, a.card); if (os.length > 1) { LE.startPick(st, s, `${C.CARD_TEXT[C.cardKey(s, a.card.d, a.card.i)]?.title}: elige`, os, 'cardChoice', { side: s, a }); break; } if (os.length === 1) a = { ...a, choice: os[0].id }; } const k = C.playCard(st, s, a.card, a.choice); const pal = s === SH && st.dice.SH[a.die]?.f === 'event' && C.tableHas(st, SH, 'char', 4); if (pal) C.drawFrom(st, SH, st.cards.SH.char.length ? 'char' : 'strat');
       if (s === FP && st.fellowship.guide === 'Gandalf el Gris' && st.dice.FP[a.die]?.f === 'event' && st.cards.FP[a.card.d]?.length) { C.drawFrom(st, FP, a.card.d); C.trimHand(st, FP); ev(st, FP, 'Gandalf Guía: roba una carta del mismo tipo', { kind: 'card' }); } // Guía: Gandalf el Gris
       else if (s === SH && st.lome?.on && st.lome.inPlay.wkChief && st.minions?.jefe === st.fellowship.region && a.card.d === 'char' && st.cards.SH.char.length) { C.drawFrom(st, SH, 'char'); ev(st, SH, 'Lanza del Terror: el Jefe de los Espectros está con la Comunidad: roba otra carta de Evento de personaje', { kind: 'card' }); } ev(st, s, `Juega: ${C.CARD_TEXT[k]?.title || k}`, { kind: 'card', card: k }); if (st.cardBattle) { st.cardBattle = false; if (st.battle) return; finalizeBattle(st, null, s); } break; }
     case 'huntChoice': { F.resolveHuntChoice(st, a.v); break; }

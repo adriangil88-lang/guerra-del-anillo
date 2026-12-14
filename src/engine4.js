@@ -5,6 +5,7 @@ import { REG, NATIONS, side, roll, FP, SH, DICE_FACES_FP, DICE_FACES_SH, ALT_ID,
 import { other, settlementOwner, settlementPV, sideUnits, isStronghold } from './engine2.js';
 import CH from './characters.js';
 import * as RV from './rivendell.js';
+import { HOOK } from './hook.js';
 
 // Losetas de caza: {v: daño|'eye', reveal: bool, stop: bool}
 export const HUNT_POOL = [
@@ -83,6 +84,7 @@ export function resolveTile(st, tile, hits, ctl = {}) {
       } else f.corruption += dmg;
     }
   }
+  if (tile.reveal && st.fdTable?.SH?.length) { const ks = HOOK.flipAllFD?.(st, SH) || []; if (ks.length) st.events.push({ turn: st.turn, side: SH, text: `Bajo el manto de la Sombra: gira ${ks.length} carta(s) persistente(s) antes de resolver la loseta`, kind: 'card' }); }
   if (f.corruption >= 12) st.winner = { side: SH, how: 'corruption' };
   if (tile.reveal && altOn(st, FP, 'Take Someone You Can Trust') && ['Meriadoc', 'Peregrin'].every((n) => f.members.some((m) => m.startsWith(n)))) { const t = st.table.FP.find((x) => x.i === ALT_ID['Take Someone You Can Trust']); st.table.FP = st.table.FP.filter((x) => x !== t); st.cards.FP.discard.push(t); res.ignoredReveal = true; }
   else if (tile.reveal && f.guide !== 'Gollum') { f.hidden = false; res.revealed = true;

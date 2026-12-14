@@ -239,6 +239,7 @@ function cardsGL(items) {
     pile(-700, c.strat.length, `cards/back_${s}_strat.jpg`); pile(-500, c.char.length, `cards/back_${s}_char.jpg`);
     ['strat', 'char'].forEach((d, j) => { const arr = c.discard.filter((x) => x.d === d); if (arr.length) { const t = arr[arr.length - 1]; pile(-250 + j * 200, arr.length, cardFile(s, t.d, t.i)); } });
     (G.table?.[s] || []).forEach((cd, i) => items.push({ t: 'card', x: X(120 + i * 190), y: -34, z: z0, w: CW, h: 2, d: CH, url: cardFile(s, cd.d, cd.i), yaw }));
+    (G.fdTable?.[s] || []).forEach((cd, i) => items.push({ t: 'card', x: X(120 + ((G.table?.[s] || []).length + i) * 190), y: -34, z: z0, w: CW, h: 2, d: CH, url: own ? cardFile(s, cd.d, cd.i) : `cards/back_${s}_${cd.d}.jpg`, yaw: yaw + (own ? 0 : 0) }));
     if (!own) for (let i = 0; i < c.hand.length; i++) items.push({ t: 'card', x: X(700 + i * 46), y: -34 + i * .3, z: z0, w: CW, h: 1.6, d: CH, url: `cards/back_${s}_strat.jpg`, yaw });
   }
 }

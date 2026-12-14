@@ -65,7 +65,7 @@ export function chooseCommunity(st, s) {
 function pick(arr, rnd) { return arr[Math.floor(rnd() * arr.length)]; }
 
 // Heurística de prioridad por tipo de acción (nivel medio)
-const PRIOR = { fmv: 2, fmvEnd: 0.3, forgoil: 5, mmove: 1.2, endNM: 0.2, wEnter: 4, wRecruit: 2.5, wPlay: 3, wDraw: 1, ring: 0.1, attack: 4, recruit: 3, minion: 6, enterFP: 6, lordEnter: 5, pol: 2, fmove: 3, move: 1.5, nazgul: 1, drawCard: 0.8, fhide: 2, discard: 0.1, pass: 0.05, declare: 1, lEnter: 5, gothRecruit: 3, sarVoice: 3, balrogUse: 2.5, balrogOff: 4, pick: 3, gatesUse: 4, forceDiscard: 2, skipImm: 0.3, narya: 1.5, vilya: 0.5 };
+const PRIOR = { flipFD: 6, fmv: 2, fmvEnd: 0.3, forgoil: 5, mmove: 1.2, endNM: 0.2, wEnter: 4, wRecruit: 2.5, wPlay: 3, wDraw: 1, ring: 0.1, attack: 4, recruit: 3, minion: 6, enterFP: 6, lordEnter: 5, pol: 2, fmove: 3, move: 1.5, nazgul: 1, drawCard: 0.8, fhide: 2, discard: 0.1, pass: 0.05, declare: 1, lEnter: 5, gothRecruit: 3, sarVoice: 3, balrogUse: 2.5, balrogOff: 4, pick: 3, gatesUse: 4, forceDiscard: 2, skipImm: 0.3, narya: 1.5, vilya: 0.5 };
 
 // Variantes de ejército dividido: mitad de cada nación (con la mitad de los líderes) / sólo Élites; el resto queda atrás (retaguardia en Salidas)
 function splitVariants(st, s, acts) {

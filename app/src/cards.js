@@ -435,3 +435,10 @@ patch('eSH23', (st) => ithi.filter((x) => M.sideUnits(st, x, SH) > 0).map((r) =>
 const ayuda = (st) => unBesieged(st).flatMap((r) => REG[r].adj.filter((a) => M.sideUnits(st, a, FP) > 0 && !st.besieged[a] && HOOK.armyDests(st, FP, a).some((x) => x.to === r && x.att)).map((a) => ({ id: `${r}|${a}`, label: `Atacar el asedio de ${r} desde ${a}` })));
 patch('eSH13', ayuda, (st, s, ch) => { const [r, a] = ch.split('|'); HOOK.armyGo(st, FP, a, r, true, { penD: M.sideUnits(st, r, FP) }); });
 EFFECTS.eSH13.ok = (st) => ayuda(st).length > 0;
+
+// --- Under the Cover of Shadow: persistentes de la Sombra boca abajo (st.fdTable.SH, sin efecto hasta girarlas) ---
+export function playFacedown(st, s, card) { const c = st.cards[s]; const k = c.hand.findIndex((h) => h.d === card.d && h.i === card.i); if (k < 0) return false; (st.fdTable ||= { FP: [], SH: [] })[s].push(c.hand.splice(k, 1)[0]); return true; }
+export function canFlip(st, s, idx) { const cd = st.fdTable?.[s]?.[idx]; return !!cd && !!EFFECTS[cardKey(s, cd.d, cd.i)]?.ok(st, s); }
+export function flipFacedown(st, s, idx) { const cd = st.fdTable?.[s]?.[idx]; if (!cd) return null; const key = cardKey(s, cd.d, cd.i); st.fdTable[s].splice(idx, 1); EFFECTS[key].run(st, s); (st.table ||= { FP: [], SH: [] })[s].push(cd); return key; }
+export function flipAllFacedown(st, s) { const out = []; for (let k = (st.fdTable?.[s] || []).length - 1; k >= 0; k--) { if (canFlip(st, s, k)) { const key = flipFacedown(st, s, k); if (key) out.push(key); } } return out; }
+HOOK.flipAllFD = flipAllFacedown;
