@@ -27,3 +27,10 @@ pasar (menos dados sin usar), Mordor (+1 corrupción si no actúa), siege/sally/
 ## Pendiente / no verificado
 - `turno > 60 → victoria Sombra por tiempo` es una regla de la casa (no está en el libro); se mantiene como red de seguridad.
 - Sin reglas en los materiales entregados (no se pueden implementar con exactitud): Capturing Gollum / Gollum Spying (dados de Gollum como Servidor), cartas de «dado de Fortificación» (Siege Engines, Defense Expert, Minion's Power) y Covered by Bats (figuras Murciélago). Hacen falta sus reglas del mod.
+
+## Oráculo 2 (`node tools/oracle2.mjs <partidas> [semilla0]`, `MODE=altEvents,lome,wome,huntCards`, `MUT=1..5`)
+Segundo oráculo, independiente del 1 y del motor: no lee logs de combate; comprueba INVARIANTES y DIFERENCIAS entre estados antes/después de cada acción.
+- INV-1 conservación de unidades (PL: nunca aumentan, bajas fuera del juego; Sombra: constante, las bajas vuelven a refuerzos). INV-2 sin negativos. INV-3 apilamiento ≤10 por bando. INV-4 enemigos no conviven sin asedio. INV-5 Caudillos PL no aumentan / Nazgûl constantes. INV-6 PV recalculados desde el control de asentamientos (C=1, B=2). INV-7 pista política 0..3, paso 0 ⇒ guerra, ≤1 paso por dado. INV-8 dados. INV-9 Comunidad (corrupción, guía ∈ Compañeros o Gollum). MOV-1/2 movimiento adyacente. REC-1/2 reclutar en la nación propia y ≤1 unidad por resultado (≤3 con alternativos: «Burn the Forest!» +2). INV-13 mano ≤6 (descarte inmediato).
+- Resultado: 0 violaciones reales (12+30+24 partidas base; 10 por modo alt/LoME/WoME/todo). Falsos positivos corregidos en el oráculo: las bajas PL no vuelven a refuerzos (libro), mano >6 transitoria con popup de descarte pendiente, REC-2 con «Burn the Forest!».
+- Mutaciones 1–5 (unidad de la nada, PV falsos, apilamiento 9, avance político doble, guía inválido): todas detectadas.
+- Pendiente de cubrir: cartas sin reglas (Gollum Servidor, dado de Fortificación, Murciélagos).
