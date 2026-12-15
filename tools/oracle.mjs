@@ -26,8 +26,8 @@ for (let g = 0; g < N; g++) {
       { const rd0 = LB.log.find((q) => q.rolls); const rg = REG[LB.r]; const defS = LB.att === 'FP' ? 'SH' : 'FP';
         if (rd0 && rg?.settlement && ['C', 'B', 'fort'].includes(rg.settlement) && !LB.log.some((q) => q.ended === 'siege') && rd0.round === 1 && rd0.rolls.att && !rd0.cards?.length) {
           const owner = st.control?.[LB.r] ?? (rg.nation && NATIONS[rg.nation] ? side(rg.nation) : null);
-          const sally = LB.from === LB.r; hit('bat.ciudad-1a-ronda');
-          if (owner === defS && !sally && !st.besieged?.[LB.r] && rd0.rolls.att.need !== undefined && rd0.rolls.att.need !== 6 && !rd0.rolls.att.siege) V('BAT-5 Ciudad/Fortificación: 1ª ronda atacante sólo con 6', `${LB.r} need ${rd0.rolls.att.need}`);
+          const sally = LB.from === LB.r || a.t === 'sally' || a.t === 'siege'; hit('bat.ciudad-1a-ronda');
+          if (owner === defS && !sally && !st.besieged?.[LB.r] && rd0.rolls.att.need !== undefined && rd0.rolls.att.need !== 6 && !rd0.rolls.att.siege) V('BAT-5 Ciudad/Fortificación: 1ª ronda atacante sólo con 6', `g${g} t${st.turn} ${LB.r} need ${rd0.rolls.att.need} ${JSON.stringify({att:LB.att,from:LB.from,log0:LB.log[0]}).slice(0,900)} ctl ${st.control?.[LB.r]} bes ${JSON.stringify(st.besieged?.[LB.r])}`);
         } }
       for (const rd of LB.log) {
         if (!rd.rolls) continue; hit('bat.ronda');

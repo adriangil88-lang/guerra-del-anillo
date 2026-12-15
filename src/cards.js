@@ -254,7 +254,7 @@ EFFECTS.cPL14 = { ok: (st) => wkIn(st), run: (st) => { const r = st.minions.rey;
 EFFECTS.cSH2 = { ok: (st) => st.dice.FP.some((d) => !d.used && d.f === 'char'), run: (st) => { const d = st.dice.FP.find((x) => !x.used && x.f === 'char'); d.f = 'will'; if (st.fellowship.region === 'Lórien' && M.settlementOwner(st, 'Lórien') === FP) heal(st, 1); } };
 const entsOk = (st) => !!st.whiteIn && Object.values(st.comp || {}).some((c) => c.region === 'Fangorn');
 function entsRun(st) { const sh = M.sideUnits(st, 'Orthanc', SH); if (sh > 0) { const h = hitsOf(st, 3, 4); applyHits(st, 'Orthanc', SH, h); if (M.sideUnits(st, 'Orthanc', SH) === 0) { st.nazgul.Orthanc = 0; delete st.nazgul.Orthanc; } }
-  else if (st.minions?.saruman === 'Orthanc') { st.minions.saruman = null; delete st.minions.saruman; const l = st.leaders.Orthanc; if (l?.I) delete l.I; } }
+  else if (st.minions?.saruman === 'Orthanc') { st.minions.saruman = null; delete st.minions.saruman; st.diceCount.SH = Math.max(7, st.diceCount.SH - 1); const l = st.leaders.Orthanc; if (l?.I) delete l.I; } }
 for (const k of ['cSH6', 'cSH19', 'cSH21']) EFFECTS[k] = { ok: entsOk, run: entsRun };
 // hooks para cartas de mesa
 export const tableHas = (st, s, d, i) => (st.table?.[s] || []).some((x) => x.d === d && x.i === i);

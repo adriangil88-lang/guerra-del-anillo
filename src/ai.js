@@ -11,7 +11,7 @@ import * as PL from './policy.js';
 export const LEARN = { W: {}, prior: {}, mult: {} }; // aprendizaje en el dispositivo (learn.js lo rellena)
 export const DEFAULT_W = { dist: 1.5, vp: 6, units: 0.6, step: 1.2, corr: 2.2, prog: 0.5, settle: 1.5, leadership: 0.3, pressure: 0.25, fig: 0.4, facHand: 0.15, bRet: 1, bCease: 0.5, bCard: 0.8, bSelf: 0.5, threat: 0.35, siegeP: 0.2 };
 
-function fastClone(st) { const ev = st.events, lb = st.lastBattle; st.events = []; st.lastBattle = null; const c = clone(st); st.events = ev; st.lastBattle = lb; c.events = []; return c; }
+function fastClone(st) { const ev = st.events, lb = st.lastBattle; st.events = []; st.lastBattle = null; const c = clone(st); st.events = ev; st.lastBattle = lb; c.events = []; c.rngState = (Math.random() * 4294967296) >>> 0; /* la IA no puede conocer los dados futuros: cada simulación usa su propia semilla */ return c; }
 const KS = { deadmen: 'FP', eagles: 'FP', ents: 'FP', corsairs: 'SH', spiders: 'SH', dunl: 'SH' };
 function facFeat(st, s) { const w = st.wome; if (!w?.on) return { fig: 0, facHand: 0 }; let fig = 0; for (const k of Object.keys(KS)) { const n = Object.values(w.fig[k]).reduce((a, b) => a + b, 0); fig += KS[k] === s ? n : -n; } return { fig, facHand: w.hand[s].length - w.hand[s === 'FP' ? 'SH' : 'FP'].length }; }
 let SETT = null;

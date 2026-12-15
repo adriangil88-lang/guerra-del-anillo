@@ -34,3 +34,14 @@ Segundo oráculo, independiente del 1 y del motor: no lee logs de combate; compr
 - Resultado: 0 violaciones reales (12+30+24 partidas base; 10 por modo alt/LoME/WoME/todo). Falsos positivos corregidos en el oráculo: las bajas PL no vuelven a refuerzos (libro), mano >6 transitoria con popup de descarte pendiente, REC-2 con «Burn the Forest!».
 - Mutaciones 1–5 (unidad de la nada, PV falsos, apilamiento 9, avance político doble, guía inválido): todas detectadas.
 - Pendiente de cubrir: cartas sin reglas (Gollum Servidor, dado de Fortificación, Murciélagos).
+
+## Oráculo 3 (`node tools/oracle3.mjs <partidas> [semilla0]`, `MODE=…`, `MUT=1..8`)
+Tercer oráculo independiente: reglas de turno, dados, Comunidad, política, movimiento y Búsqueda recalculadas desde rules/01,02,04,05,06 + contrastes estadísticos.
+- DADO-3 cada acción solo con la cara que la permite (PL/Sombra; Voluntad vale todo; excepciones documentadas: Boca de Sauron/Mensajero, Voz de Saruman, Legolas Príncipe de Mirkwood). DADO-4/5 no reutilizar dado ni gastar >1. DADO-6 el Ojo nunca queda como dado de acción. DADO-7/8/9 dados tirados = reserva − Casilla; reserva PL 4–6, Sombra 7–10 y **= 7 + Servidores en juego**.
+- TURNO-1 pasar solo con ≤ dados sin usar que el rival; TURNO-2 alternancia; ASIGNA-1 Casilla ≤ Compañeros (mín. 1).
+- COM-1..17 avance +1 por movimiento, dado a la Casilla, ocultar (sin búsqueda ni avance), declarar (ficha a 0, distancia ≤ avance, curación −1 en Ciudad/Baluarte PL, activa la nación), Guía = mayor nivel / Gollum, entrada en Mordor solo desde Minas Morgul/Morannon en Fase de Comunidad. MORDOR-1 +1 Corrupción si no se movió/ocultó. VICT-1 10 PV Sombra / 4 PV PL al final del turno.
+- POL-1..6 Alistar mueve 1 casilla, pasivas nunca a En Guerra, atacar activa y avanza a la nación; ejército enemigo en región de una nación la activa. REC-3..7 reclutar solo En Guerra, en asentamiento propio libre, 1 pieza por resultado. MOV-1..5 adyacencia, destino sin enemigos, naciones no En Guerra no cruzan fronteras, Compañeros ≤ su nivel.
+- ESTAD-1 caras de los dados uniformes (χ²); ESTAD-2 tasa de éxito de la Búsqueda vs. teórica (nivel, bonus de dados PL, repeticiones).
+- **Fallos reales encontrados y corregidos**: (1) **la IA veía los dados futuros** (simulaba cada acción en un clon con la misma semilla; Búsqueda z=−5.4 → ahora +1.1); `fastClone` da a cada clon su propia semilla. (2) Servidor eliminado (Ents/Saruman, Mortal/Deadly en batalla) **no perdía su dado** (la Sombra llegó a 11 dados); ahora −1 dado al eliminarlo.
+- Falsos positivos del oráculo corregidos: Compañeros pueden seguir en la Comunidad en Mordor; reclutar con la región llena (límite 10) no cambia nada; la Casilla se vacía al cambiar el turno; cartas que cambian la Corrupción; salidas (sally) no usan el límite 6 de la 1ª ronda (oráculo 1).
+- Mutaciones 1–4,6–8 detectadas.
