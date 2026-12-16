@@ -92,3 +92,17 @@ Revisados: JSON de los mods WotR (479 y 646 objetos; TabStates «Rules» vacío,
 
 ## Oráculo 10 (modelo de referencia independiente)
 Reescrito desde rules/02, 04, 06 sin reutilizar lógica del motor: RECLUTAR (REC-1..10: nación En Guerra, asentamiento propio/no capturado/sin enemigos/no asediado, composición 2 reg | 2 líd/naz | reg+líd | 1 élite, salida de reservas, tope 10 tras reclutar), POLÍTICA con dado (POL-6..9), recuento independiente de PV por asentamientos capturados (Ciudad 1, Baluarte 2; PV-1, todos los modos) y validez de cada victoria (VIC-1..3). Mutación (quitar «En Guerra» al reclutar) detectada: 314 violaciones. Nota: al reclutar en región llena (10), el motor retira automáticamente un Regular propio (reglamento: «el exceso se retira»); la elección de cuál retirar es del jugador → pendiente de popup (libertad de elección).
+
+## Sieges of Middle-earth (Ares, v1.0 2026.08.10) — opción `sieges:true`
+Fuente: PDF oficial adjuntado por el usuario, transcrito literalmente en `rules/07_sieges.md` + `data/sieges_rulebook_raw.txt`.
+Implementado (src/sieges.js + ganchos en engine3.js / game.js / cards.js / rivendell.js):
+- Ingenios (Torre/Catapulta): colocación con dado de Reclutar (1 ó 2 piezas, también combinable con un Regular), sólo en Ejércitos de la Sombra que asedian un Baluarte PL, máx. 3 por Ejército, 6+6 figuras (se retiran de otro asedio si no quedan), retirada al acabar el asedio.
+- Torre: 1 repetición extra por Torre en la repetición de Líder (máx. 5, sin necesitar Liderazgo); al final de ronda se retira 1 Torre para prolongar el asedio en vez de reducir una Élite.
+- Catapulta: Desesperación = nº de Catapultas (máx. 5) al final de la batalla de asedio; uso en batalla de asedio/salida tras tiradas y repeticiones (cada ficha convierte un «1» final en «6»; pausa determinista si decide un humano); ataque de Catapulta con cualquier dado estándar (dados = fichas, 5+ impacta, 1 Catapulta retirada, repetible, avance político, captura del Baluarte).
+- Hazaña heroica: carta ofrecida en «Jugar carta de Combate», Líderes/Personajes colocados en la carta (sin Liderazgo ni habilidades), dados de Hazaña (Liderazgo total, máx. 3), resolución por iniciativa (Impacto, Impacto/Fallo, Moral, Sacrificio, Escudo), devolución al ejército, fin de batalla por Sacrificio, restauración/eliminación al acabar la batalla, bloqueo en la 1.ª ronda de Grond / Los Combatientes Uruk-hai.
+- Cartas Grond y Los Combatientes Uruk-hai (versión Sieges): hasta 2 Ingenios (elección), asedio sin 3 rondas.
+- Fichas Comunidad/Palantír (no con LoME): +1 ficha al entrar Aragorn Heredero / Gandalf el Blanco; separar Compañeros tras un dado de Personaje; Palantír: robo tras un Evento PL.
+- LoME: Gandalf el Gris (Guardián de Narya) muerto en asedio/salida → +1 Desesperación.
+**SIN FUENTE (marcado):** la distribución de las 6 caras del dado de Hazaña heroica no figura en el reglamento ni en las webs (sólo se ven 3 caras en la imagen); se usa [Impacto, Impacto, Impacto/Fallo, Moral, Sacrificio, Escudo] (`HF_FACES` en src/sieges.js).
+**No implementado (sin motor base):** KoME (Soberano Corrupto/Despertado) — el motor no incluye KoME; Guardianes Elrond/Galadriel en LoME no mueren en batalla en este motor.
+Verificación: `tools/siegetest.mjs` (24 pruebas dirigidas, incl. humano con pausas/reanudación), `tools/oracle11.mjs` (SIE-1..21, modelo independiente; SCEN=0 desactiva el asedio inyectado), oráculos 8/9/10 con `MODE=sieges`, `tools/siegesmoke.mjs`, fuzzhuman `MODE=sieges`. Mutación de sieges.js incluida en tools/mutate.mjs (BAT).

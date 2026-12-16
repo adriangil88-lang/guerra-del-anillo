@@ -6,6 +6,7 @@ import CT from './cardtext.js';
 import { rand } from './engine4.js';
 import { HOOK } from './hook.js';
 import { applyHits, battleStart } from './engine3.js';
+import * as SG from './sieges.js';
 export const CARD_TEXT = CT;
 const DECK = { FP: { strat: 'eSH', char: 'cSH' }, SH: { strat: 'ePL', char: 'cPL' } };
 export const cardKey = (s, d, i) => (i >= 100 ? `a${s}${i}` : `${DECK[s][d]}${i}`);
@@ -243,8 +244,12 @@ EFFECTS.ePL1 = { ok: (st) => atWar(st, 'H') && M.sideUnits(st, 'Umbar', SH) > 0,
   // batalla real (motor de batalla): el atacante no puede cesar salvo que el ejército PL ya estuviera asediado
   if (M.sideUnits(st, dst, FP) > 0) { st.pendingFrom = 'Umbar'; st.cardBattle = true; battleStart(st, dst, SH, SH, { noCease: !sieged0, cardAttack: 'Corsarios de Umbar' }); } } };
 const sieger = (st, nat) => Object.keys(st.besieged).filter((r) => st.besieged[r]?.def === FP && Object.keys(st.units[r] || {}).some((n) => n === nat && (st.units[r][n].r + st.units[r][n].e) > 0));
-EFFECTS.ePL4 = { ok: (st) => sarumanIn(st) && sieger(st, 'I').length > 0, run: (st) => { const r = sieger(st, 'I')[0]; st.pendingFrom = null; st.cardBattle = true; battleStart(st, r, SH, SH, { siege: true, rounds3: true, noPLCard1: true, cardAttack: 'Los Combatientes Uruk-hai' }); } };
-EFFECTS.cPL1 = { ok: (st) => wkIn(st) && st.besieged[st.minions.rey]?.def === FP && M.sideUnits(st, st.minions.rey, SH) > 0, run: (st) => { const r = st.minions.rey; st.pendingFrom = null; st.cardBattle = true; battleStart(st, r, SH, SH, { siege: true, rounds3: true, noPLCard1: true, cardAttack: 'Grond, Martillo Infernal' }); } };
+// Sieges of Middle-earth sustituye el texto de estas dos cartas: hasta 2 Ingenios y asedio normal (sin 3 rondas); 1ª ronda sin Hazaña heroica y sin carta de Combate PL salvo con un Compañero
+const sgCard = (st, r, name) => { st.pendingFrom = null; st.cardBattle = true;
+  if (SG.on(st)) engNext(st, { r, left: 2, bo: { siege: true, noPLCard1: true, noHF1: true, cardAttack: name } });
+  else battleStart(st, r, SH, SH, { siege: true, rounds3: true, noPLCard1: true, cardAttack: name }); };
+EFFECTS.ePL4 = { ok: (st) => sarumanIn(st) && sieger(st, 'I').length > 0, run: (st) => sgCard(st, sieger(st, 'I')[0], 'Los Combatientes Uruk-hai') };
+EFFECTS.cPL1 = { ok: (st) => wkIn(st) && st.besieged[st.minions.rey]?.def === FP && M.sideUnits(st, st.minions.rey, SH) > 0, run: (st) => sgCard(st, st.minions.rey, 'Grond, Martillo Infernal') };
 const unBesieged = (st) => Object.keys(st.besieged).filter((r) => st.besieged[r]?.def === FP && M.sideUnits(st, r, SH) > 0 && M.sideUnits(st, r, FP) > 0 && REG[r].adj.some((x) => M.sideUnits(st, x, FP) > 0));
 EFFECTS.eSH13 = { ok: (st) => unBesieged(st).length > 0, run: (st) => { const r = unBesieged(st)[0]; const n = Math.max(1, Math.min(5, M.sideUnits(st, r, SH)) - M.sideUnits(st, r, FP)); applyHits(st, r, SH, hitsOf(st, n, 5)); } };
 EFFECTS.eSH11 = { table: true, ok: (st) => { const r = aragornRegion(st); return !!r && !onTblS(st, 'strat', 11) && M.sideUnits(st, r, FP) > 0 && !REG[r].nation; }, run: () => {} };
@@ -309,6 +314,12 @@ patch('cPL9', (st) => { const t = (st.table?.FP || []).map((x, i) => ({ x, i }))
 // Cadenas de elección (el jugador decide paso a paso; la IA lo hace con su autoaprendizaje en `pick`)
 // ======================================================================
 const CHAIN = {}, CONT = {};
+CHAIN.palantir = (st, d, id) => { if (id !== 'no') { drawFrom(st, SH, id); st.sg.ptok--; } };
+export function palantirPick(st) { SP(st, SH, 'Piedra vidente (Palantír): ¿robar 1 carta de uno de tus mazos? (se descarta la ficha)', [{ id: 'strat', label: 'Mazo de Estrategia' }, { id: 'char', label: 'Mazo de Personaje' }, { id: 'no', label: 'No usarla' }], 'palantir', {}); }
+CONT.engBattle = (st, d) => battleStart(st, d.r, SH, SH, d.bo);
+CHAIN.engP = (st, d, id) => { if (id !== 'none') { const t = SG.placeTargets(st, id).find((x) => x.region === d.r); if (t) SG.place(st, d.r, id, t.from); d.left--; } else d.left = 0; engNext(st, d); };
+function engNext(st, d) { const opts = ['T', 'C'].filter((k) => SG.placeTargets(st, k).some((x) => x.region === d.r)).map((k) => ({ id: k, label: k === 'T' ? 'Torre de asedio' : 'Catapulta' }));
+  if (d.left <= 0 || !opts.length) return CONT.engBattle(st, d); opts.push({ id: 'none', label: 'No colocar más Ingenios' }); SP(st, SH, `Coloca un Ingenio de asedio en el Ejército (hasta ${d.left})`, opts, 'engP', d); }
 HOOK.chain = (st, d, id) => CHAIN[d.step](st, d, id);
 const SP = (st, side, title, opts, step, d) => { d.step = step; return HOOK.startPick(st, side, title, opts, 'chain', d); };
 const lab = (r) => r;
