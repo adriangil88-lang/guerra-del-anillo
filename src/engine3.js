@@ -6,6 +6,7 @@ import { chooseCombatCard, applyCardFx, combatName, combatNames } from './combat
 import * as WC from './wome_ctb.js';
 import * as PL from './policy.js';
 import * as WM from './wome.js';
+import * as SG from './sieges.js';
 import CT from './cardtext.js';
 import { cardKey } from './cards.js';
 import { other, unitsAt, leadersAt, sideUnits, moveForces, captureIfEnemy, enforceStacking, politicalAdvance, threatsOff, settlementOwner, isStronghold, isCity } from './engine2.js';
@@ -60,15 +61,20 @@ export function combatRound(st, r, attSide, opts = {}) {
     if (selfOnes) self = dice.filter((d) => d === 1).length; // Confusión: cada 1 es impacto contra el propio ejército y no se repite
     let fails = dice.map((d, i) => (ok(d) || (selfOnes && d === 1) ? -1 : i)).filter((i) => i >= 0);
     hits = dice.filter(ok).length;
-    const conv = Math.min(auto, fails.length); hits += conv; fails = fails.slice(conv);
-    const rr = ex.noLead ? 0 : Math.min(5, Math.max(0, F.lead - auto - (ex.leadLoss || 0)), fails.length); const ok0 = ok; const okr = (d) => d === 6 || (d !== 1 && d + (mod || 0) + (ex.leadMod || 0) >= need);
-    const redo = []; let redoHits = conv;
+    const conv = Math.min(auto, fails.length); hits += conv; const convIdx = fails.slice(0, conv); fails = fails.slice(conv);
+    const rr = Math.min(5, (ex.noLead ? 0 : Math.max(0, F.lead - auto - (ex.leadLoss || 0))) + (ex.towers || 0), fails.length); const ok0 = ok; const okr = (d) => d === 6 || (d !== 1 && d + (mod || 0) + (ex.leadMod || 0) >= need);
+    const redo = []; let redoHits = conv; const rerolled = [...convIdx, ...fails.slice(0, rr)];
     if (ex.terror) { const succ = dice.filter(ok).length - 0; const again = []; let nh = 0; for (let i = 0; i < succ; i++) { const d = roll(st); again.push(d); if (ok(d)) nh++; } hits = conv + nh; redo.push(...again); redoHits = conv + nh; }
     for (let i = 0; i < rr; i++) { const d = roll(st); redo.push(d); if (okr(d)) { hits++; redoHits++; } }
-    return { hits, dice, redo, self, redoHits };
+    return { hits, dice, redo, self, redoHits, rerolled, ok: !ex.terror };
   };
-  const ra = one(A, opts.hitAtt ?? 5, opts.modAtt, opts.maxAttDice, opts.onesSelf === 'A', { auto: opts.leadAutoA || 0, leadMod: opts.leadModA, leadLoss: opts.leadLossA, noLead: opts.noLeadA, terror: opts.terrA });
+  const ra = one(A, opts.hitAtt ?? 5, opts.modAtt, opts.maxAttDice, opts.onesSelf === 'A', { auto: opts.leadAutoA || 0, leadMod: opts.leadModA, leadLoss: opts.leadLossA, noLead: opts.noLeadA, terror: opts.terrA, towers: opts.towersA || 0 });
   const rd = one(D, opts.hitDef ?? 5, opts.modDef, opts.maxDefDice, opts.onesSelf === 'D', { auto: opts.leadAutoD || 0, leadMod: opts.leadModD, leadLoss: opts.leadLossD, noLead: opts.noLeadD, terror: opts.terrD });
+  if (opts.dsp) { const q = opts.dspSlot === 'A' ? ra : rd; // Catapulta: fichas de Desesperación convierten «1» finales en «6» (tras repeticiones de Líder, antes de otros efectos)
+    if (q.ok) { const idx = []; q.dice.forEach((d, i) => { if (d === 1 && !q.rerolled.includes(i) && !(opts.onesSelf === opts.dspSlot)) idx.push(['d', i]); }); q.redo.forEach((d, i) => { if (d === 1) idx.push(['r', i]); });
+      const k = Math.min(opts.dsp(idx.length), idx.length); q.despair = k;
+      // un «1» no repetido de la tirada original que ya contaba como fallo; los dados auto-convertidos por carta no son «1» finales: se excluyen
+      for (let j = 0; j < k; j++) { const [t, i] = idx[j]; if (t === 'd') { q.dice[i] = 6; q.hits++; } else { q.redo[i] = 6; q.hits++; q.redoHits++; } } } }
   if (opts.noQuarter === 'A' && ra.hits >= 1) ra.hits++; if (opts.noQuarter === 'D' && rd.hits >= 1) rd.hits++;
   rd.hits += ra.self; ra.hits += rd.self;
   ra.hits += opts.autoA || 0; rd.hits += opts.autoD || 0;
@@ -119,7 +125,8 @@ const pol = {
   fieldRetreat: (st, sd, D2, A2) => bin(st, sd, 'fretreat', PL.bucket(D2.units + 0.5 * D2.lead, A2.units + 0.5 * A2.lead), ['stay', 'go'], (D2.units + 0.5 * D2.lead) < 0.6 * (A2.units + 0.5 * A2.lead)),
   count: (st, sd, key, max, h, ctx = '') => { const labs = []; for (let i = 0; i <= max; i++) labs.push(String(i)); return +labs[PL.choose(st, sd, key, ctx, labs, labs.map((_, i) => -0.4 * Math.abs(i - h)))]; },
 };
-export function cleanupSieges(st) {
+export function cleanupSieges(st) { cleanupSieges0(st); SG.sweep(st); }
+function cleanupSieges0(st) {
   for (const r of Object.keys(st.besieged || {})) {
     const b = st.besieged[r]; if (!b) continue;
     if (sideUnits(st, r, b.def) === 0 || sideUnits(st, r, other(b.def)) === 0) { const wasDef0 = sideUnits(st, r, b.def) === 0; delete st.besieged[r]; if (wasDef0) captureIfEnemy(st, r, other(b.def)); } // los defensores del Baluarte mueren y el sitiador conserva ≥1 unidad: captura
@@ -225,8 +232,10 @@ export function battleRun(st) {
       B.step = 'roll';
     }
     if (B.step === 'roll') {
+      const dspOn = SG.on(st) && (B.siege || B.sally) && SG.despair(st, r) > 0 && (att === SH || def === SH);
+      const dspSnap = dspOn && isHuman(st, SH) && B.picks.dsp === undefined ? JSON.stringify(st) : null; // reanudación determinista (RNG en el estado)
       const A = sideForce(st, r, att), D = sideForce(st, r, def);
-      const opts = { ...(B.penA ? { maxAttDice: Math.max(1, Math.min(5, A.units) - B.penA) } : {}), ...(B.penD ? { maxDefDice: Math.max(1, Math.min(5, D.units) - B.penD) } : {}), hitAtt: B.siege || (B.holds && (isStronghold(r) || isCity(r) || REG[r].settlement === 'fort') && B.rounds === 1) ? 6 : 5 }; const used = []; const flags = { A: {}, D: {} };
+      const opts = { ...(B.penA ? { maxAttDice: Math.max(1, Math.min(5, A.units) - B.penA) } : {}), ...(B.penD ? { maxDefDice: Math.max(1, Math.min(5, D.units) - B.penD) } : {}), hitAtt: B.siege || (B.holds && (isStronghold(r) || isCity(r) || REG[r].settlement === 'fort') && B.rounds === 1) ? 6 : 5 }; const used = []; const flags = { A: {}, D: {} }; if (B.siege && att === SH && SG.on(st)) opts.towersA = SG.towers(st, r);
       const SPECIAL = ['scout', 'mumakil', 'hauntPost', 'forest', 'cancelEnemyCard', 'lossLead', 'leadMod', 'noLeadEnemy', 'leadLossEnemy', 'leadLossSelf', 'lessDiceEnemy', 'preElite', 'preLead', 'postElite', 'selfPre', 'selfPost', 'heroic', 'deadly', 'leadAuto', 'minionKill', 'orderly', 'durin', 'fear', 'skull', 'shield', 'fury', 'killNazE', 'killLeaderE', 'killRegSelf', 'killCompSelf', 'drawStrat', 'healCorr', 'noCasualties', 'trapped', 'cardRes', 'extraRound', 'discEnemy', 'reembody', 'oath', 'eagle', 'slaughter'];
       const fxs = { A: null, D: null };
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue;
@@ -266,7 +275,12 @@ export function battleRun(st) {
         const lg = WC.ctbPre(st, r, sd, t, { opts, slot, hit: (n) => applyHits(st, r, en, n), killFpLeader: () => { const l = Object.entries(st.leaders[r] || {}).find(([k, c]) => side(k) === FP && c > 0); if (l) { st.leaders[r][l[0]]--; if (!st.leaders[r][l[0]]) delete st.leaders[r][l[0]]; return l[0]; } const c = Object.entries(st.comp || {}).find(([n, x]) => x.region === r && (CH.companions[n]?.level || 0) === 1); if (c) { delete st.comp[c[0]]; return c[0]; } return null; } }); extra.push(lg); used.push({ side: sd, name: WC.CTB_ES[t] }); }
       if (dead()) { B.log.push({ round: B.rounds, attHits: 0, defHits: 0, cards: used, extra }); B.picks = {}; return battleEnd(st); }
       if (flags.A.leadAuto) opts.leadAutoA = flags.A.leadAuto; if (flags.D.leadAuto) opts.leadAutoD = flags.D.leadAuto;
-      opts.round = B.rounds; const res = combatRound(st, r, att, opts);
+      opts.round = B.rounds; let res;
+      if (dspOn) { const tok = SG.despair(st, r); opts.dspSlot = att === SH ? 'A' : 'D';
+        opts.dsp = (m) => { m = Math.min(m, tok); if (!m) return 0; let k; if (isHuman(st, SH)) { if (B.picks.dsp === undefined) throw { dspPause: m }; k = Math.min(B.picks.dsp, m); } else k = pol.count(st, SH, 'despair', m, m, ''); SG.removeDespair(st, r, k); return k; }; }
+      try { res = combatRound(st, r, att, opts); }
+      catch (e) { if (!e || !e.dspPause) throw e; const s2 = JSON.parse(dspSnap); for (const k of Object.keys(st)) delete st[k]; Object.assign(st, s2);
+        st.battle.wait = { side: SH, kind: 'selfN', key: 'dsp', slot: att === SH ? 'A' : 'D', name: 'Catapulta: fichas de Desesperación a descartar (cada una convierte un «1» en «6»)', max: e.dspPause }; return; }
       // Muerte heroica: antes de retirar bajas
       for (const [sd, slot] of slots) { if (!flags[slot].heroic) continue; const key = slot === 'A' ? 'defHits' : 'attHits'; let h = res[key]; if (h <= 0) continue;
         const cn = Object.entries(st.comp || {}).filter(([, c]) => c.region === r).map(([n]) => [n, CH.companions[n]?.level || 0]).sort((a, b) => a[1] - b[1]);
@@ -323,13 +337,14 @@ export function battleRun(st) {
       const nat = Object.keys(st.units[r] || {}).find((n) => side(n) === att && st.units[r][n].e > 0);
       const cors = att === SH && st.wome?.on && (st.wome.fig.corsairs[r] || 0) > 0;
       const evil = att === SH && st.lome?.on && st.minions?.bocaN === r && !B.evilUsed; // Conocimiento maligno (Boca Númenóreo): una vez por acción, alarga 1 ronda sin reducir Élite
-      const opts = [...(evil ? ['evil'] : []), ...(nat ? ['elite'] : []), ...(cors ? ['corsair'] : [])];
+      const tw = att === SH && SG.towers(st, r) > 0; // Torre: se retira 1 al final de la ronda para extender el asedio en lugar de reducir una Élite
+      const opts = [...(evil ? ['evil'] : []), ...(tw ? ['tower'] : []), ...(nat ? ['elite'] : []), ...(cors ? ['corsair'] : [])];
       if (!opts.length) { B.log.push({ ended: 'siege round' }); return battleEnd(st); }
       if (isHuman(st, att) && B.picks.sx === undefined) { B.wait = { side: att, kind: 'siegeExt', options: opts }; return; }
       const ch = B.picks.sx !== undefined ? B.picks.sx : (!pol.attCease(st, r, B.rounds, A2, D2, att) ? opts[PL.choose(st, att, 'siegeExt', '', opts.map(String), opts.map((o) => (o === (evil ? 'evil' : cors ? 'corsair' : 'elite') ? 0.8 : 0)))] : null);
       B.picks.sx = undefined;
       if (!ch) { B.log.push({ ended: 'siege round' }); return battleEnd(st); }
-      if (ch === 'evil') { B.evilUsed = true; B.log.push({ round: B.rounds, extra: [{ side: att, evil: true }] }); } else if (ch === 'corsair') { WM.removeFig(st, 'corsairs', r, 1); } else { st.units[r][nat].e--; st.units[r][nat].r++; B.log.push({ round: B.rounds, extra: [{ side: att, reduced: nat }] }); }
+      if (ch === 'tower') { st.sg.eng[r].T--; if (SG.count(st, r) === 0) delete st.sg.eng[r]; B.log.push({ round: B.rounds, extra: [{ side: att, tower: true }] }); } else if (ch === 'evil') { B.evilUsed = true; B.log.push({ round: B.rounds, extra: [{ side: att, evil: true }] }); } else if (ch === 'corsair') { WM.removeFig(st, 'corsairs', r, 1); } else { st.units[r][nat].e--; st.units[r][nat].r++; B.log.push({ round: B.rounds, extra: [{ side: att, reduced: nat }] }); }
       B.step = 'pre'; B.rounds++; B.forceStop = null;
     }
     if (B.step === 'ctbEnd') {
@@ -432,6 +447,7 @@ function battleEnd(st) { const B = st.battle;
     const mv = { units: {}, leaders: {}, nazgul: 0 }; for (const [n, u] of Object.entries(st.units[B.r] || {})) if (side(n) === B.att && u.r + u.e > 0) mv.units[n] = { r: u.r, e: u.e };
     for (const [n, c] of Object.entries(st.leaders[B.r] || {})) if (side(n) === B.att && c > 0) mv.leaders[n] = c; if (B.att === SH && st.nazgul[B.r]) mv.nazgul = st.nazgul[B.r];
     if (Object.keys(mv.units).length || Object.keys(mv.leaders).length || mv.nazgul) { moveForces(st, B.r, st.pendingFrom, mv); B.log.push({ returned: st.pendingFrom }); } }
+  if (B.siege && !B.sally && SG.on(st) && st.besieged?.[B.r]?.def === FP && sideUnits(st, B.r, FP) > 0 && sideUnits(st, B.r, SH) > 0) SG.endSiegeBattle(st, B.r); // Catapultas: Desesperación al final de la batalla de asedio
   restoreGarrison(st); cleanupSieges(st); st.lastBattle = { r: B.r, att: B.att, log: B.log, actor: B.actor, from: st.pendingFrom }; st.battle = null; }
 
 // compatibilidad (batalla automática sin pausas)

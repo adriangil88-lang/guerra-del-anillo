@@ -13,12 +13,13 @@ import * as C from './cards.js';
 import CH from './characters.js';
 import * as RV from './rivendell.js';
 import * as LE from './lome_events.js';
+import * as SG from './sieges.js';
 
 
 LE.setF(F); LE.HOOK.ships = WA.shipsCont;
 export function newMatch(opts = {}) {
   const st = newGame(opts); F.initFellowship(st); C.initDecks(st);
-  st.lords = !!opts.lords; if (opts.altEvents) { st.altEvents = true; AC.addAltEvents(st); } if (opts.huntCards) { st.huntCards = true; LD.initHuntCards(st); F.setAdaptHook(LD.adaptCard); } if (opts.wome) { WM.initWome(st); WD.addDual(st); } if (opts.lome) { LM.initLome(st); LM.initSmeagol(st); LE.addEvents(st); if (opts.naryaGuide) LM.setInPlay(st, 'narya', true); } st.quests = {}; st.lordsIn = {}; st.control = {}; st.besieged = {}; st.comp = {}; if (opts.rivendell) RV.initRivendell(st, opts.rivendell); st.diceCount = { FP: 4, SH: 7 }; st.huntBox = { SH: 0, FP: 0 };
+  st.lords = !!opts.lords; if (opts.sieges) SG.init(st); if (opts.altEvents) { st.altEvents = true; AC.addAltEvents(st); } if (opts.huntCards) { st.huntCards = true; LD.initHuntCards(st); F.setAdaptHook(LD.adaptCard); } if (opts.wome) { WM.initWome(st); WD.addDual(st); } if (opts.lome) { LM.initLome(st); LM.initSmeagol(st); LE.addEvents(st); if (opts.naryaGuide) LM.setInPlay(st, 'narya', true); } st.quests = {}; st.lordsIn = {}; st.control = {}; st.besieged = {}; st.comp = {}; if (opts.rivendell) RV.initRivendell(st, opts.rivendell); st.diceCount = { FP: 4, SH: 7 }; st.huntBox = { SH: 0, FP: 0 };
   st.rings = { FP: 3, SH: 0 }; st.ringUsed = { FP: false, SH: false }; st.humans = opts.humans || []; st.battle = null; st.turn = 1; st.phase = 'assign'; st.toAct = null; st.passed = { FP: false, SH: false }; st.events = [];
   startTurn(st); return st;
 }
@@ -164,6 +165,7 @@ export function legalActions(st, s = st.toAct) {
       }
     }
     if (asMuster) {
+      if (s === SH && SG.on(st) && (!st.rec || (st.rec.side === SH && st.rec.die === d.i && (st.rec.n || 1) < 2))) for (const k of ['T', 'C']) for (const t of SG.placeTargets(st, k)) acts.push({ t: 'engine', die: d.i, region: t.region, kind: k, ...(t.from ? { from: t.from } : {}) });
       for (const n of Object.keys(NATIONS)) {
         if (side(n) !== s) continue;
         if (!M.atWar(st, n)) { if (n === 'R' && s === FP && C.tableHas(st, SH, 'char', 0)) continue; if (s === SH || (st.pol[n].active || (st.pol[n].step > 1 && !((st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 20))))) acts.push({ t: 'pol', die: d.i, nation: n }); continue; }
@@ -210,10 +212,12 @@ export function legalActions(st, s = st.toAct) {
   if (s === SH && st.dice[SH].some((d) => d.tok && !d.used)) { const ti = {}; st.dice[SH].forEach((d, i) => { if (d.tok && !d.used) ti[i] = d.tok; }); const keep = acts.filter((x) => x.die === undefined || !(x.die in ti) || LE.tokAllow(ti[x.die], x, st)); acts.length = 0; acts.push(...keep); }
   if (st.imm && st.imm.side === s && !st.battle) { const ix = st.imm.idx; const only = acts.filter((x) => x.die === ix); return st.second?.side === s ? [...only.filter((x) => x.t === 'move' && x.die === st.second.die && !st.second.moved.includes(x.from)), { t: 'endMove', die: st.second.die }] : [...only, { t: 'skipImm' }]; }
   
+  if (s === SH && SG.on(st) && !st.cat) { const rs = SG.catapultTargets(st); if (rs.length) for (const d of mine.filter((x) => !x.sp && ['army', 'muster', 'muster_army', 'char', 'event', 'will'].includes(x.f))) for (const r of rs) acts.push({ t: 'catapult', die: d.i, region: r }); }
+  if (st.cat?.side === s) return SG.canRepeat(st, st.cat.region) ? [{ t: 'catapult2', region: st.cat.region }, { t: 'endCat' }] : [{ t: 'endCat' }];
   if (s === FP) acts.push(...LE.forceActs(st, mine));
   if (st.wome?.on) acts.push(...WA.forceActs(st, s, mine));
   if (st.nm?.side === s) return [...acts.filter((x) => (x.t === 'nazgul' || x.t === 'mmove') && x.die === st.nm.die && (x.t === 'nazgul' || !st.nm.done.includes(x.key))), { t: 'endNM', die: st.nm.die }];
-  if (st.rec?.side === s) return [...acts.filter((x) => x.t === 'recruit' && x.die === st.rec.die && x.kind !== 'e' && !st.rec.regions.includes(x.region)), { t: 'endRec', die: st.rec.die }];
+  if (st.rec?.side === s) return [...acts.filter((x) => (x.t === 'engine' ? true : x.t === 'recruit' && x.kind !== 'e' && (!st.rec.eng || x.kind === 'r') && !st.rec.regions.includes(x.region)) && x.die === st.rec.die), { t: 'endRec', die: st.rec.die }];
   if (st.second?.side === s) return [...acts.filter((x) => x.t === 'move' && x.die === st.second.die && !st.second.moved.includes(x.from)), { t: 'endMove', die: st.second.die }];
   return acts;
 }
@@ -282,8 +286,16 @@ function apply0(st, a) {
     case 'cmove': { useDie(a.die); for (const [nm, c] of Object.entries(st.comp)) if (c.region === a.from) { c.region = a.to; activateByCompanion(st, nm, a.to); } ev(st, FP, `Compañeros ${a.from} → ${a.to}`, { from: a.from, to: a.to, kind: 'move' }); break; }
     case 'recruit': { const first = !st.rec || st.rec.die !== a.die; M.recruit(st, a.nation, a.region, a.kind); ev(st, s, `Recluta en ${a.region}`, { region: a.region, kind: 'recruit' });
       // Reglamento (dado Alistar): 1 Élite, o 2 piezas (Regulares y/o Caudillos) en 2 asentamientos distintos
-      if (a.kind === 'e' || !first) { useDie(a.die); st.rec = null; } else { st.rec = { side: s, die: a.die, regions: [a.region] }; if (!legalActions(st, s).some((x) => x.t === 'recruit')) { useDie(a.die); st.rec = null; } }
+      if (a.kind === 'e' || !first) { useDie(a.die); st.rec = null; } else { st.rec = { side: s, die: a.die, regions: [a.region], n: 1 }; if (!legalActions(st, s).some((x) => x.t === 'recruit' || x.t === 'engine')) { useDie(a.die); st.rec = null; } }
       break; }
+    case 'engine': { const first = !st.rec || st.rec.die !== a.die; SG.place(st, a.region, a.kind, a.from); ev(st, s, `Coloca ${a.kind === 'T' ? 'una Torre' : 'una Catapulta'} de asedio en ${a.region}${a.from ? ` (retirada de ${a.from})` : ''}`, { region: a.region, kind: 'engine' });
+      if (!first) { useDie(a.die); st.rec = null; } else { st.rec = { side: s, die: a.die, regions: [], n: 1, eng: true }; if (!legalActions(st, s).some((x) => x.t === 'recruit' || x.t === 'engine')) { useDie(a.die); st.rec = null; } } break; }
+    case 'catapult': case 'catapult2': { if (a.t === 'catapult') useDie(a.die); const r = a.region; const ns = Object.keys(st.units[r] || {}).filter((n) => side(n) === FP);
+      for (const n of ns) { M.politicalAdvance(st, n, 1, true); } M.threatsOff(st);
+      const res = SG.catapultAttack(st, r, applyHits); ev(st, SH, `Ataque de Catapulta en ${r}: ${res.dice.join(' ')} → ${res.hits} impacto(s)`, { region: r, kind: 'catapult', dice: res.dice, hits: res.hits });
+      if (M.sideUnits(st, r, FP) === 0) { const l = st.leaders[r] || {}; for (const k of Object.keys(l)) if (side(k) === FP) delete l[k]; for (const [nm, c] of Object.entries(st.comp || {})) if (c.region === r) RV.kill(st, nm, r); cleanupSieges(st); M.captureIfEnemy(st, r, SH); st.cat = null; }
+      else st.cat = { side: SH, region: r }; if (st.cat && !SG.canRepeat(st, r)) st.cat = null; break; }
+    case 'endCat': { st.cat = null; break; }
     case 'endRec': { useDie(a.die); st.rec = null; break; }
     case 'minion': { useDie(a.die); const m = MINIONS[a.minion]; st.minions = st.minions || {};
       if (a.swap) { delete st.minions.jefe; const ld = st.leaders[a.region]; if (ld?.S) { ld.S -= MINIONS.jefe.lead; if (ld.S <= 0) delete ld.S; } st.diceCount.SH -= 1; st.lome.inPlay.wkChief = false; }
