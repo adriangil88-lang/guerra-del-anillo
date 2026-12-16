@@ -27,4 +27,12 @@ T('Reclutar: no hay reclutamiento en Fortaleza asediada', () => { const st = mk(
 T('Reclutar: Caudillo solo con ejército propio en la región', () => { const st = mk(); setDice(st, 'FP', 'muster'); st.units = {}; st.pol.G = { step: 0, active: true }; return !legalActions(st, 'FP').some((a) => a.t === 'recruit' && a.kind === 'l' && a.nation === 'G'); });
 T('Reclutar: Caudillo con ejército propio sí', () => { const st = mk(); setDice(st, 'FP', 'muster'); st.units = { 'Minas Tirith': { G: { r: 1, e: 0 } } }; st.pol.G = { step: 0, active: true }; return legalActions(st, 'FP').some((a) => a.t === 'recruit' && a.kind === 'l' && a.region === 'Minas Tirith'); });
 T('Reclutar: la Sombra no recluta en regiones controladas por el enemigo', () => { const st = mk(); setDice(st, 'SH', 'muster'); st.units = { Isengard: { I: { r: 1, e: 0 } }, 'Minas Tirith': { G: { r: 2, e: 0 } } }; st.pol.I = { step: 0, active: true }; return !legalActions(st, 'SH').some((a) => a.t === 'recruit' && a.nation === 'G'); });
+
+T('Socorro de asedio: la guarnición no combate y el socorro no avanza si quedan sitiadores', () => { let relief = 0, adv = 0;
+  for (let sd = 1; sd <= 40; sd++) { const st = newMatch({ seed: sd, humans: [] }); st.units = { 'Abismo de Helm': { R: { r: 2, e: 0 }, I: { r: 0, e: 2 } }, Edoras: { R: { r: 4, e: 0 } } }; st.leaders = {}; st.nazgul = {}; st.control = {}; st.besieged = { 'Abismo de Helm': { def: 'FP' } }; st.pol.R = { step: 0, active: true };
+    st.phase = 'actions'; st.active = 'FP'; st.toAct = 'FP'; st.dice.FP = [{ f: 'army', used: false }]; const a = legalActions(st, 'FP').find((x) => x.t === 'attack' && x.from === 'Edoras' && x.to === 'Abismo de Helm'); if (!a) return false; apply(st, a);
+    let guard = 0; while (st.battle && guard++ < 50) { const w = actorOf(st); const la = legalActions(st, w); if (!la.length) break; apply(st, la.find((x) => /cease|cesar|stop/i.test(JSON.stringify(x))) || la[0]); }
+    const h = st.units['Abismo de Helm'] || {}; const besieg = (h.I?.r || 0) + (h.I?.e || 0); const fpIn = (h.R?.r || 0) + (h.R?.e || 0);
+    if (besieg > 0 && st.besieged['Abismo de Helm']) { relief++; if (fpIn > 2) adv++; if ((st.units.Edoras?.R?.r || 0) + fpIn < 0) return false; } }
+  return relief > 0 && adv === 0; });
 console.log(`\n${ok} ok, ${bad} fallos`); process.exit(bad ? 1 : 0);

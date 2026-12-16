@@ -414,15 +414,23 @@ export function battleApplyChoice(st, value) {
   else if (w.kind === 'ctbEnd') B.picks['end' + w.side] = !!value;
   battleRun(st);
 }
+// Socorro de un asedio (reglamento): el ejército de dentro del Baluarte NO participa en la batalla; se aparta y vuelve al terminar.
+export function stashGarrison(st, r, s) { const b = st.besieged?.[r]; if (!b || b.def !== s) return; const g = { r, units: {}, leaders: {} };
+  for (const [n, u] of Object.entries(st.units[r] || {})) if (side(n) === s && u.r + u.e > 0) { g.units[n] = { r: u.r, e: u.e }; u.r = 0; u.e = 0; }
+  for (const [n, c] of Object.entries(st.leaders[r] || {})) if (side(n) === s && c > 0) { g.leaders[n] = c; st.leaders[r][n] = 0; }
+  st.garrison = g; }
+function restoreGarrison(st) { const g = st.garrison; if (!g) return; st.garrison = null; st.units[g.r] = st.units[g.r] || {}; st.leaders[g.r] = st.leaders[g.r] || {};
+  for (const [n, u] of Object.entries(g.units)) { const t = st.units[g.r][n] = st.units[g.r][n] || { r: 0, e: 0 }; t.r += u.r; t.e += u.e; }
+  for (const [n, c] of Object.entries(g.leaders)) st.leaders[g.r][n] = (st.leaders[g.r][n] || 0) + c; }
 function battleEnd(st) { const B = st.battle;
   if (B.officer) for (const c of B.offPlayed || []) { const k = st.cards.SH.discard.findIndex((x) => x.d === c.d && x.i === c.i); if (k >= 0) st.cards.SH.hand.push(st.cards.SH.discard.splice(k, 1)[0]); }
   if (altOn(st, FP, 'Arwen') && !st.arwenUsed && st.dice?.FP && sideUnits(st, B.r, FP) > 0 && sideUnits(st, B.r, SH) === 0 && Object.entries(st.comp || {}).some(([n, c]) => c.region === B.r && /^(Aragorn|Trancos|Elessar)/.test(n))) { st.arwenUsed = true; st.dice.FP.push({ f: DICE_FACES_FP[roll(st) - 1], used: false }); } // Arwen (alt.)
   // Si el atacante cesa (o no puede continuar) y el defensor sigue en la región sin quedar asediado, el ejército atacante vuelve a su región de origen
-  if (st.pendingFrom && !B.siege && !B.sally && st.pendingFrom !== B.r && !st.besieged?.[B.r] && sideUnits(st, B.r, B.def) + Object.keys(leadersAt(st, B.r)).filter((n) => side(n) === B.def).length > 0) {
+  if (st.pendingFrom && !B.siege && !B.sally && st.pendingFrom !== B.r && (!st.besieged?.[B.r] || (st.garrison && st.garrison.r === B.r && st.besieged[B.r].def === B.att)) && sideUnits(st, B.r, B.def) + Object.keys(leadersAt(st, B.r)).filter((n) => side(n) === B.def).length > 0) {
     const mv = { units: {}, leaders: {}, nazgul: 0 }; for (const [n, u] of Object.entries(st.units[B.r] || {})) if (side(n) === B.att && u.r + u.e > 0) mv.units[n] = { r: u.r, e: u.e };
     for (const [n, c] of Object.entries(st.leaders[B.r] || {})) if (side(n) === B.att && c > 0) mv.leaders[n] = c; if (B.att === SH && st.nazgul[B.r]) mv.nazgul = st.nazgul[B.r];
     if (Object.keys(mv.units).length || Object.keys(mv.leaders).length || mv.nazgul) { moveForces(st, B.r, st.pendingFrom, mv); B.log.push({ returned: st.pendingFrom }); } }
-  cleanupSieges(st); st.lastBattle = { r: B.r, att: B.att, log: B.log, actor: B.actor, from: st.pendingFrom }; st.battle = null; }
+  restoreGarrison(st); cleanupSieges(st); st.lastBattle = { r: B.r, att: B.att, log: B.log, actor: B.actor, from: st.pendingFrom }; st.battle = null; }
 
 // compatibilidad (batalla automática sin pausas)
 export function fieldBattle(st, r, attSide, extra = {}) { const h = st.humans; st.humans = []; battleStart(st, r, attSide, attSide, extra); st.humans = h; const lb = st.lastBattle; return lb.log; }

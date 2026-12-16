@@ -7,7 +7,7 @@ import * as LD from './lords.js';
 import * as AC from './altcards.js';
 import { newGame, REG, NATIONS, side, FP, SH, altOn } from './engine1.js';
 import * as M from './engine2.js';
-import { applyHits, fieldBattle, sideForce, siegeRound, sally, cleanupSieges, battleStart, battleApplyChoice } from './engine3.js';
+import { applyHits, fieldBattle, sideForce, siegeRound, sally, cleanupSieges, stashGarrison, battleStart, battleApplyChoice } from './engine3.js';
 import * as F from './engine4.js';
 import * as C from './cards.js';
 import CH from './characters.js';
@@ -265,7 +265,7 @@ function apply0(st, a) {
       const from = a.from, to = a.to; if (s === SH && st.lome?.on && st.dice.SH[a.die]?.f === 'balrog' && st.lome.pos?.balrog === from) st.lome.pos.balrog = to; // el Balrog ataca con su ejército (Llama de Udûn / liderazgo cuentan en la batalla)
       const mv = mkMv(st, from, s, a, true);
       // el atacante combate desde su región: se coloca temporalmente en 'to' como atacante virtual
-      M.moveForces(st, from, to, mv); st.pendingFrom = from; battleStart(st, to, s, s);
+      stashGarrison(st, to, s); M.moveForces(st, from, to, mv); st.pendingFrom = from; battleStart(st, to, s, s);
       if (st.battle) return; // pausa: decisión del humano
       finalizeBattle(st, from, s); break; }
     case 'fmv': case 'fmvEnd': WA.fmvApply(st, a); break;
@@ -391,7 +391,7 @@ function trimSweep(st) {
 LE.HOOK.armyDests = (st, s, r) => { const uu = st.units[r] || {}; const nations = Object.keys(uu).filter((n) => side(n) === s && uu[n].r + uu[n].e > 0); const out = [];
   for (const to of REG[r].adj) { if (!M.canEnter(st, r, to, nations)) continue; if (s === SH && (st.table?.FP || []).some((c) => blockedByTable(c, to))) continue;
     if (M.enemyArmyPresent(st, to, s)) { if (nations.some((n) => M.atWar(st, n))) out.push({ to, att: true }); } else out.push({ to, att: false }); } return out; };
-LE.HOOK.armyGo = (st, s, from, to, att, bopts) => { const mv = mkMv(st, from, s, {}, att); M.moveForces(st, from, to, mv);
+LE.HOOK.armyGo = (st, s, from, to, att, bopts) => { const mv = mkMv(st, from, s, {}, att); if (att) stashGarrison(st, to, s); M.moveForces(st, from, to, mv);
   for (const c of Object.values(st.comp || {})) if (s === FP && c.region === from) c.region = to;
   if (att) { st.pendingFrom = from; battleStart(st, to, s, s, bopts); if (st.battle) return; finalizeBattle(st, from, s); } else { M.captureIfEnemy(st, to, s); M.enforceStacking(st, to, s); ev(st, s, `Mueve ${from} → ${to}`, { from, to, kind: 'move' }); } };
 LE.HOOK.cardChoice = (st, data, id) => apply(st, { ...data.a, side: data.side, choice: id, noDie: true });
