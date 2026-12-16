@@ -81,3 +81,7 @@ Invariantes recalculados desde el reglamento oficial EN, sin usar funciones del 
 
 ## Oráculo 8 (literal del reglamento)
 Cubre: umbral de combate (5; asedio atacante 6; ronda 1 contra Ciudad/Fortaleza 6), impactos = dados ≥ umbral (+ repeticiones; 6 siempre, 1 nunca), bajas, caras de dado por bando, pista política POL-1..5, Nazgûl solos en plaza FP, movimiento revelado de la Comunidad, máx. dados. COM-3: `hits` registrado incluye `redoHits` (falso positivo del oráculo corregido). Pendiente de verificar sin fuente: Capturar a Gollum, Gollum espiando, cartas de dado de fortificación, Cubiertos de murciélagos; texto literal Devir.
+
+## Oráculo 9 (literal del reglamento)
+Cubre: conservación de piezas por nación (UNI-1/2), reservas ≥0, movimiento de ejército adyacente/sin enemigos/sin crear unidades (MOV-1..3), Nazgûl (conteo ≤9, movimiento conserva), Comunidad: avance +1 al mover oculta, ocultar no mueve (COM-9..14), corrupción 0..12 y curación solo al declarar en Ciudad/Baluarte PL (COR-1..3), Mordor (MOR-1..3), dados en casilla de Búsqueda, valores de losetas. Mutación (curar −2) detectada.
+Pendiente de verificar sin fuente: dificultad exacta de losetas especiales y cartas de Gollum/murciélagos/dados de fortificación.
