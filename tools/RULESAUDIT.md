@@ -53,3 +53,12 @@ Fallos reales hallados y corregidos: victoria militar a mitad de turno (y antes 
 Dato corregido: `data/characters.json` (solo lo lee el oráculo) tenía Boromir/Legolas/Gimli nivel 3; el reglamento (3 Compañeros de nivel 2, liderazgo 1) coincide con el motor.
 Falsos positivos ajustados: BAT-9, CARTA-3 con selección pendiente, ANILLO en LoME, BUSQ-2/5 con cartas persistentes de ruta.
 Mutaciones MUT=3..7 detectadas. Sin verificar: cartas del set no oficial (Gollum sirviente, dado de fortificación, murciélagos).
+
+## Más técnicas de verificación (sesión 2026-12-16)
+- `tools/coverage.mjs <dir>` — cobertura V8 por línea (usar con `NODE_V8_COVERAGE=<dir> node tools/oracleN.mjs …`). Reveló que las partidas IA vs IA nunca ejercitan las rutas de «jugador humano» (popups de batalla, cartas, retiradas).
+- `tools/fuzzhuman.mjs` — ambos bandos «humanos» eligen acciones legales al azar: detecta excepciones, interbloqueos (sin acciones legales), bucles y estados corruptos. 150 partidas en 5 modos: 0 violaciones.
+- `tools/cardfuzz.mjs` — ejecuta el efecto de CADA carta (198) en estados reales muestreados: sin excepciones, sin negativos, conservación de piezas, apilamiento ≤10, Comunidad válida y juego reanudable. Fallo real: «Corsarios de Umbar» (ePL1) dejaba 11 unidades en Pelargir.
+- `tools/oracle5.mjs` — COMPLETITUD de jugadas: recalcula desde el estado crudo los movimientos/ataques/asedios/salidas/avances políticos/reclutamientos permitidos por cada dado y los compara con `legalActions` (LEG-1 falta una jugada legal, LEG-2 sobra una no permitida). Fallo real: el dado «Voluntad del Oeste» usado como Ejército exigía Caudillo.
+- `tools/mutate.mjs <fichero> <n> <semilla>` — mutación automática: cambia un operador por mutante y exige que alguna batería falle. Los supervivientes marcan reglas sin vigilar. Medición inicial → tras añadir tests: engine2 43 % → 83 %.
+- Tests dirigidos nacidos de los mutantes: `enginetest.mjs` (movimiento, captura, reclutamiento, líderes), `combattest.mjs` (combate con dados forzados), `hunttest.mjs` (Búsqueda, Mordor, dados).
+Corrección de datos: `data/characters.json` (solo oráculo) alineado con el reglamento (Boromir/Legolas/Gimli nivel 2).

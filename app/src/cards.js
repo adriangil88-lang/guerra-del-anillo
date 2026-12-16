@@ -233,7 +233,7 @@ EFFECTS.ePL17 = { ok: (st) => sarumanIn(st), run: (st) => { if (ownedFree(st, 'T
 EFFECTS.ePL21 = { ok: (st) => aragornIn(st), run: (st) => { if (ownedFree(st, 'Minas Morgul', SH)) { place(st, 'S', 'Minas Morgul', 'r', 5); recruitNaz(st, 'Minas Morgul', 1); } } };
 EFFECTS.ePL1 = { ok: (st) => atWar(st, 'S') && atWar(st, 'H') && M.sideUnits(st, 'Umbar', SH) > 0, run: (st) => {
   const dst = ['Pelargir', 'Dol Amroth'].sort((a, b) => M.sideUnits(st, b, FP) - M.sideUnits(st, a, FP))[0];
-  const sieged0 = !!st.besieged[dst]; const mv = whole(st, 'Umbar', SH); mv.nazgul = 0; M.moveForces(st, 'Umbar', dst, mv); M.captureIfEnemy(st, dst, SH);
+  const sieged0 = !!st.besieged[dst]; const mv = whole(st, 'Umbar', SH); mv.nazgul = 0; M.moveForces(st, 'Umbar', dst, mv); M.enforceStacking(st, dst, SH); M.captureIfEnemy(st, dst, SH);
   // batalla real (motor de batalla): el atacante no puede cesar salvo que el ejército PL ya estuviera asediado
   if (M.sideUnits(st, dst, FP) > 0) { st.pendingFrom = 'Umbar'; st.cardBattle = true; battleStart(st, dst, SH, SH, { noCease: !sieged0, cardAttack: 'Corsarios de Umbar' }); } } };
 const sieger = (st, nat) => Object.keys(st.besieged).filter((r) => st.besieged[r]?.def === FP && Object.keys(st.units[r] || {}).some((n) => n === nat && (st.units[r][n].r + st.units[r][n].e) > 0));

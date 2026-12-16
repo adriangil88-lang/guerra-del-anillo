@@ -149,10 +149,10 @@ export function legalActions(st, s = st.toAct) {
         if (bal && f === 'balrog' && r !== st.lome.pos.balrog) continue;
         const bs = st.besieged[r];
         if (bs) { const hasL = Object.keys(st.leaders[r] || {}).some((n) => side(n) === s) || (s === SH && (st.nazgul[r] > 0 || (st.minions?.saruman && (st.units[r]?.I?.e || 0) > 0)));
-          if (s === bs.def) { if (!asChar || hasL) acts.push({ t: 'sally', die: d.i, region: r }); continue; }
-          if (!asChar || hasL) { acts.push({ t: 'siege', die: d.i, region: r }); } }
+          if (s === bs.def) { if (asArmy || hasL) acts.push({ t: 'sally', die: d.i, region: r }); continue; }
+          if (asArmy || hasL) { acts.push({ t: 'siege', die: d.i, region: r }); } }
         const hasLead = Object.keys(st.leaders[r] || {}).some((n) => side(n) === s) || (s === SH && (st.nazgul[r] > 0 || (st.minions?.saruman && (st.units[r]?.I?.e || 0) > 0)));
-        if (asChar && !hasLead) continue;
+        if (!asArmy && !hasLead) continue;
         const nations = Object.keys(uu).filter((n) => side(n) === s && uu[n].r + uu[n].e > 0);
         for (const to of REG[r].adj) {
           if (!M.canEnter(st, r, to, nations)) continue;
