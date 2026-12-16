@@ -372,7 +372,7 @@ export function cleanTable(st) {
   if (!f.hidden) { C.tableDiscard(st, FP, 'strat', 11); }
   if (!st.minions?.saruman) { C.tableDiscard(st, SH, 'char', 0); C.tableDiscard(st, SH, 'char', 4); }
   if (st.pol.R.active) C.tableDiscard(st, SH, 'char', 0);
-  if (!f.hidden && REG[f.region].settlement && M.settlementOwner(st, f.region) === FP) C.tableDiscard(st, SH, 'char', 18);
+  if (!f.hidden && ['C', 'B'].includes(REG[f.region].settlement) && M.settlementOwner(st, f.region) === FP) C.tableDiscard(st, SH, 'char', 18);
 }
 export function endTurn(st) {
   cleanTable(st); st.arwenUsed = false;

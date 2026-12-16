@@ -77,3 +77,4 @@ Invariantes recalculados desde el reglamento oficial EN, sin usar funciones del 
 
 ## Oráculo 7 (2026-12-16, otra familia: ramificación exhaustiva)
 `node tools/oracle7.mjs <n> <semilla>` (MODE=plain|altEvents|lome|wome, EVERY=n). Sobre estados reales muestreados: legalActions no modifica el estado (PUR-1/2), clonar JSON es transparente y la misma acción en dos clones da estados idénticos (DET-1, con el azar de la IA fijado), y TODA acción legal (hasta 40 por estado, no solo la de la IA) se aplica sin excepción y deja un estado consistente (RAM-*). Resultado: ~1500 estados y ~35 000 ramas en los 4 modos, sin violaciones; mutación (legalActions que escribe en el estado) detectada.
+- FAQ oficial (warofthering.eu, 22 puntos) cotejada: corregidos FAQ 12 (Muertos de El Sagrario toma el control) y FAQ 6 (Asentamiento PL en cartas = dueño original; cPL11/13/16/20). Mutación con oráculos 6/7 en engine3: supervivientes solo en ramas de elección humana/heurística IA.

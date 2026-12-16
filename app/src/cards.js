@@ -53,7 +53,7 @@ export const EFFECTS = {
   ePL23: { ok: (st) => ['S', 'I', 'H'].every((n) => atWar(st, n)), run: (st) => { place(st, 'H', 'Gorgoroth', 'r', 5); place(st, 'S', 'Nurn', 'r', 5); } },
   // --- Sombra personaje ---
   cPL7: { ok: (st) => !st.fellowship.hidden, run: (st) => { const f = st.fellowship; f.corruption += f.corruption <= 3 ? 2 : 1; } },
-  cPL13: { ok: (st) => !(REG[st.fellowship.region].settlement && M.settlementOwner(st, st.fellowship.region) === FP), run: (st) => { const need = st.fellowship.guide === 'Gollum' ? 6 : 4; let c = 0; for (let i = 0; i < 3; i++) if (roll(st) >= need) c++; st.fellowship.corruption += c; } },
+  cPL13: { ok: (st) => !origPL(st.fellowship.region), run: (st) => { const need = st.fellowship.guide === 'Gollum' ? 6 : 4; let c = 0; for (let i = 0; i < 3; i++) if (roll(st) >= need) c++; st.fellowship.corruption += c; } },
   cPL21: { ok: (st) => st.dice.SH.some((d) => !d.used), run: (st) => { let k = 0; for (const d of st.dice.SH) if (!d.used && k < 3) { d.used = true; k++; st.huntBox.SH++; } } },
 };
 // Símbolo del dado (esquina superior derecha de la carta): 'A' Ejército, 'M' Reclutamiento, 'C' Personaje. Carta de personaje = Personaje.
@@ -145,7 +145,10 @@ EFFECTS.cSH15 = { ok: (st) => nazNearComp(st).length > 0, run: (st) => { const r
 
 // --- eventos de Búsqueda, Nazgûl y Compañeros (lote 4) ---
 import * as F from './engine4.js';
-const FELL_HERE_PL = (st) => REG[st.fellowship.region].settlement && M.settlementOwner(st, st.fellowship.region) === FP;
+// FAQ 2ª ed. (p.11): «Asentamiento PL/Sombra» en una carta = el del dueño original, sin importar el control actual
+const origPL = (r) => !!REG[r]?.settlement && REG[r].settlement !== 'fort' && !!REG[r].nation && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation);
+const FELL_HERE_PL = (st) => origPL(st.fellowship.region);
+const FELL_CTL_PL = (st) => ['C', 'B'].includes(REG[st.fellowship.region].settlement) && M.settlementOwner(st, st.fellowship.region) === FP; // texto explícito: Ciudad/Baluarte controlado por los PL
 const isCommSpecial = (t) => t.side === FP;
 function huntByCard(st, noReduce, killComp) {
   const f = st.fellowship; const t = F.drawTile(st); if (t.v === 'eye' || isCommSpecial(t)) return null;
@@ -212,7 +215,7 @@ EFFECTS.cSH10 = { ok: (st) => !!st.comp?.Trancos && M.sideUnits(st, st.comp.Tran
 const toDests = ['Erech', 'Lamedon', 'Pelargir'];
 EFFECTS.cSH20 = { ok: (st) => !!st.comp?.Trancos && REG[st.comp.Trancos.region].nation === 'R', run: (st) => { const from = st.comp.Trancos.region; const to = toDests.find((d) => REG[d] && M.sideUnits(st, d, SH) === 0) || toDests.find((d) => REG[d]);
   for (const c of Object.values(st.comp)) if (c.region === from) c.region = to; if (M.sideUnits(st, to, SH) > 0) { const h = roll(st); applyHits(st, to, SH, h); if (M.sideUnits(st, to, SH) > 0) applyHits(st, to, SH, 99); }
-  if (M.sideUnits(st, to, SH) === 0 && free(st, to, FP)) place(st, 'G', to, 'r', 3); } };
+  if (M.sideUnits(st, to, SH) === 0 && free(st, to, FP)) { place(st, 'G', to, 'r', 3); M.captureIfEnemy(st, to, FP); } } };
 
 const onTblS = (st, d, i) => (st.table?.FP || []).some((x) => x.d === d && x.i === i);
 EFFECTS.eSH15 = { table: true, ok: (st) => !onTblS(st, 'strat', 15), run: (st) => { M.politicalAdvance(st, 'N', 1, false); } };
@@ -247,8 +250,8 @@ EFFECTS.eSH13 = { ok: (st) => unBesieged(st).length > 0, run: (st) => { const r 
 EFFECTS.eSH11 = { table: true, ok: (st) => { const r = aragornRegion(st); return !!r && !onTblS(st, 'strat', 11) && M.sideUnits(st, r, FP) > 0 && !REG[r].nation; }, run: () => {} };
 EFFECTS.cPL0 = { table: true, ok: (st) => sarumanIn(st) && !onTblSH(st, 'char', 0), run: () => {} };
 EFFECTS.cPL4 = { table: true, ok: (st) => sarumanIn(st) && !onTblSH(st, 'char', 4), run: () => {} };
-EFFECTS.cPL3 = { ok: (st) => !st.fellowship.hidden && st.fellowship.region === 'Moria' && st.fellowship.mordorStep < 0, run: (st) => { const f = st.fellowship; const t = F.drawTile(st); if (t.v === 'eye') return; if (FELL_HERE_PL(st)) t.reveal = false; F.resolveTile(st, t, 0, {}); } };
-EFFECTS.cPL18 = { table: true, ok: (st) => !onTblSH(st, 'char', 18) && !(FELL_HERE_PL(st) && !st.fellowship.hidden), run: () => {} };
+EFFECTS.cPL3 = { ok: (st) => !st.fellowship.hidden && st.fellowship.region === 'Moria' && st.fellowship.mordorStep < 0, run: (st) => { const f = st.fellowship; const t = F.drawTile(st); if (t.v === 'eye') return; if (FELL_CTL_PL(st)) t.reveal = false; F.resolveTile(st, t, 0, {}); } };
+EFFECTS.cPL18 = { table: true, ok: (st) => !onTblSH(st, 'char', 18) && !(FELL_CTL_PL(st) && !st.fellowship.hidden), run: () => {} };
 EFFECTS.cPL5 = { ok: (st) => !st.fellowship.hidden && st.fellowship.members.length > 0, run: (st) => { const f = st.fellowship; if (f.guide === 'Gollum') { f.corruption++; return; }
   const ms = f.members; const m = ms[Math.floor(rand(st) * ms.length)]; const lv = CH_L(m);
   if (f.corruption + lv >= 12 || (lv >= 2 && f.corruption >= 6)) { f.members = ms.filter((x) => x !== m); if (f.guide === m) f.guide = F.bestGuideCandidates(st)[0]; } else f.corruption += lv; } };
@@ -428,7 +431,7 @@ patch('cSH15', () => [], (st) => { const r = nazNearComp(st)[0]; let k = hitsOf(
 CHAIN.agl = (st, d, id) => { M.moveForces(st, d.r, id, { nazgul: d.left }); };
 patch('cSH20', () => toDests.filter((x) => REG[x]).map((r) => ({ id: r, label: r })), (st, s, ch) => { const from = st.comp.Trancos.region; const to = ch || toDests.find((d) => REG[d]);
   for (const c of Object.values(st.comp)) if (c.region === from) c.region = to; if (M.sideUnits(st, to, SH) > 0) { const h = roll(st); applyHits(st, to, SH, h); if (M.sideUnits(st, to, SH) > 0) applyHits(st, to, SH, 99); }
-  if (M.sideUnits(st, to, SH) === 0 && free(st, to, FP)) place(st, 'G', to, 'r', 3); });
+  if (M.sideUnits(st, to, SH) === 0 && free(st, to, FP)) { place(st, 'G', to, 'r', 3); M.captureIfEnemy(st, to, FP); } }); // FAQ: las unidades reclutadas toman el control si es necesario
 patch('cPL17', (st) => nazFront(st).flatMap((r) => (M.sideUnits(st, r, FP) > 0 ? [r] : []).concat(REG[r].adj.filter((x) => M.sideUnits(st, x, FP) > 0)).map((t) => ({ id: `${r}|${t}`, label: `Nazgûl en ${r} → Ejército PL en ${t}` }))),
   (st, s, ch) => { const [r, tgt0] = ch ? ch.split('|') : [nazFront(st)[0], null]; const tgt = tgt0 || (M.sideUnits(st, r, FP) > 0 ? r : REG[r].adj.find((x) => M.sideUnits(st, x, FP) > 0)); applyHits(st, tgt, FP, hitsOf(st, Math.min(5, st.nazgul[r] + (st.minions?.rey === r ? 1 : 0)), 5)); });
 patch('eSH10', (st) => mixedSH(st).map((r) => ({ id: r, label: `${r} (${M.sideUnits(st, r, SH)} unid.)` })), (st, s, ch) => { const r = ch || biggest(st, mixedSH(st), SH); applyHits(st, r, SH, hitsOf(st, 5, 5)); });
