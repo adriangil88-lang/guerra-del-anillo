@@ -70,3 +70,4 @@ Corrección de datos: `data/characters.json` (solo oráculo) alineado con el reg
 
 ## Oráculo 6 (2026-12-16, independiente)
 Invariantes recalculados desde el reglamento oficial EN, sin usar funciones del motor: corrupción 0–12 y victoria, Mordor 0–5, guía (nivel máx. o Gollum), losetas, dados de caja, cartas (sin duplicados, mano), ≤10 unidades por región y ≤5 de ejército asediado (def), Caudillos PL sin ejército, reservas no negativas/no inventadas, Nazgûl ≤9, PV por control (Ciudad 1, Fortaleza 2; Sombra 10 / PL 4). `node tools/oracle6.mjs <n> <semilla>` (MODE=plain|alt|lome|wome): 24 partidas plain + 8 por modo sin violaciones; mutación de umbral PV detectada.
+- tools/rulebooktest.mjs: 20 pruebas dirigidas (mano, mazos agotados, símbolos de cartas, victoria, Nazgûl, reclutamiento).
