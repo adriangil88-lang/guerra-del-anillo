@@ -45,3 +45,11 @@ Tercer oráculo independiente: reglas de turno, dados, Comunidad, política, mov
 - **Fallos reales encontrados y corregidos**: (1) **la IA veía los dados futuros** (simulaba cada acción en un clon con la misma semilla; Búsqueda z=−5.4 → ahora +1.1); `fastClone` da a cada clon su propia semilla. (2) Servidor eliminado (Ents/Saruman, Mortal/Deadly en batalla) **no perdía su dado** (la Sombra llegó a 11 dados); ahora −1 dado al eliminarlo.
 - Falsos positivos del oráculo corregidos: Compañeros pueden seguir en la Comunidad en Mordor; reclutar con la región llena (límite 10) no cambia nada; la Casilla se vacía al cambiar el turno; cartas que cambian la Corrupción; salidas (sally) no usan el límite 6 de la 1ª ronda (oráculo 1).
 - Mutaciones 1–4,6–8 detectadas.
+
+## Oráculo 4 (`tools/oracle4.mjs`) — independiente de los tres anteriores
+Uso: `node tools/oracle4.mjs <n> [semilla0]` (`MODE=altEvents|lome|wome|huntCards`, `MUT=1..7`).
+Cubre: CARTA-1..4 (unicidad/zonas/total de cartas), ANILLO-1..3, ASEDIO-1..3, LIDER-1, CAP-3..5, RET-1..3, BAT-6..9 (por diferencia de estado), NAZ-1, BUSQ-1..7 (losetas, daño, baja), MORDOR-2..5, VICT-2..4 (victoria militar solo en fase 6; prioridad corrupción > anillo > militar SH > militar PL), ESTAD-3/4 (uniformidad de dados de combate y tasa de impactos atacante/defensor ≈1/3 para detectar IA que "ve" los dados).
+Fallos reales hallados y corregidos: victoria militar a mitad de turno (y antes del +1 de Mordor); líderes PL que quedaban solos al mover el ejército; retirada del defensor a la región de origen del atacante; `vp`/victoria por corrupción 12 obsoletos tras efectos de carta (wrapper en `apply`); sirvientes eliminados conservaban su dado (SH llegaba a 11); IA con `rngState` clonado (veía el futuro); `playCard` metía una carta `undefined` en el descarte cuando el efecto ya la había retirado de la mano.
+Dato corregido: `data/characters.json` (solo lo lee el oráculo) tenía Boromir/Legolas/Gimli nivel 3; el reglamento (3 Compañeros de nivel 2, liderazgo 1) coincide con el motor.
+Falsos positivos ajustados: BAT-9, CARTA-3 con selección pendiente, ANILLO en LoME, BUSQ-2/5 con cartas persistentes de ruta.
+Mutaciones MUT=3..7 detectadas. Sin verificar: cartas del set no oficial (Gollum sirviente, dado de fortificación, murciélagos).

@@ -61,7 +61,7 @@ export function cardOpts(st, s, card) { const e = EFFECTS[cardKey(s, card.d, car
 export function playCard(st, s, card, choice) {
   const key = cardKey(s, card.d, card.i); const c = st.cards[s];
   const k = c.hand.findIndex((h) => h.d === card.d && h.i === card.i); if (k < 0) return false;
-  EFFECTS[key].run(st, s, choice); const cd = c.hand.splice(k, 1)[0]; if (EFFECTS[key].table) { st.table = st.table || { FP: [], SH: [] }; st.table[s].push(cd); } else c.discard.push(cd); return key;
+  EFFECTS[key].run(st, s, choice); const k2 = c.hand.findIndex((h) => h.d === card.d && h.i === card.i); const cd = k2 >= 0 ? c.hand.splice(k2, 1)[0] : null; if (!cd) return key; if (EFFECTS[key].table) { st.table = st.table || { FP: [], SH: [] }; st.table[s].push(cd); } else c.discard.push(cd); return key;
 }
 
 // --- losetas especiales de Búsqueda (entran al reservar al entrar en Mordor) ---

@@ -368,8 +368,9 @@ export function cleanTable(st) {
 export function endTurn(st) {
   cleanTable(st); st.arwenUsed = false;
   if (altOn(st, SH, 'Exodus to Valinor')) { const rs = Object.keys(st.units).filter((x) => M.sideUnits(st, x, FP) > 0 && (st.units[x].E?.r || st.units[x].E?.e)); if (rs.length) LE.startPick(st, FP, 'Éxodo a Valinor: Ejército Elfo que recibe 1 impacto', rs.map((x) => ({ id: x, label: x })), 'exodus', {}); } // Éxodo a Valinor (alt.)
-  F.checkVictory(st); if (st.winner) return;
   if (st.fellowship.mordorStep >= 0 && !st.mordorActed) st.fellowship.corruption++;
+  if (st.fellowship.corruption >= 12) { st.winner = { side: SH, how: 'corruption' }; return; } // Corrupción (1) prevalece sobre las victorias militares (3, 4)
+  F.checkVictory(st, true); if (st.winner) return;
   st.mordorActed = false; st.ringUsed = { FP: false, SH: false }; st.turn++; if (st.turn > 60) st.winner = { side: SH, how: 'timeout' };
   st.minHunt = st.huntBox.FP > 0 ? 1 : 0; st.huntBox.FP = 0; if (st.fellowship.corruption >= 12) st.winner = { side: SH, how: 'corruption' };
   st.phase = 'community'; st.toAct = FP; C.drawTurn(st, FP); C.drawTurn(st, SH);
@@ -389,6 +390,7 @@ export function apply(st, a) {
   const s0 = a.t === 'battleChoice' ? st.battle.actor : a.t === 'huntChoice' ? (st.huntPending?.actor || FP) : st.pick ? st.pick.side : st.imm && !st.battle ? st.imm.side : st.toAct;
   const bf = LE.beforeApply(st, a, s0); const hadImm = !!st.imm; if (hadImm && !['pick'].includes(a.t) && !st.battle) st.toAct = st.imm.side;
   apply0(st, a);
+  if (!st.winner) { if (st.fellowship.corruption >= 12) st.winner = { side: SH, how: 'corruption' }; else F.checkVictory(st); } // Corrupción 12: instantánea (también por cartas/picks); st.vp siempre al día
   LE.afterApply(st, a, s0, bf);
   trimSweep(st);
   if (!st.battle) for (const r of Object.keys(st.units)) for (const sd of [FP, SH]) M.enforceStacking(st, r, sd); // límite de 10 unidades por región: al final de cualquier acción el exceso vuelve a refuerzos

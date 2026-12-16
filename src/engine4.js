@@ -172,7 +172,7 @@ export function rollDice(st) {
 }
 
 // Victoria militar
-export function checkVictory(st) {
+export function checkVictory(st, endOfTurn = false) { // las victorias militares SOLO se comprueban en la fase 6 (final del turno); Corrupción/Anillo son instantáneas
   if (st.winner) return st.winner;
   let sh = 0, fp = 0;
   for (const r of Object.values(REG)) {
@@ -181,6 +181,7 @@ export function checkVictory(st) {
     if (own === FP && ctl === SH) sh += pv; if (own === SH && ctl === FP) fp += pv;
   }
   st.vp = { FP: fp, SH: sh };
+  if (!endOfTurn) return st.winner;
   if (sh >= 10) st.winner = { side: SH, how: 'military' };
   else if (fp >= 4) st.winner = { side: FP, how: 'military' };
   return st.winner;

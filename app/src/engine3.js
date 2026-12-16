@@ -378,6 +378,7 @@ export function retreatDests(st, r, def, D) { // regiones libres adyacentes: sin
   const out = [];
   for (const to of REG[r].adj) {
     if (sideUnits(st, to, other(def)) > 0) continue;
+    if (st.battle && st.pendingFrom === to && def === st.battle.def && !st.battle.sally && !st.battle.siege) continue; // el ejército atacante sigue físicamente en su región de origen hasta avanzar: no es región libre
     if (REG[to].settlement && REG[to].settlement !== 'fort' && settlementOwner(st, to) === other(def)) continue; // asentamiento enemigo: no es región libre
     out.push(to); }
   return out;

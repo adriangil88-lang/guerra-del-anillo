@@ -62,7 +62,8 @@ export function moveForces(st, from, to, mv) {
   if (st.minions && mv.leaders && Object.keys(mv.leaders).length) { const MIN = { saruman: ['I', 1], rey: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2], boca: ['S', 2] }; const stay = {};
     for (const k of ['saruman', 'boca', 'bocaN', 'rey', 'jefe']) if (st.minions[k] === from && MIN[k]) { const [n, ld] = MIN[k]; const left = (st.leaders[from]?.[n] || 0) - (stay[n] || 0); if (k === 'saruman' || left >= ld) stay[n] = (stay[n] || 0) + ld; else st.minions[k] = to; } }
   // los líderes nunca se quedan sin unidades de combate
-  if (armyCount(st, from) === 0) { /* líderes se mueven con el ejército */ }
+  if (Object.entries(mv.units || {}).some(([n, x]) => side(n) === FP && (x.r || x.e)) && sideUnits(st, from, FP) === 0) { // si la región se vacía, los Caudillos PL que quedaban siguen al ejército
+    const lf = st.leaders[from]; if (lf) for (const n of Object.keys(lf)) if (side(n) === FP && lf[n] > 0) { const t = leadersAt(st, to); t[n] = (t[n] || 0) + lf[n]; delete lf[n]; } }
 }
 
 // Capturar asentamiento al entrar en región sin defensores
