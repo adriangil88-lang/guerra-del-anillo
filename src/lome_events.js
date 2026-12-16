@@ -47,6 +47,7 @@ function cont_(st, cont, data, id) {
     case 'wwgb': { const L = st.lome; if (id === 'self') { discTable(st, SH, "We Won't Go Back"); } else if (id !== 'none') { const x = st.cards.SH.hand.splice(+id, 1)[0]; st.cards.SH.discard.push(x); } if (id !== 'none') { st.fellowship.corruption += 2; evt(st, SH, 'No volveremos atrás: +2 puntos de Corrupción'); } break; }
     case 'loreDie': startPick(st, SH, 'Lore of the Elven Rings: cara a la que cambiar', ['army', 'muster', 'char', 'muster_army', 'event'].map((f) => ({ id: f, label: FACE[f] })), 'loreFace', { i: id }); break;
     case 'loreFace': { const d = st.dice.SH[data.i]; d.f = id; evt(st, SH, `La ciencia de los Anillos Élficos: un dado de la Sombra pasa a ${FACE[id]}`); st.loreUsed = st.turn; break; }
+    case 'stack': { const [n, k] = id.split(':'); const u = st.units[data.region]?.[n]; if (u && u[k] > 0) { u[k]--; st.reserves[n][k]++; evt(st, data.side, `Límite de 10 unidades en ${data.region}: retira ${k === 'e' ? 'una Élite' : 'un Regular'} (${n})`); } break; }
     case 'trim': { const h = st.cards[data.side].hand; const x = h.splice(+id, 1)[0]; if (!x) break; st.cards[data.side].discard.push(x); evt(st, data.side, `Mano máxima: descarta «${title(data.side, x)}»`); break; }
     case 'threeRings': break;
   }

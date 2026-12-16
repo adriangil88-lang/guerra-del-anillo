@@ -1,7 +1,7 @@
 // Ejercita el efecto de CADA carta (run) en muchos estados reales de partida (muestreo): sin excepciones, sin cantidades negativas,
 // conservación de piezas, apilamiento, Comunidad válida, y que tras el efecto la partida siga siendo jugable (resolver picks).
 // Uso: node tools/cardfuzz.mjs <partidas> [semilla0]   (MODE=altEvents,lome,wome,huntCards)
-import { newMatch, legalActions, apply, actorOf } from '../src/game.js';
+import { newMatch, legalActions, apply, actorOf, stackSweep } from '../src/game.js';
 import * as C from '../src/cards.js';
 import '../src/altcards.js';
 const N = +process.argv[2] || 10, S0 = +process.argv[3] || 1, EVERY = +process.env.EVERY || 12;
@@ -32,6 +32,7 @@ for (let g = 0; g < N; g++) {
         for (const [r, u] of Object.entries(c.units)) for (const [k, q] of Object.entries(u)) { if (q.r < 0 || q.e < 0 || !Number.isFinite(q.r)) V('CF-INV unidades negativas/NaN', `${W} ${r} ${k}`); }
         for (const [k, q] of Object.entries(c.reserves)) if (q.r < 0 || q.e < 0 || (q.l || 0) < 0 || (q.z || 0) < 0) V('CF-INV reservas negativas', `${W} ${k} ${JSON.stringify(q)}`);
         const T1 = totals(c); for (const k of Object.keys(T0)) { const fp = FPN.has(k); if (fp ? T1[k] > T0[k] : T1[k] !== T0[k]) V('CF-CONS conservación de piezas ' + (fp ? '(PL aumenta)' : '(Sombra cambia)'), `${W} ${k} ${T0[k]}→${T1[k]}`); }
+        stackSweep(c); // el motor aplica el barrido de apilamiento (elección del jugador) al final de cada acción
         if (!c.battle && !c.pick) for (const r of Object.keys(c.units)) for (const sd of ['FP', 'SH']) if (boardSide(c, r, sd) > 10) V('CF-INV apilamiento > 10', `${W} ${r} ${sd}=${boardSide(c, r, sd)}`);
         const f = c.fellowship; if (!Number.isFinite(f.corruption) || f.corruption < 0 || !Number.isFinite(f.progress) || f.progress < 0) V('CF-INV Comunidad NaN/negativa', W);
         if (f.guide && !f.members.includes(f.guide) && f.members.length && f.mordorStep < 0 && f.guide !== 'Gollum') V('CF-INV guía no está en la Comunidad', `${W} guía=${f.guide}`);

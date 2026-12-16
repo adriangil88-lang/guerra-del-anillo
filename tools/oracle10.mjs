@@ -21,7 +21,7 @@ for (let g = 0; g < N; g++) {
     const who = actorOf(st); let a;
     if (st.phase === 'assign') a = { t: 'assign', n: chooseAssign(st, lvl) };
     else { const la = legalActions(st, who); if (!la.length) { if (st.phase === 'community') a = { t: 'endCommunity' }; else break; } else a = chooseAction(st, who, la, lvl) || la[0]; }
-    const P0 = clone(st.pol), D0 = clone(st.dice), U0 = a.t === 'recruit' ? units(st, a.region) : null, R0 = a.t === 'recruit' ? res(st, a.nation) : null, L0 = a.t === 'recruit' ? (st.leaders[a.region]?.[a.nation] || 0) : 0, Z0 = a.t === 'recruit' ? (st.nazgul[a.region] || 0) : 0;
+    const E0 = st.events.length; const P0 = clone(st.pol), D0 = clone(st.dice), U0 = a.t === 'recruit' ? units(st, a.region) : null, R0 = a.t === 'recruit' ? res(st, a.nation) : null, L0 = a.t === 'recruit' ? (st.leaders[a.region]?.[a.nation] || 0) : 0, Z0 = a.t === 'recruit' ? (st.nazgul[a.region] || 0) : 0;
     const ctl0 = a.t === 'recruit' ? { own: own(st, a.region), bes: !!st.besieged?.[a.region], enemy: Object.keys(st.units[a.region] || {}).filter((k) => (isFP(k) ? 'FP' : 'SH') !== (isFP(a.nation) ? 'FP' : 'SH') && st.units[a.region][k].r + st.units[a.region][k].e > 0) } : null;
     const tag = `g${g} t${st.turn} #${n} ${who} ${a.t}${a.nation ? ' ' + a.nation : ''}${a.region ? '@' + a.region : ''}`;
     try { apply(st, a); } catch (e) { V('EXC', `${tag} ${e.message}`); break; }
@@ -35,14 +35,16 @@ for (let g = 0; g < N; g++) {
       if (ctl0.bes) V('REC-6 recluta en Baluarte asediado', `${tag}`);
       const U1 = units(st, a.region), R1 = res(st, nat), L1 = st.leaders[a.region]?.[nat] || 0, Z1 = st.nazgul[a.region] || 0;
       const dr = (U1[nat]?.r || 0) - (U0[nat]?.r || 0), de = (U1[nat]?.e || 0) - (U0[nat]?.e || 0), dl = L1 - L0, dz = Z1 - Z0;
-      const sideTot = (U) => Object.entries(U).reduce((q, [k, u]) => q + (isFP(k) === isFP(nat) ? u.r + u.e : 0), 0); const capped = sideTot(U1) === 10 && sideTot(U0) + 1 >= 10; if (sideTot(U1) > 10) V('REC-10 más de 10 unidades tras reclutar', `${tag} ${sideTot(U1)}`); hit('rec.cap'); if (capped) hit('rec.capped');
+      const sideTot = (U) => Object.entries(U).reduce((q, [k, u]) => q + (isFP(k) === isFP(nat) ? u.r + u.e : 0), 0); const pend = !!st.pick || !!st.battle || st.events.slice(E0).some((e) => /Límite de 10/.test(e.text)); const capped = pend || (sideTot(U1) === 10 && sideTot(U0) + 1 >= 10); if (sideTot(U1) > 10 && !pend) V('REC-10 más de 10 unidades tras reclutar', `${tag} ${sideTot(U1)}`); hit('rec.cap'); if (capped) hit('rec.capped');
       const total = dr + de * 2 + dl + dz; // 1 élite = 2 «piezas», 2 reg/líder/nazgûl = 2
       if (!capped) {
       if (dr < 0 || de < 0 || dl < 0 || dz < 0) V('REC-7 recluta cantidades negativas', `${tag} ${JSON.stringify(a)} U0 ${JSON.stringify(U0)} U1 ${JSON.stringify(U1)} L ${L0}→${L1} Z ${Z0}→${Z1}`);
       if (total > 2 || (de > 0 && dr + dl + dz > 0) || de > 1) V('REC-8 composición no permitida (2 reg | 2 líd/naz | reg+líd | 1 élite)', `${tag} r${dr} e${de} l${dl} z${dz}`);
-      if (R0.r - R1.r < dr || R0.e - R1.e < de) V('REC-9 las unidades no salen de la reserva', `${tag} res ${JSON.stringify(R0)}→${JSON.stringify(R1)}`);
+      if (R0.r - R1.r < dr || R0.e - R1.e < de) V('REC-9 las unidades no salen de la reserva', `${tag} ${JSON.stringify(a)} U0 ${JSON.stringify(U0)} U1 ${JSON.stringify(U1)} res ${JSON.stringify(R0)}→${JSON.stringify(R1)}`);
       }
     }
+    // --- APILAMIENTO (rules/02): sin selección ni batalla pendientes, ningún bando supera 10 unidades por región
+    if (!st.pick && !st.battle) for (const r of Object.keys(st.units)) for (const sd of ['FP', 'SH']) { const q = Object.entries(st.units[r]).reduce((t, [k, u]) => t + (isFP(k) === (sd === 'FP') ? u.r + u.e : 0), 0); hit('stk.chk'); if (q > 10) V('STK-1 más de 10 unidades en una región sin elección pendiente', `${tag} ${r} ${sd} ${q}`); }
     // --- POLÍTICA con dado (rules/04): +1 paso hacia En Guerra; los PL pasivos no pasan de paso 1 a 0
     if (a.t === 'pol' && plain) { hit('pol.die'); const p0 = P0[a.nation], p1 = st.pol[a.nation];
       if (p0.step <= 0) V('POL-6 mover ficha política de nación ya En Guerra', `${tag}`);

@@ -81,7 +81,8 @@ export function captureIfEnemy(st, r, s) {
 }
 
 // Límite de apilamiento 10 al final de la acción
-export function enforceStacking(st, r, s) {
+export function enforceStacking(st, r, s) { // el recorte lo decide el jugador (game.js stackSweep); aquí solo ordena en los flujos internos sin selección
+  if (st.stackPick !== false) return;
   const u = st.units[r]; if (!u) return; let tot = Object.entries(u).reduce((a, [n, x]) => a + (side(n) === s ? x.r + x.e : 0), 0); if (tot <= 10) return;
   for (const n of Object.keys(u)) { if (side(n) !== s) continue;
     while (tot > 10 && u[n].r > 0) { u[n].r--; st.reserves[n].r++; tot--; }

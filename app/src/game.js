@@ -385,6 +385,13 @@ export function endTurn(st) {
   st.phase = 'community'; st.toAct = FP; C.drawTurn(st, FP); C.drawTurn(st, SH);
 }
 
+export function stackSweep(st, depth = 0) {
+  if (st.pick || st.battle || depth > 60) return;
+  for (const r of Object.keys(st.units)) for (const sd of [FP, SH]) { const u = st.units[r]; if (!u) continue; const mine = Object.keys(u).filter((n) => side(n) === sd);
+    const tot = mine.reduce((a, n) => a + u[n].r + u[n].e, 0); if (tot <= 10) continue;
+    const opts = []; for (const n of mine) for (const k of ['r', 'e']) if (u[n][k] > 0) opts.push({ id: `${n}:${k}`, label: `${NATIONS[n]?.[0] || n}: ${k === 'e' ? 'Élite' : 'Regular'} (${u[n][k]})` });
+    LE.startPick(st, sd, `Límite de 10 unidades en ${r}: elige qué unidad retirar (${tot - 10} de más)`, opts, 'stack', { side: sd, region: r }); return st.pick ? undefined : stackSweep(st, depth + 1); }
+}
 function trimSweep(st) {
   if (!st.pick && !st.battle) for (const sd of [FP, SH]) if (st.cards[sd].hand.length > C.handLim(st, sd)) { LE.startPick(st, sd, `Mano máxima: descarta ${st.cards[sd].hand.length - C.handLim(st, sd)} carta(s)`, st.cards[sd].hand.map((x, i) => ({ id: i, label: LE.cardTitle(sd, x) })), 'trim', { side: sd }); break; }
 }
@@ -402,7 +409,7 @@ export function apply(st, a) {
   if (!st.winner) { if (st.fellowship.corruption >= 12) st.winner = { side: SH, how: 'corruption' }; else F.checkVictory(st); } // Corrupción 12: instantánea (también por cartas/picks); st.vp siempre al día
   LE.afterApply(st, a, s0, bf);
   trimSweep(st);
-  if (!st.battle) for (const r of Object.keys(st.units)) for (const sd of [FP, SH]) M.enforceStacking(st, r, sd); // límite de 10 unidades por región: al final de cualquier acción el exceso vuelve a refuerzos
+  stackSweep(st); // límite de 10 unidades por región: al final de cualquier acción, el JUGADOR elige qué unidades del exceso vuelven a refuerzos
   if (st.smeagolDrawn && !st.huntPending) { st.smeagolDrawn = false; if (LE.wwgbOpts) { const o = LE.wwgbOpts(st); if (o) LE.startPick(st, SH, 'No volveremos atrás: ¿añadir 2 de Corrupción?', o, 'wwgb'); } }
   if (st.rear && !st.battle) putRear(st);
   if (st.forgoilTmp && !st.battle && !st.forgoil) WA.forgoilEnd(st);
