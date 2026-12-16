@@ -15,8 +15,8 @@ const res = (st, n) => ({ r: st.reserves[n]?.r || 0, e: st.reserves[n]?.e || 0, 
 for (let g = 0; g < N; g++) {
   const seed = S0 + g; let x = (seed * 15485863 + 5) >>> 0;
   Math.random = () => { x = (x + 0x9E3779B9) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 16), 0x85ebca6b); t = Math.imul(t ^ (t >>> 13), 0xc2b2ae35); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
-  const opt = { seed, humans: [] }; if (MODE === 'altEvents') opt.altEvents = true; if (MODE === 'lome') opt.lome = true; if (MODE === 'wome') opt.wome = true;
-  const st = newMatch(opt); const lvl = ['easy', 'medium', 'hard'][g % 3]; let n = 0; const plain = MODE === 'plain';
+  const opt = { seed, humans: [] }; if (MODE === 'altEvents') opt.altEvents = true; if (MODE === 'lome') opt.lome = true; if (MODE === 'wome') opt.wome = true; if (MODE === 'sieges') opt.sieges = true;
+  const st = newMatch(opt); const lvl = ['easy', 'medium', 'hard'][g % 3]; let n = 0; const plain = MODE === 'plain' || MODE === 'sieges';
   while (!st.winner && n++ < 2500) {
     const who = actorOf(st); let a;
     if (st.phase === 'assign') a = { t: 'assign', n: chooseAssign(st, lvl) };

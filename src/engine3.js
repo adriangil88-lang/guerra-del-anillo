@@ -17,9 +17,9 @@ export function sideForce(st, r, s) { // fuerza combatiente de un bando en la re
   for (const [n, x] of Object.entries(st.units[r] || {})) if (side(n) === s && x.r + x.e > 0) { reg += x.r; elite += x.e; nations.push(n); eliteN[n] = x.e; }
   for (const [n, c] of Object.entries(st.leaders[r] || {})) if (side(n) === s) lead += c;
   if (s === SH) lead += st.nazgul[r] || 0;
-  if (s === FP && units(st, r) > 0) for (const [nm, c] of Object.entries(st.comp || {})) if (c.region === r) lead += CH.companions[nm]?.lead || 0;
+  if (s === FP && units(st, r) > 0) for (const [nm, c] of Object.entries(st.comp || {})) if (c.region === r && !c.hf) lead += CH.companions[nm]?.lead || 0;
   if (s === SH && st.minions?.saruman) lead += (st.units[r]?.I?.e || 0); // Servidores de la Mano Blanca: cada Élite de Isengard es también Líder
-  if (s === FP && (reg + elite) > 0) for (const nm of ['Gandalf el Gris', 'Trancos', 'Aragorn', 'Boromir', 'Gimli', 'Legolas']) if (st.comp?.[nm]?.region === r) strBonus++; // Capitán del Oeste: +1 a la fuerza de combate (máx. 5 dados)
+  if (s === FP && (reg + elite) > 0) for (const nm of ['Gandalf el Gris', 'Trancos', 'Aragorn', 'Boromir', 'Gimli', 'Legolas']) if (st.comp?.[nm]?.region === r && !st.comp[nm].hf) strBonus++; // Capitán del Oeste: +1 a la fuerza de combate (máx. 5 dados)
   if (s === FP && (reg + elite) > 0) strBonus += RV.champion(st, r);
   const L = st.lome;
   if (L?.on && (reg + elite) > 0) { const pos = L.pos || {};
@@ -142,11 +142,23 @@ function trimGarrison(st, r, s) { // máx 5 unidades de ejército dentro del Bal
 // ---- Batalla como máquina de estados (pausa para decisiones de humanos) ----
 const isHuman = (st, sd) => (st.humans || []).includes(sd);
 function mkctx(st, r, me, slot, A, D) { const mine = slot === 'A' ? A : D, opp = slot === 'A' ? D : A; return { r, mine, opp, mySlot: slot, myRoleDef: slot === 'D', defIsOpp: slot === 'A', stronghold: isStronghold(r), fellowshipHere: st.fellowship.region === r, companionsHere: Object.values(st.comp || {}).filter((c) => c.region === r).length, compNames: Object.entries(st.comp || {}).filter(([, c]) => c.region === r).map(([n]) => n), compLead: Object.entries(st.comp || {}).filter(([, c]) => c.region === r).reduce((a, [n]) => a + (CH.companions[n]?.lead || 0), 0), leadersHere: sideLeadersOnly(st, r, me), nazLead: st.nazgul[r] || 0, hobbit: Object.entries(st.comp || {}).some(([n, c]) => c.region === r && ['Merry', 'Pippin'].includes(n)) || (st.fellowship.region === r && st.fellowship.members.some((m) => ['Merry', 'Pippin'].includes(m))), oppMinion: Object.values(st.minions || {}).includes(r), canScout: !!retreatDest(st, r, me, mine) && !st.besieged[r], enemyNaz: 0, enemyLead: (slot === 'A' ? D : A).lead, oppCompMax: Math.max(0, ...Object.entries(st.comp || {}).filter(([, c]) => c.region === r && me === SH).map(([n]) => CH.companions[n]?.lead || 0)), minionN: minionLeadHere(st, r).n, minionLead: minionLeadHere(st, r).lead, durinOk: (st.lome?.on && st.lome.inPlay.balrog && st.lome.pos?.balrog === r) || (me === SH && ((slot === 'A' ? D : A) && distTo(r, 'Moria') <= 2)), nationFP: REG[r].nation && NATIONS[REG[r].nation] && side(REG[r].nation) === FP, st, side: me, field: !st.battle?.siege, sally: !!st.battle?.sally, siege: !!st.battle?.siege }; }
+// ---- Hazaña heroica (Sieges of Middle-earth) ----
+export function hfCand(st, r) { const o = [];
+  for (const [n, c] of Object.entries(st.leaders[r] || {})) if (side(n) === FP) for (let i = 0; i < c; i++) o.push({ id: 'L:' + n + ':' + i, label: `Líder (${NATIONS[n]?.[0] || n})`, lead: 1 });
+  for (const [nm, c] of Object.entries(st.comp || {})) if (c.region === r && !c.hf && (CH.companions[nm]?.lead || 0) > 0) o.push({ id: 'C:' + nm, label: nm + ` (Liderazgo ${CH.companions[nm].lead})`, lead: CH.companions[nm].lead, ch: true });
+  return o; }
+const hfLead = (B) => B.hf ? Math.min(3, (B.hf.leaders ? Object.values(B.hf.leaders).reduce((a, b) => a + b, 0) : 0) + B.hf.comp.reduce((a, nm) => a + (CH.companions[nm]?.lead || 0), 0)) : 0;
+const hfCanPlay = (st, r) => { const B = st.battle; return SG.on(st) && (B.siege || B.sally) && !B.hf && !(B.noHF1 && B.rounds === 1) && !(st.lome?.on && st.lome.corruptedSovereign) && hfCand(st, r).length > 0 && st.besieged?.[r]?.def === FP; };
+function hfRestore(st, B) { if (!B.hf) return; const r = B.r, alive = sideUnits(st, r, FP) > 0;
+  for (const nm of B.hf.comp) { if (st.comp?.[nm]) { if (alive) st.comp[nm].hf = false; else RV.kill(st, nm, r); } }
+  if (alive) for (const [n, c] of Object.entries(B.hf.leaders)) { st.leaders[r] = st.leaders[r] || {}; st.leaders[r][n] = (st.leaders[r][n] || 0) + c; }
+  B.hf = null; }
 export function playableCombat(st, sd, slot) {
   const r = st.battle.r; const A = sideForce(st, r, st.battle.att), D = sideForce(st, r, st.battle.def);
   if (sd === FP && r === 'Minas Tirith' && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) return [];
   if (sd === FP && st.battle.noPLCard1 && st.battle.rounds === 1 && !Object.values(st.comp || {}).some((c) => c.region === r) && !(st.fellowship.members.length && st.fellowship.region === r && !st.fellowship.hidden)) return []; // Los Combatientes Uruk-hai: ronda 1 sin carta de combate PL salvo que un Compañero participe
   const ctx = mkctx(st, r, sd, slot, A, D); const out = [];
+  if (sd === FP && hfCanPlay(st, r)) out.push({ card: { d: 'hf', i: 0 }, name: 'Hazaña heroica' });
   for (const h of st.cards[sd].hand) for (const nm of combatNames(sd, h)) { const e = COMBAT_REQ(nm); if (e && e.req(ctx)) out.push({ card: h, name: nm }); }
   const pk = st.battle.picks || {}, ep = (slot === 'A' ? pk.cardD : pk.cardA)?.name, mp = (slot === 'A' ? pk.cardA : pk.cardD)?.name;
   if (slot === 'D' && pk.cardA?.name === 'Retreat') return [];
@@ -194,7 +206,15 @@ export function battleRun(st) {
         if (!opts.length) { B.picks[key] = null; continue; }
         if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'card', slot, options: opts }; return; }
         const A = sideForce(st, r, att), D = sideForce(st, r, def); const ch = (sd === FP && r === 'Minas Tirith' && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) ? null : chooseCombatCard(st, sd, mkctx(st, r, sd, slot, A, D)); B.picks[key] = ch ? { card: ch, name: ch.nm || combatName(sd, ch) } : null;
+        if (sd === FP && opts.some((o) => o.name === 'Hazaña heroica') && PL.choose(st, sd, 'hf', B.picks[key] ? 'card' : 'none', ['no', 'si'], B.picks[key] ? [0.4, 0.2] : [0.1, 0.9]) === 1) B.picks[key] = { card: { d: 'hf', i: 0 }, name: 'Hazaña heroica' };
       }
+      for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk || pk.name !== 'Hazaña heroica' || B.hf) continue; B.hs ||= { sel: [], done: false };
+        while (!B.hs.done) { const cand = hfCand(st, r).filter((c) => !B.hs.sel.includes(c.id)); if (!cand.length) { B.hs.done = true; break; }
+          if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'target', key: 'hfPick', name: 'Hazaña heroica: Líder o Personaje que pones en la carta', options: B.hs.sel.length ? [...cand, { id: 'stop', label: 'Terminar' }] : cand }; return; }
+          const tot = B.hs.sel.reduce((a, id) => a + (cand.find((c) => c.id === id)?.lead || 1), 0); const labs = [...cand.map((c) => c.id), ...(B.hs.sel.length ? ['stop'] : [])];
+          const c0 = labs[PL.choose(st, sd, 'hfsel', String(B.hs.sel.length), labs, labs.map((id, i) => (id === 'stop' ? (B.hs.sel.length >= 2 ? 0.7 : 0.1) : 0.5 - 0.1 * i)))]; if (c0 === 'stop') B.hs.done = true; else B.hs.sel.push(c0); }
+        B.hf = { leaders: {}, comp: [] }; for (const id of B.hs.sel) { if (id[0] === 'L') { const n = id.split(':')[1]; if (st.leaders[r]?.[n] > 0) { st.leaders[r][n]--; if (!st.leaders[r][n]) delete st.leaders[r][n]; B.hf.leaders[n] = (B.hf.leaders[n] || 0) + 1; } } else { const nm = id.slice(2); st.comp[nm].hf = true; B.hf.comp.push(nm); } }
+        B.hs = null; B.log.push({ round: B.rounds, extra: [{ side: sd, hfPlaced: B.hf.comp.length + Object.values(B.hf.leaders).reduce((a, b) => a + b, 0) }] }); }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['n' + slot] !== undefined) continue; if (!['Asalto implacable', 'Embestida'].includes(c.name)) continue;
         if (isHuman(st, sd)) { const F0 = sideForce(st, r, sd); B.wait = { side: sd, kind: 'selfN', slot, name: c.name, max: Math.min(c.name === 'Asalto implacable' ? 2 : 4, F0.units) }; return; } }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const c = B.picks[key]; if (!c || B.picks['t' + slot] !== undefined) continue; if (!['Hoja del Oesternesse', 'Palabras de poder', 'Servidor de la Sombra', 'Ataque poderoso', 'Re-embodied by Mandos'].includes(c.name)) continue;
@@ -232,8 +252,10 @@ export function battleRun(st) {
       B.step = 'roll';
     }
     if (B.step === 'roll') {
+      if (B.hf && B.hfDice === undefined) { B.hfDice = []; const nh = hfLead(B); for (let i = 0; i < nh; i++) B.hfDice.push(SG.HF_FACES[roll(st) - 1]); // dados de Hazaña: se tiran junto a los de Combate, sin repetición
+        const mo = B.hfDice.filter((f) => f === 'moral').length; if (mo && SG.despair(st, r) > 0) SG.removeDespair(st, r, mo); } // Moral: retira Desesperación antes de que la Sombra la use
       const dspOn = SG.on(st) && (B.siege || B.sally) && SG.despair(st, r) > 0 && (att === SH || def === SH);
-      const dspSnap = dspOn && isHuman(st, SH) && B.picks.dsp === undefined ? JSON.stringify(st) : null; // reanudación determinista (RNG en el estado)
+      const dspSnap = (dspOn && isHuman(st, SH) && B.picks.dsp === undefined) || (B.hf && isHuman(st, FP)) ? JSON.stringify(st) : null; // reanudación determinista (RNG en el estado)
       const A = sideForce(st, r, att), D = sideForce(st, r, def);
       const opts = { ...(B.penA ? { maxAttDice: Math.max(1, Math.min(5, A.units) - B.penA) } : {}), ...(B.penD ? { maxDefDice: Math.max(1, Math.min(5, D.units) - B.penD) } : {}), hitAtt: B.siege || (B.holds && (isStronghold(r) || isCity(r) || REG[r].settlement === 'fort') && B.rounds === 1) ? 6 : 5 }; const used = []; const flags = { A: {}, D: {} }; if (B.siege && att === SH && SG.on(st)) opts.towersA = SG.towers(st, r);
       const SPECIAL = ['scout', 'mumakil', 'hauntPost', 'forest', 'cancelEnemyCard', 'lossLead', 'leadMod', 'noLeadEnemy', 'leadLossEnemy', 'leadLossSelf', 'lessDiceEnemy', 'preElite', 'preLead', 'postElite', 'selfPre', 'selfPost', 'heroic', 'deadly', 'leadAuto', 'minionKill', 'orderly', 'durin', 'fear', 'skull', 'shield', 'fury', 'killNazE', 'killLeaderE', 'killRegSelf', 'killCompSelf', 'drawStrat', 'healCorr', 'noCasualties', 'trapped', 'cardRes', 'extraRound', 'discEnemy', 'reembody', 'oath', 'eagle', 'slaughter'];
@@ -241,7 +263,7 @@ export function battleRun(st) {
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue;
         const cx = mkctx(st, r, sd, slot, A, D), tg = B.picks['t' + slot], to = targetOpts(st, r, pk.name).find((x) => x.id === tg);
         if (to && pk.name === 'Palabras de poder') cx.oppCompMax = to.lead; if (to && pk.name === 'Servidor de la Sombra') cx.minionLead = to.lead; if (to && pk.name === 'Ataque poderoso') cx.compLead = to.lead; B.tgt = { ...(B.tgt || {}), [slot]: tg };
-        fxs[slot] = applyCardFx(st, sd, pk.card, cx, pk.name); if (B.officer && sd === SH) B.offPlayed.push({ d: pk.card.d, i: pk.card.i }); used.push({ side: sd, name: pk.name }); }
+        fxs[slot] = pk.card.d === 'hf' ? {} : applyCardFx(st, sd, pk.card, cx, pk.name); if (B.officer && sd === SH) B.offPlayed.push({ d: pk.card.d, i: pk.card.i }); used.push({ side: sd, name: pk.name }); }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { if (!B.picks[key] || !fxs[slot]) continue; // persistentes alt. que reaccionan a jugar carta de combate
         if (sd === FP && altOn(st, FP, 'Captains of the Free Peoples') && Object.values(st.comp || {}).some((c) => c.region === r)) { applyHits(st, r, other(sd), 1); }
         if (sd === SH && altOn(st, SH, 'The Power of Minas Morgul') && (st.nazgul[r] || 0) > 0 && !B.mmDrew) { B.mmDrew = true; cardsDraw(st); } }
@@ -278,9 +300,30 @@ export function battleRun(st) {
       opts.round = B.rounds; let res;
       if (dspOn) { const tok = SG.despair(st, r); opts.dspSlot = att === SH ? 'A' : 'D';
         opts.dsp = (m) => { m = Math.min(m, tok); if (!m) return 0; let k; if (isHuman(st, SH)) { if (B.picks.dsp === undefined) throw { dspPause: m }; k = Math.min(B.picks.dsp, m); } else k = pol.count(st, SH, 'despair', m, m, ''); SG.removeDespair(st, r, k); return k; }; }
-      try { res = combatRound(st, r, att, opts); }
-      catch (e) { if (!e || !e.dspPause) throw e; const s2 = JSON.parse(dspSnap); for (const k of Object.keys(st)) delete st[k]; Object.assign(st, s2);
-        st.battle.wait = { side: SH, kind: 'selfN', key: 'dsp', slot: att === SH ? 'A' : 'D', name: 'Catapulta: fichas de Desesperación a descartar (cada una convierte un «1» en «6»)', max: e.dspPause }; return; }
+      try { res = combatRound(st, r, att, opts);
+        if (B.hf && B.hfDice?.length) { // resolución de los dados de Hazaña (tras los resultados estándar; iniciativas 5, 5, 5, 6, 7)
+          const sl = att === FP ? 'A' : 'D', fk = sl === 'A' ? 'attHits' : 'defHits', ek = sl === 'A' ? 'defHits' : 'attHits';
+          const onCard = () => B.hf.comp.length + Object.values(B.hf.leaders).reduce((a, b) => a + b, 0);
+          const ask = (key, name, options) => { if (B.picks[key] !== undefined) return B.picks[key]; if (isHuman(st, FP)) throw { wait: { side: FP, kind: 'target', key, name, options } };
+            const labs = options.map((o) => String(o.id)); return options[PL.choose(st, FP, 'hfchoice', key.replace(/\d+$/, ''), labs, options.map((o) => (o.id === 'no' ? 0.3 : 0.4)))].id; };
+          const fx = []; const order = { hit: 5, hitmiss: 5, moral: 5, shield: 6, sac: 7 }; const dice = [...B.hfDice].sort((a, b) => order[a] - order[b]);
+          let k = 0; for (const f of dice) { k++;
+            if (f === 'shield') { if (res[ek] > 0) res[ek]--; fx.push('shield'); }
+            else if (f === 'hit') { res[fk]++; fx.push('hit'); }
+            else if (f === 'hitmiss' || f === 'moral') { if (B.hf.comp.length > 0) res[fk]++; fx.push(f); }
+            else if (f === 'sac') { const opt = [{ id: 'no', label: 'No sacrificar' }, ...B.hf.comp.map((nm) => ({ id: 'C:' + nm, label: `${nm} (${CH.companions[nm]?.level || 1} impactos)` })), ...(Object.values(B.hf.leaders).some((c) => c > 0) ? [{ id: 'L', label: 'Un Líder (1 impacto)' }] : [])];
+              const ch = opt.length > 1 ? ask('hfSac' + k, 'Sacrificio heroico: ¿qué eliminas de la carta?', opt) : 'no';
+              if (ch === 'L') { const n = Object.keys(B.hf.leaders).find((x) => B.hf.leaders[x] > 0); B.hf.leaders[n]--; if (!B.hf.leaders[n]) delete B.hf.leaders[n]; res[fk] += 1; B.hfEnd = true; fx.push('sac:L'); }
+              else if (ch !== 'no') { const nm = ch.slice(2); RV.kill(st, nm, r); B.hf.comp = B.hf.comp.filter((x) => x !== nm); res[fk] += CH.companions[nm]?.level || 1; B.hfEnd = true; fx.push('sac:' + nm); } } }
+          // fin de ronda: Impacto/Fallo y Moral permiten devolver 1 Líder o Personaje al Ejército
+          let j = 0; for (const f of dice.filter((x) => x === 'hitmiss' || x === 'moral')) { j++; if (!onCard()) break;
+            const opt = [{ id: 'no', label: 'No devolver' }, ...B.hf.comp.map((nm) => ({ id: 'C:' + nm, label: 'Devolver a ' + nm })), ...(Object.values(B.hf.leaders).some((c) => c > 0) ? [{ id: 'L', label: 'Devolver un Líder' }] : [])];
+            const ch = ask('hfRet' + j, 'Hazaña heroica: devolver al Ejército', opt);
+            if (ch === 'L') { const n = Object.keys(B.hf.leaders).find((x) => B.hf.leaders[x] > 0); B.hf.leaders[n]--; if (!B.hf.leaders[n]) delete B.hf.leaders[n]; st.leaders[r] = st.leaders[r] || {}; st.leaders[r][n] = (st.leaders[r][n] || 0) + 1; fx.push('ret:L'); }
+            else if (ch !== 'no') { const nm = ch.slice(2); st.comp[nm].hf = false; B.hf.comp = B.hf.comp.filter((x) => x !== nm); fx.push('ret:' + nm); } }
+          res.hf = { dice: B.hfDice, fx }; } }
+      catch (e) { if (!e || !(e.dspPause || e.wait) || !dspSnap) throw e; const s2 = JSON.parse(dspSnap); for (const k of Object.keys(st)) delete st[k]; Object.assign(st, s2);
+        st.battle.wait = e.wait || { side: SH, kind: 'selfN', key: 'dsp', slot: att === SH ? 'A' : 'D', name: 'Catapulta: fichas de Desesperación a descartar (cada una convierte un «1» en «6»)', max: e.dspPause }; return; }
       // Muerte heroica: antes de retirar bajas
       for (const [sd, slot] of slots) { if (!flags[slot].heroic) continue; const key = slot === 'A' ? 'defHits' : 'attHits'; let h = res[key]; if (h <= 0) continue;
         const cn = Object.entries(st.comp || {}).filter(([, c]) => c.region === r).map(([n]) => [n, CH.companions[n]?.level || 0]).sort((a, b) => a[1] - b[1]);
@@ -325,7 +368,7 @@ export function battleRun(st) {
       for (const [sd, slot, en] of slots) { if (dead()) break; const f = flags[slot];
         if (f.postElite) { const n = Math.min(5, sideForce(st, r, sd).elite); const h = xdice(n, (d) => d >= 5); if (h) applyHits(st, r, en, h); extra.push({ side: sd, post: h }); }
         if (f.selfPost !== undefined) { const k = Math.min(B.picks['n' + slot] ?? pol.count(st, sd, 'selfPost', Math.min(4, sideForce(st, r, sd).units), Math.round(f.selfPost * ((st.bpar?.[sd]?.self ?? 0.5) / 0.5)), c0name(B, slot)), sideForce(st, r, sd).units); if (k) { applyHits(st, r, sd, k); const h = xdice(k, (d) => d >= 4); if (h) applyHits(st, r, en, h); extra.push({ side: sd, self: k, post: h }); } } }
-      B.log.push({ round: B.rounds, attHits: res.attHits, defHits: res.defHits, rolls: res.rolls, defLoss: ld, attLoss: la, cards: used, extra });
+      B.hfDice = undefined; B.log.push({ round: B.rounds, attHits: res.attHits, defHits: res.defHits, rolls: res.rolls, ...(res.hf ? { hf: res.hf } : {}), defLoss: ld, attLoss: la, cards: used, extra });
       B.picks = {};
       const A2 = sideForce(st, r, att), D2 = sideForce(st, r, def);
       if (A2.units === 0 || D2.units === 0) return battleEnd(st);
@@ -361,6 +404,7 @@ export function battleRun(st) {
         B.picks['end' + sd] = undefined;
         if (go) { WC.ctbEnd(st, r, ec[0]); B.log.push({ ended: 'ctb', by: sd, card: WC.CTB_ES[ec[0]] }); return battleEnd(st); } }
       if (B.extraRound) { B.extraRound = false; B.picks.retreat = false; B.step = 'pre'; B.rounds++; continue; }
+      if (B.hfEnd) { B.log.push({ ended: 'sacrificio heroico' }); return battleEnd(st); } // Sacrificio: la batalla termina al final de la ronda y no se puede extender
       B.step = B.siege ? 'siegeExt' : 'cease';
     }
     if (B.step === 'cease') {
@@ -423,6 +467,8 @@ export function battleApplyChoice(st, value) {
   else if (w.kind === 'ctb') B.picks[w.slot === 'A' ? 'ctbA' : 'ctbD'] = value == null || value < 0 ? null : w.options[value];
   else if (w.kind === 'siegeExt') B.picks.sx = value == null || value < 0 ? null : w.options[value];
   else if (w.kind === 'target' && w.key === 'rdPick') B.picks['rd' + w.side] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
+  else if (w.kind === 'target' && w.key === 'hfPick') { const o = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))]; if (o.id === 'stop') B.hs.done = true; else B.hs.sel.push(o.id); }
+  else if (w.kind === 'target' && /^hf/.test(w.key || '')) B.picks[w.key] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
   else if (w.kind === 'target' && w.key === 'udPick') B.picks['ud' + w.side] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
   else if (w.kind === 'target' && w.key === 'buPick') { const o = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))], S = B.bu[w.side]; if (o.id === 'stop') S.done = true; else S.sel.push(o.id); }
   else if (w.kind === 'target') B.picks['t' + w.slot] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
@@ -439,7 +485,7 @@ export function stashGarrison(st, r, s) { const b = st.besieged?.[r]; if (!b || 
 function restoreGarrison(st) { const g = st.garrison; if (!g) return; st.garrison = null; st.units[g.r] = st.units[g.r] || {}; st.leaders[g.r] = st.leaders[g.r] || {};
   for (const [n, u] of Object.entries(g.units)) { const t = st.units[g.r][n] = st.units[g.r][n] || { r: 0, e: 0 }; t.r += u.r; t.e += u.e; }
   for (const [n, c] of Object.entries(g.leaders)) st.leaders[g.r][n] = (st.leaders[g.r][n] || 0) + c; }
-function battleEnd(st) { const B = st.battle;
+function battleEnd(st) { const B = st.battle; hfRestore(st, B);
   if (B.officer) for (const c of B.offPlayed || []) { const k = st.cards.SH.discard.findIndex((x) => x.d === c.d && x.i === c.i); if (k >= 0) st.cards.SH.hand.push(st.cards.SH.discard.splice(k, 1)[0]); }
   if (altOn(st, FP, 'Arwen') && !st.arwenUsed && st.dice?.FP && sideUnits(st, B.r, FP) > 0 && sideUnits(st, B.r, SH) === 0 && Object.entries(st.comp || {}).some(([n, c]) => c.region === B.r && /^(Aragorn|Trancos|Elessar)/.test(n))) { st.arwenUsed = true; st.dice.FP.push({ f: DICE_FACES_FP[roll(st) - 1], used: false }); } // Arwen (alt.)
   // Si el atacante cesa (o no puede continuar) y el defensor sigue en la región sin quedar asediado, el ejército atacante vuelve a su región de origen
