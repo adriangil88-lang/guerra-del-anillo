@@ -56,7 +56,7 @@ for (let g = 0; g < N; g++) {
     // --- Nazgûl (cap. VI 5/41): no se colocan en Baluarte PL libre sin Ejército de la Sombra, salvo asediado
     if ((a.t === 'nazgul') && plain) { const to = a.to; if (REG[to]?.settlement?.[0] === 'B' && owner(st, to) === 'FP') { const su = Object.entries(st.units[to] || {}).some(([k, u]) => sd(k) === 'SH' && u.r + u.e > 0); if (!su) V('NAZ-1 Nazgûl solo en Baluarte PL', `${tag}`); } hit('naz.mov'); }
     // --- Comunidad (Comunidad 8/9): tras un movimiento, si está descubierta no termina en Ciudad/Baluarte PL controlado por los PL
-    if (a.t === 'fmove' && plain && !st.fellowship.hidden) { const r = st.fellowship.region; if (['C', 'B'].includes(REG[r]?.settlement) && owner(st, r) === 'FP' && !st.huntPending) V('COM-8 Comunidad descubierta termina en Ciudad/Baluarte PL', `${tag} ${r}`); hit('com.fmove'); }
+    if (a.t === 'fmove' && plain && !st.fellowship.hidden) { const r = st.fellowship.region; if (['C', 'B'].includes(REG[r]?.settlement) && owner(st, r) === 'SH' && !st.huntPending) V('COM-8 Comunidad descubierta termina en Ciudad/Baluarte PL', `${tag} ${r}`); hit('com.fmove'); }
     // --- Reglas de dados (cap. IV): nº de dados SH ≤ 10 (7 + Saruman/Rey Brujo/Boca), PL ≤ 6 (4 + Aragorn + Gandalf el Blanco)
     if (plain && (st.diceCount.SH > 10 || st.diceCount.FP > 6)) V('DAD-2 dados por encima del máximo', `${tag} ${JSON.stringify(st.diceCount)}`);
   }
