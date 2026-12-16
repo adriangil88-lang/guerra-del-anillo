@@ -7,6 +7,7 @@ import * as WC from './wome_ctb.js';
 import * as PL from './policy.js';
 import * as WM from './wome.js';
 import * as SG from './sieges.js';
+import * as GL from './gollum.js';
 import CT from './cardtext.js';
 import { cardKey } from './cards.js';
 import { other, unitsAt, leadersAt, sideUnits, moveForces, captureIfEnemy, enforceStacking, politicalAdvance, threatsOff, settlementOwner, isStronghold, isCity } from './engine2.js';
@@ -258,7 +259,7 @@ export function battleRun(st) {
       const dspSnap = (dspOn && isHuman(st, SH) && B.picks.dsp === undefined) || (B.hf && isHuman(st, FP)) ? JSON.stringify(st) : null; // reanudación determinista (RNG en el estado)
       const A = sideForce(st, r, att), D = sideForce(st, r, def);
       const opts = { ...(B.penA ? { maxAttDice: Math.max(1, Math.min(5, A.units) - B.penA) } : {}), ...(B.penD ? { maxDefDice: Math.max(1, Math.min(5, D.units) - B.penD) } : {}), hitAtt: B.siege || (B.holds && (isStronghold(r) || isCity(r) || REG[r].settlement === 'fort') && B.rounds === 1) ? 6 : 5 }; const used = []; const flags = { A: {}, D: {} }; if (B.siege && att === SH && SG.on(st)) opts.towersA = SG.towers(st, r);
-      const SPECIAL = ['scout', 'mumakil', 'hauntPost', 'forest', 'cancelEnemyCard', 'lossLead', 'leadMod', 'noLeadEnemy', 'leadLossEnemy', 'leadLossSelf', 'lessDiceEnemy', 'preElite', 'preLead', 'postElite', 'selfPre', 'selfPost', 'heroic', 'deadly', 'leadAuto', 'minionKill', 'orderly', 'durin', 'fear', 'skull', 'shield', 'fury', 'killNazE', 'killLeaderE', 'killRegSelf', 'killCompSelf', 'drawStrat', 'healCorr', 'noCasualties', 'trapped', 'cardRes', 'extraRound', 'discEnemy', 'reembody', 'oath', 'eagle', 'slaughter'];
+      const SPECIAL = ['gspy', 'scout', 'mumakil', 'hauntPost', 'forest', 'cancelEnemyCard', 'lossLead', 'leadMod', 'noLeadEnemy', 'leadLossEnemy', 'leadLossSelf', 'lessDiceEnemy', 'preElite', 'preLead', 'postElite', 'selfPre', 'selfPost', 'heroic', 'deadly', 'leadAuto', 'minionKill', 'orderly', 'durin', 'fear', 'skull', 'shield', 'fury', 'killNazE', 'killLeaderE', 'killRegSelf', 'killCompSelf', 'drawStrat', 'healCorr', 'noCasualties', 'trapped', 'cardRes', 'extraRound', 'discEnemy', 'reembody', 'oath', 'eagle', 'slaughter'];
       const fxs = { A: null, D: null };
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue;
         const cx = mkctx(st, r, sd, slot, A, D), tg = B.picks['t' + slot], to = targetOpts(st, r, pk.name).find((x) => x.id === tg);
@@ -344,6 +345,7 @@ export function battleRun(st) {
         if (f.killRegSelf) { const n = Object.keys(st.units[r] || {}).find((k) => side(k) === sd && st.units[r][k].r > 0); if (n) { st.units[r][n].r--; st.reserves[n].r++; extra.push({ side: sd, killReg: n }); } }
         if (f.killCompSelf) { const cn = Object.keys(st.comp || {}).filter((n) => st.comp[n].region === r).sort((a, b) => (CH.companions[a]?.level || 0) - (CH.companions[b]?.level || 0))[0]; if (cn) { RV.kill(st, cn, r); extra.push({ side: sd, heroic: cn }); } }
         if (f.drawStrat) for (let q = 0; q < f.drawStrat; q++) { const c = st.cards[sd]; if (c.strat.length) c.hand.push({ d: 'strat', i: c.strat.pop() }); }
+        if (f.gspy && st.gol?.pos === r) GL.spy(st);
         if (f.healCorr) st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1);
         if (f.trapped) B.trapRound = true;
         if (f.reembody) { const n = B.tgt?.[slot]; const k = (st.fallen || []).indexOf(n); if (n && k >= 0) { st.fallen.splice(k, 1); st.comp[n] = { region: r }; extra.push({ side: sd, reembody: n }); } }

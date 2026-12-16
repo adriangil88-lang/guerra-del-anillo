@@ -316,6 +316,10 @@ patch('cPL9', (st) => { const t = (st.table?.FP || []).map((x, i) => ({ x, i }))
 const CHAIN = {}, CONT = {};
 CHAIN.palantir = (st, d, id) => { if (id !== 'no') { drawFrom(st, SH, id); st.sg.ptok--; } };
 export function palantirPick(st) { SP(st, SH, 'Piedra vidente (Palantír): ¿robar 1 carta de uno de tus mazos? (se descarta la ficha)', [{ id: 'strat', label: 'Mazo de Estrategia' }, { id: 'char', label: 'Mazo de Personaje' }, { id: 'no', label: 'No usarla' }], 'palantir', {}); }
+CHAIN.golDisc = (st, d, id) => { if (id !== 'x') { const h = st.cards.FP.hand, k = h.findIndex((c) => `${c.d}${c.i}` === id); if (k >= 0) st.cards.FP.discard.push(h.splice(k, 1)[0]); d.k--; } smeagolNext(st, d); };
+function smeagolNext(st, d) { const h = st.cards.FP.hand; if (d.k <= 0 || !h.length) { st.gol.pos = null; st.gol.dice = []; st.gol.gone = true; st.gol.wand = false; st.events.push({ turn: st.turn, side: SH, text: 'Sméagol es el Guía: Gollum sale del juego', kind: 'gollum', auto: true }); return; }
+  SP(st, FP, `Sméagol es el Guía y Gollum está en juego: descarta un Evento (quedan ${d.k})`, h.map((c) => ({ id: `${c.d}${c.i}`, label: `${CARD_TEXT[cardKey(FP, c.d, c.i)]?.title || 'carta'}` })), 'golDisc', d); }
+export function smeagolDiscard(st, k) { smeagolNext(st, { k }); }
 CONT.engBattle = (st, d) => battleStart(st, d.r, SH, SH, d.bo);
 CHAIN.engP = (st, d, id) => { if (id !== 'none') { const t = SG.placeTargets(st, id).find((x) => x.region === d.r); if (t) SG.place(st, d.r, id, t.from); d.left--; } else d.left = 0; engNext(st, d); };
 function engNext(st, d) { const opts = ['T', 'C'].filter((k) => SG.placeTargets(st, k).some((x) => x.region === d.r)).map((k) => ({ id: k, label: k === 'T' ? 'Torre de asedio' : 'Catapulta' }));

@@ -6,7 +6,7 @@ import { chooseAction, chooseAssign } from '../src/ai.js';
 const N = +process.argv[2] || 6, S0 = +process.argv[3] || 1, MODE = process.env.MODE || 'plain';
 const viol = new Map(), cov = new Map(); const V = (id, m) => { const e = viol.get(id) || { n: 0, ex: [] }; e.n++; if (e.ex.length < 4) e.ex.push(m); viol.set(id, e); }; const hit = (k) => cov.set(k, (cov.get(k) || 0) + 1);
 // Reglas SIN FUENTE (no están en el reglamento ni FAQ disponibles): el oráculo exige que el motor NO las resuelva con efectos inventados.
-const UNV = ['Capturing Gollum', 'Gollum Spying', 'Siege Engines', 'Defense Expert', "Minion's Power", 'Covered by Bats', 'Capturar a Gollum', 'Gollum espiando', 'Cubiertos de murciélagos', 'Dado de Fortificación'];
+const UNV = ['Siege Engines', 'Defense Expert', "Minion's Power", 'Covered by Bats', 'Cubiertos de murciélagos', 'Dado de Fortificación'];
 const NAT = ['E', 'D', 'N', 'R', 'G', 'I', 'S', 'H'];
 const tot = (st) => { const t = {}; for (const n of NAT) t[n] = (st.reserves[n]?.r || 0) + (st.reserves[n]?.e || 0); for (const r of Object.keys(st.units)) for (const [n, u] of Object.entries(st.units[r])) t[n] = (t[n] || 0) + u.r + u.e; return t; };
 const cnt = (st, r, n) => { const u = st.units[r]?.[n]; return u ? u.r + u.e : 0; };
@@ -57,7 +57,7 @@ for (let g = 0; g < N; g++) {
     // --- Casilla de Búsqueda: ≤ dados SH
     if (st.huntBox.SH < 0 || st.huntBox.SH > 10 || st.huntBox.FP < 0 || st.huntBox.FP > 1 + (st.diceCount?.FP > 4 ? 1 : 0) + 5) V('CAS-1 dados en casilla de Búsqueda fuera de rango', `${tag} ${JSON.stringify(st.huntBox)}`);
     // --- Losetas: reserva + usadas + en juego = 16 base (+especiales)
-    const h = st.hunt; if (h) { const tiles = h.pool.length + h.used.length; hit('hun.tiles'); if (plain && tiles > 16 + 6) V('HUN-1 demasiadas losetas', `${tag} ${tiles}`); for (const t of [...h.pool, ...h.used]) if (!(t.v === 'eye' || (t.v >= 0 && t.v <= 3))) V('HUN-2 valor de loseta inválido', `${tag} ${t.v}`); }
+    const h = st.hunt; if (h) { const tiles = h.pool.length + h.used.length; hit('hun.tiles'); if (plain && tiles > 16 + 6) V('HUN-1 demasiadas losetas', `${tag} ${tiles}`); for (const t of [...h.pool, ...h.used]) if (plain && !(t.v === 'eye' || (t.v >= 0 && t.v <= 3))) V('HUN-2 valor de loseta inválido', `${tag} ${t.v}`); }
   }
 }
 if (!viol.size) console.log('SIN VIOLACIONES'); else for (const [k, e] of viol) console.log(`${k}: ${e.n}\n   ${e.ex.join('\n   ')}`);

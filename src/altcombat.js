@@ -92,6 +92,7 @@ const fig = (c, k) => c.st.wome?.fig?.[k]?.[c.r] || 0;
 const dist = (st, a, b) => { const d = { [a]: 0 }, q = [a]; while (q.length) { const x = q.shift(); if (x === b) return d[x]; for (const y of REG[x]?.adj || []) if (d[y] === undefined) { d[y] = d[x] + 1; q.push(y); } } return 99; };
 const sk = (n) => () => ({ skull: n });
 export const ALT_COMBAT = {
+  'Gollum Spying': { req: (c) => c.st.gol?.pos === c.r, fx: () => ({ gspy: 1 }) },
   'Fatal Blow': { req: (c) => c.companionsHere > 0 && (c.st.nazgul[c.r] || 0) > 0, fx: () => ({ killNazE: 1 }) },
   'Dwarf Armor': { req: (c) => has(c, 'D'), fx: () => ({ shield: 2 }) },
   'Bravery of Dúnedain': { req: (c) => has(c, 'N') && c.mine.units <= 3, fx: () => ({ skull: 2, shield: 1 }) },

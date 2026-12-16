@@ -11,6 +11,7 @@ import { HOOK } from './hook.js';
 import * as WM from './wome.js';
 import { grantFree } from './lome_events.js';
 import { cardKey } from './cards.js';
+import * as GL from './gollum.js';
 const both = (st, n, r, k) => { const u = ['e', 'r'].includes(k) ? k : best(st, n, r); return place(st, n, r, u); };
 const freeOf = (st, r, s) => M.sideUnits(st, r, M.other(s)) === 0;
 const huntPts = (st, n) => { st.huntBox.SH = Math.min(5, st.huntBox.SH + n); };
@@ -101,6 +102,7 @@ const D = [
   ['SP Event-C2', 3, SH, 'char', 'Lost in the Mountains', 'Persistente: al mover Compañeros por Estemnet, Tierras Pardas Orientales/Occidentales o Emyn Muil Orientales/Occidentales, su alcance -1 por cada una de esas regiones.', () => true, () => {}, 1],
   ['SP Event-C+S4', 5, SH, 'strat', 'Uruk-Hai Officer', 'Ataca con un Ejército que tenga una unidad de Isengard. En cada ronda de esa batalla ganas 1 resultado de carta; al final recuperas a tu mano las cartas de combate que jugaste.', (st) => Object.keys(st.units).some((r) => (st.units[r]?.I?.r || 0) + (st.units[r]?.I?.e || 0) > 0 && RG[r].adj.some((x) => M.sideUnits(st, x, FP) > 0)), (st) => { st.officerBattle = true; grantFree(st, SH, 'army', 'officer'); }],
   ['SP Event-C+S4', 3, SH, 'char', 'Under the Cover of Shadow', 'Persistente: la Sombra puede jugar sus cartas persistentes boca abajo (sin efecto). Puede girarlas al inicio de su Acción o antes de resolver una carta de Caza que revelaría la Comunidad.', () => true, () => {}, 1],
+  ['FP+SP Remainder', 8, SH, 'char', 'Capturing Gollum', 'Cond: Gollum en región con Ejército de la Sombra. Mueve los dados de Gollum a tu reserva (úsalos este turno, no el siguiente); cualquier resultado de Ojo = 2 puntos de Caza o revelar la Comunidad; luego elimina a Gollum.', (st) => GL.captureOk(st), (st) => GL.capture(st)],
 ];
 const rohanFree = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'R' && REG[r].settlement && ownedFree(st, r, FP));
 const portsFree = (st) => Object.keys(REG).filter((r) => REG[r].port && REG[r].settlement && ['E', 'D', 'N', 'R', 'G'].includes(REG[r].nation) && ownedFree(st, r, FP));
@@ -117,7 +119,7 @@ function REGN(r) { const n = REG[r]?.nation; return n && ['E', 'D', 'N', 'R', 'G
 export const ALT = D.map((d, k) => ({ id: 100 + k, sheet: d[0], pos: d[1], side: d[2], deck: d[3], title: d[4], text: d[5] }));
 D.forEach((d, k) => { const key = `a${d[2]}${100 + k}`; if (d[8]) ALT_ID[d[4]] = 100 + k; EFFECTS[key] = d[8] ? { table: true, ok: (st) => !altOn(st, d[2], d[4]) && d[6](st), run: d[7] } : { ok: d[6], run: d[7] }; CARD_TEXT[key] = { title: d[4], meta: 'Alternativa', text: d[5] }; });
 export function addAltEvents(st) {
-  for (const a of ALT) { const dk = st.cards[a.side][a.deck]; dk.splice(Math.floor(rand(st) * (dk.length + 1)), 0, a.id); }
+  for (const a of ALT) { if (a.title === 'Capturing Gollum') { GL.init(st, a.id); continue; } const dk = st.cards[a.side][a.deck]; dk.splice(Math.floor(rand(st) * (dk.length + 1)), 0, a.id); } // Capturing Gollum no está en el mazo: entra en la mano al colocar a Gollum
 }
 
 // --- Elecciones del jugador en cartas alternativas (antes las decidía el motor) ---

@@ -1,6 +1,7 @@
 // Oráculo 11 (independiente): Sieges of Middle-earth — reglas de rules/07_sieges.md. Sólo usa newMatch/legalActions/apply/REG.
 // Uso: node tools/oracle11.mjs <partidas> [semilla0]  (siempre con sieges:true; MODE=plain|lome)
 import { newMatch, legalActions, apply, actorOf } from '../src/game.js';
+import { REG } from '../src/engine1.js';
 import { chooseAction, chooseAssign } from '../src/ai.js';
 const N = +process.argv[2] || 6, S0 = +process.argv[3] || 1, MODE = process.env.MODE || 'plain';
 const viol = new Map(), cov = new Map(); const V = (id, m) => { const e = viol.get(id) || { n: 0, ex: [] }; e.n++; if (e.ex.length < 4) e.ex.push(m); viol.set(id, e); }; const hit = (k) => cov.set(k, (cov.get(k) || 0) + 1);
@@ -10,14 +11,14 @@ const eng = (st) => st.sg.eng, tot = (st, k) => Object.values(st.sg.eng).reduce(
 for (let g = 0; g < N; g++) {
   const seed = S0 + g; let x = (seed * 15485863 + 5) >>> 0;
   Math.random = () => { x = (x + 0x9E3779B9) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 16), 0x85ebca6b); t = Math.imul(t ^ (t >>> 13), 0xc2b2ae35); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
-  const st = newMatch({ seed, humans: [], sieges: true, ...(MODE === 'lome' ? { lome: true } : {}) }); const lvl = ['easy', 'medium', 'hard'][g % 3]; let n = 0;
+  const st = newMatch({ seed, humans: [], sieges: true, ...(MODE === 'alt' ? { altEvents: true } : {}), ...(MODE === 'lome' ? { lome: true } : {}) }); const lvl = ['easy', 'medium', 'hard'][g % 3]; let n = 0;
   if (process.env.SCEN !== '0') { const R1 = ['Abismo de Helm', 'Erebor', 'Minas Tirith'][g % 3]; st.units[R1] = { R: { r: 3, e: 0 }, S: { r: 6, e: 1 } }; st.leaders[R1] = { R: 1 }; st.besieged[R1] = { def: 'FP' }; st.sg.eng[R1] = { T: 1, C: 1 }; st.sg.desp[R1] = 2; }
   while (!st.winner && n++ < 2500) {
     const who = actorOf(st); let a;
     if (st.phase === 'assign') a = { t: 'assign', n: chooseAssign(st, lvl) };
     else { const la = legalActions(st, who); if (!la.length) { if (st.phase === 'community') a = { t: 'endCommunity' }; else break; } else a = chooseAction(st, who, la, lvl) || la[0]; }
     const tag = `g${g} t${st.turn} #${n} ${who} ${a.t}${a.region ? '@' + a.region : ''}`;
-    const P = { sg: clone(st.sg), pol: clone(st.pol), dFP: st.dice?.FP?.length, hand: st.cards.SH.hand.length, E: st.events.length };
+    const P = { gol: st.gol ? clone(st.gol) : null, guide: st.fellowship.guide, sg: clone(st.sg), pol: clone(st.pol), dFP: st.dice?.FP?.length, hand: st.cards.SH.hand.length, E: st.events.length };
     try { apply(st, a); } catch (e) { V('EXC', `${tag} ${e.message}`); break; }
     const sg = st.sg;
     // SIE-1/2: invariantes
@@ -48,6 +49,12 @@ for (let g = 0; g < N; g++) {
     if (MODE === 'lome' && (sg.ftok || sg.ptok)) V('SIE-19 fichas Comunidad/Palantír con LoME', tag);
     // SIE-20: tras acabar la batalla nadie queda «en la carta» de Hazaña
     if (!st.battle) for (const [nm, c] of Object.entries(st.comp || {})) if (c.hf) V('SIE-20 Compañero retenido en la carta de Hazaña tras la batalla', `${tag} ${nm}`);
+    // GOL: Gollum (data/gollum_printsheets.md)
+    if (st.gol) { hit('gol.chk');
+      if (!st.gol.pos && st.gol.dice.length) V('GOL-1 dados en Gollum sin estar en juego', tag);
+      if (a.t === 'gPlace') { hit('gol.place'); if (P.gol?.pos || st.fellowship.guide === 'Gollum' && P.guide === 'Gollum') V('GOL-2 Gollum colocado con Gollum en juego o Sméagol de Guía', tag); if (st.gol.pos !== st.fellowship.region) V('GOL-3 Gollum no se coloca en la región de la Comunidad', tag); }
+      if (a.t === 'gWander') { hit('gol.wander'); const d = (x, y) => { if (x === y) return 0; const seen = new Set([x]); let fr = [x]; for (let k = 1; k <= 2; k++) { const nx = []; for (const r of fr) for (const q of REG[r].adj) if (!seen.has(q)) { seen.add(q); nx.push(q); if (q === y) return k; } fr = nx; } return 9; }; if (d(P.gol?.pos, st.gol.pos) > 2) V('GOL-4 Gollum se mueve más de 2 regiones', tag); }
+      if (a.t === 'gEye') hit('gol.eye'); }
     if (a.t === 'ftokSep') { hit('ftok.use'); if (sg.ftok !== P.sg.ftok - 1 || sg.ptok !== P.sg.ptok + 1) V('SIE-21 la ficha Comunidad no pasa a Palantír', tag); }
     if (st.lastBattle?.log?.some((q) => q.hf)) hit('hf.round');
   }

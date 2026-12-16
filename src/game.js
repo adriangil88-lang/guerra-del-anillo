@@ -14,6 +14,7 @@ import CH from './characters.js';
 import * as RV from './rivendell.js';
 import * as LE from './lome_events.js';
 import * as SG from './sieges.js';
+import * as GL from './gollum.js';
 
 
 LE.setF(F); LE.HOOK.ships = WA.shipsCont;
@@ -213,6 +214,9 @@ export function legalActions(st, s = st.toAct) {
   if (st.imm && st.imm.side === s && !st.battle) { const ix = st.imm.idx; const only = acts.filter((x) => x.die === ix); return st.second?.side === s ? [...only.filter((x) => x.t === 'move' && x.die === st.second.die && !st.second.moved.includes(x.from)), { t: 'endMove', die: st.second.die }] : [...only, { t: 'skipImm' }]; }
   
   if (s === FP && SG.on(st) && !st.lome?.on && st.sg.ftok > 0 && st.sg.afterChar && st.fellowship.mordorStep < 0 && !st.rec) { const f0 = st.fellowship; for (const name of f0.members) { const lv = CH.companions[name].level; for (const to of reach(f0.region, f0.progress + lv, st)) acts.push({ t: 'ftokSep', name, to }); } if (acts.some((x) => x.t === 'ftokSep')) acts.push({ t: 'ftokPass' }); }
+  if (s === SH && GL.on(st) && !st.battle) { for (const d of mine.filter((x) => x.f === 'char' && !x.sp)) if (GL.canPlace(st)) acts.push({ t: 'gPlace', die: d.i });
+    if (st.gol.pos && st.gol.wand) { for (const to of GL.reach(st)) acts.push({ t: 'gWander', to }); acts.push({ t: 'gWanderPass' }); }
+    for (const d of mine.filter((x) => x.gol && x.f === 'eye')) { acts.push({ t: 'gEye', die: d.i, mode: 'hunt' }); if (st.fellowship.hidden) acts.push({ t: 'gEye', die: d.i, mode: 'reveal' }); } }
   if (s === SH && SG.on(st) && !st.cat) { const rs = SG.catapultTargets(st); if (rs.length) for (const d of mine.filter((x) => !x.sp && ['army', 'muster', 'muster_army', 'char', 'event', 'will'].includes(x.f))) for (const r of rs) acts.push({ t: 'catapult', die: d.i, region: r }); }
   if (st.cat?.side === s) return SG.canRepeat(st, st.cat.region) ? [{ t: 'catapult2', region: st.cat.region }, { t: 'endCat' }] : [{ t: 'endCat' }];
   if (s === FP) acts.push(...LE.forceActs(st, mine));
@@ -296,6 +300,10 @@ function apply0(st, a) {
       const res = SG.catapultAttack(st, r, applyHits); ev(st, SH, `Ataque de Catapulta en ${r}: ${res.dice.join(' ')} → ${res.hits} impacto(s)`, { region: r, kind: 'catapult', dice: res.dice, hits: res.hits });
       if (M.sideUnits(st, r, FP) === 0) { const l = st.leaders[r] || {}; for (const k of Object.keys(l)) if (side(k) === FP) delete l[k]; for (const [nm, c] of Object.entries(st.comp || {})) if (c.region === r) RV.kill(st, nm, r); cleanupSieges(st); M.captureIfEnemy(st, r, SH); st.cat = null; }
       else st.cat = { side: SH, region: r }; if (st.cat && !SG.canRepeat(st, r)) st.cat = null; break; }
+    case 'gPlace': { useDie(a.die); const f = GL.place(st); ev(st, SH, `Gollum se coloca en ${st.gol.pos}${f ? ' y obtiene un dado de Acción (Buscando el Anillo)' : ''}`, { region: st.gol.pos, kind: 'gollum' }); break; }
+    case 'gWander': { const f = GL.move(st, a.to); st.gol.wand = false; ev(st, SH, `Gollum vaga hasta ${a.to}${f ? ' y obtiene un dado de Acción' : ''}`, { region: a.to, kind: 'gollum' }); break; }
+    case 'gWanderPass': { st.gol.wand = false; break; }
+    case 'gEye': { useDie(a.die); if (a.mode === 'hunt') { st.huntBox.SH = Math.min(5, st.huntBox.SH + 2); ev(st, SH, 'Ojo de Gollum: 2 puntos de Caza', { kind: 'hunt' }); } else { const f = st.fellowship; f.hidden = false; f.known = f.region; ev(st, SH, 'Ojo de Gollum: la Comunidad queda revelada', { kind: 'hunt' }); } break; }
     case 'ftokPass': { st.sg.afterChar = false; break; }
     case 'endCat': { st.cat = null; break; }
     case 'endRec': { useDie(a.die); st.rec = null; break; }
@@ -419,8 +427,10 @@ LE.HOOK.cardChoice = (st, data, id) => apply(st, { ...data.a, side: data.side, c
 export function apply(st, a) {
   const s0 = a.t === 'battleChoice' ? st.battle.actor : a.t === 'huntChoice' ? (st.huntPending?.actor || FP) : st.pick ? st.pick.side : st.imm && !st.battle ? st.imm.side : st.toAct;
   const bf = LE.beforeApply(st, a, s0); const hadImm = !!st.imm; if (hadImm && !['pick'].includes(a.t) && !st.battle) st.toAct = st.imm.side;
+  const glc = GL.on(st) && s0 === SH && a.die !== undefined && st.dice.SH?.[a.die]?.f === 'char' && !['gPlace'].includes(a.t);
   const sgc = SG.on(st) && !st.lome?.on && s0 === FP && a.die !== undefined && st.dice.FP?.[a.die]?.f === 'char', sge = SG.on(st) && !st.lome?.on && s0 === FP && a.t === 'playCard' && a.die !== undefined && st.dice.FP?.[a.die]?.f === 'event';
   apply0(st, a);
+  if (GL.on(st)) { st.gol.wand = glc && !!st.gol.pos && !st.battle && !st.pick; const k = GL.smeagolDice(st); if (k >= 0 && !st.pick) C.smeagolDiscard(st, k); }
   if (SG.on(st)) { st.sg.afterChar = sgc && !st.battle && !st.pick; if (sge && st.sg.ptok > 0 && !st.winner) C.palantirPick(st); } // fichas Comunidad / Palantír
   if (!st.winner) { if (st.fellowship.corruption >= 12) st.winner = { side: SH, how: 'corruption' }; else F.checkVictory(st); } // Corrupción 12: instantánea (también por cartas/picks); st.vp siempre al día
   LE.afterApply(st, a, s0, bf);
