@@ -171,7 +171,7 @@ export function legalActions(st, s = st.toAct) {
           const rs = st.reserves[n];
           if (rs.r > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'r' });
           if (rs.e > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'e' });
-          if (rs.l > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'l' });
+          if (rs.l > 0 && Object.entries(st.units[r.name] || {}).some(([un, q]) => side(un) === s && q.r + q.e > 0)) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'l' });
         }
       }
     }
@@ -192,7 +192,7 @@ export function legalActions(st, s = st.toAct) {
     if (asEvent) { for (const dk of ['strat', 'char']) if (st.cards[s][dk].length) acts.push({ t: 'drawCard', die: d.i, deck: dk });
       for (const h of st.cards[s].hand) if (C.playable(st, s, h)) { acts.push({ t: 'playCard', die: d.i, card: h }); if (s === SH && altOn(st, SH, 'Under the Cover of Shadow') && C.EFFECTS[C.cardKey(s, h.d, h.i)]?.table) acts.push({ t: 'playCard', die: d.i, card: h, fd: true }); } }
     { const sy = (st.cards[s].hand || []).length && !asEvent ? (f === 'char' ? 'C' : f === 'army' ? 'A' : f === 'muster' ? 'M' : f === 'muster_army' ? 'AM' : null) : null;
-      if (sy) for (const h of st.cards[s].hand) { const cs = C.cardSym(s, h.d, h.i); if (cs && sy.includes(cs) && C.playable(st, s, h)) acts.push({ t: 'playCard', die: d.i, card: h }); } }
+      if (sy) for (const h of st.cards[s].hand) { const cs = C.cardSym(s, h.d, h.i); if (cs && sy.includes(cs) && (() => { const dd = st.dice[s][d.i]; const u = dd.used; dd.used = true; try { return C.playable(st, s, h); } finally { dd.used = u; } })()) acts.push({ t: 'playCard', die: d.i, card: h }); } }
     if (s === FP && asChar) {
       const f0 = st.fellowship;
       if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level; for (const to of reach(f0.region, f0.progress + lv, st)) acts.push({ t: 'separate', die: d.i, name, to }); }
