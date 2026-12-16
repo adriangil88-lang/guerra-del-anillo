@@ -66,3 +66,4 @@ Corrección de datos: `data/characters.json` (solo oráculo) alineado con el reg
 ## Auditoría palabra por palabra (2026-12-16)
 - Cap. IV/V: carta de evento jugable también con dado cuyo icono coincide con el símbolo de la carta (Ejército/Reclutamiento/Personaje; mazos de personaje = espada). Mapa `cardSym` en src/cards.js leído de las imágenes del mod.
 - Reclutamiento: hasta 2 piezas por dado y Caudillos; Nazgûl: movimientos parciales; Anillo Élfico de la Sombra: cualquier cara.
+- Cap. VI y Comunidad/Búsqueda/Victoria cotejados con el PDF oficial (checklists de 33 + 61 reglas): sin discrepancias nuevas salvo «Líder reclutado necesita ejército propio en la región» (corregido: solo se ofrece reclutar Caudillo donde hay Regulares/Élites propios; oracle5 actualizado). Cubierto por combattest/hunttest/enginetest y oráculos 1-5.
