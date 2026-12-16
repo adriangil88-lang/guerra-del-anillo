@@ -1,0 +1,583 @@
+A GAME BY R. DI MEGLIO, M. MAGGI & F. NEPITELLO
+
+
+
+
+                                           TM
+
+
+
+
+                                            TM
+2 • War of the Ring — Sieges of Middle-earth
+
+
+
+
+CHAPTER I:
+
+INTRODUCTION
+
+S
+     ieges of Middle-earth is an expansion for the War of the Ring Second
+     Edition boardgame. It introduces new game mechanics designed
+     to recreate in greater detail the great sieges described in Tolkien’s
+works, such as the Battle of Helm’s Deep and the Siege of Minas
+Tirith, adding new layers of tactical and narrative depth to the game.
+With this expansion, the Shadow player gains access to terrifying
+Siege Engines to batter the Strongholds of the Free Peoples, while
+the Free Peoples player may attempt daring Heroic Feats during
+sieges to break the enemy’s grip and turn the tide of battle.
+This expansion also introduces new special tokens that further enrich
+gameplay: Fellowship tokens, available to the Free Peoples player,
+which—once used—are turned into Palantír tokens, becoming a
+resource for the Shadow player.
+
+
+COMPONENTS
+The Sieges of Middle-earth expansion includes the following
+components:
+—      This rulebook
+—      12 new plastic figures:
+       —     6 Siege Towers
+       —     6 Catapults
+—      3 Heroic Feat dice with special icons
+—      14 cardboard tokens:
+       —     12 Despair tokens
+       —     2 Fellowship/Palantír tokens
+—      1 Heroic Feat Combat card
+—      2 Reference sheets
+—      2 Event cards
+       (“Grond, Hammer of the Underworld” and “The Fighting
+       Uruk-hai”)
+       Note: For the purpose of game balance, all rules and game
+       elements introduced in Sieges of Middle-earth are intended
+       to be used together in War of the Ring games. While using
+       only some of these elements is possible, doing so may alter
+       the game’s balance.
+                                                                                                                                      Chapter I: Introduction • 3
+
+
+
+
+                                                            PLASTIC FIGURES
+
+
+
+
+        Siege Towers (6)                                                                                                                                  Catapults (6)
+
+                                                            CARDS AND DICE
+                                                                            GROND,
+                                                                          HAMMER OF
+                                                                                           RLD
+                                                                      THE UNDERWO
+                               HEROIC FEAT                                                                               THE FIGHTING
+                     Play if at least
+                                        one Leader
+                                                                                          is with a
+                                                                                                                            URUK-HAI
+                                             is in the
+               (including Characters)           Army.           Play if the Witch-king a Free
+                                                                                 besieging
+                             Free Peoples                       Shadow Army          d.
+                                                                                                               Play if Saruman
+                                                                                                                                   is in play, and
+                             one or more Leaders                Peoples Stronghol                              an Army containing                   if
+         Place on this card        from that Army.                                   up to 2 Siege            unit is besieging         an Isengard
+         (including Characters)                                 Place in that Army a siege battle                                 a Free Peoples
+                                                 to the                           start                       Stronghold.
+                            roll, in addition                    Engines. Then,
+         In each Combat         dice, roll a number
+            standard Combat equal to the total
+                                                                 with that Army.                              Place in that Army
+                                                                                   round, the Free            Engines. Then,        up to 2 Siege
+            of Heroic Feat
+                             dice
+                                                (up to a         During the first                                              start a siege battle
+                          of these Leaders                                player cannot play the play        with that Army.
+             Leadership                            dice).        Peoples              and they can
+                           maximum of three                       Heroic Feat card, only if there is a       During the first
+                                                   end of                                                                      round, the Free
+                               discarded at the                       a Combat card the battle.              Peoples player
+              This card is not        its effects remain                               in                                    cannot play the
+                                and                                      Companion                           Heroic Feat card,
+           the Combat round, the end of the battle.                                                                             and they
+                                                                                                 ESPAIR a Combat card only if there can play
+                                                                            DREAD AND D
+                   in force until
+                                                                                                                 Companion in               is a
+                                                                                                  Nazgûl                          the
+                                                                               Play if the total more.                                 battle.
+                                                                                              1 or
+                                                                              Leadership is
+                                                                                               roll, forfeit
+                                                                          Before the Combat of Nazgûl
+                                                                                                                                  ONSLAUGHT
+                                                                                                                      After removing
+                                                                           one or more pointsLeadership.                                 casualties
+                                                                                                                      from the Combat
+                                                                                                              Leader re-roll,         roll and
+                                                                                            roll, the Free                    you may inflict
+                                                                      During their Combat               (to and apply up
+                                                                                     rolls one die less                   to four additional
+                                                                      Peoples player                 point hits against your
+                                                                                     one) for every                           units. Roll one
+                                                                      a minimum of               to forfeit.   die for each hit
+                                                                              you have chosen                   to your units   you inflicted
+                                                                                                                              and
+                                                                     3                                        against the enemy score one hit
+                                                                                                               2*/24             on each result
+                                                                                                          7                             of 4+.
+               3-X
+                                                                                                                                                 20*/24
+
+
+
+
+    Heroic Feat card                                          Event cards (2)                                                                              Heroic Feat dice (3)
+
+                                                              COUNTERS
+
+
+
+
+       Despair tokens (12)                                                                                     Fellowship/Palantír tokens (2)
+
+
+
+
+SETTING UP THE GAME
+—   Use the standard War of the Ring setup, with the following
+    additions and changes:
+—    Replace the Shadow Event cards “Grond, Hammer of the
+    Underworld” (card #20 of the Shadow Character Event deck)
+    and “The Fighting Uruk-hai” (card #2 of the Shadow Strategy
+    Event deck) with the corresponding cards included in this
+    expansion.
+—   The Free Peoples player takes the Heroic Feat Combat card.
+—   Each player takes a Reference sheet.
+—   Place all other components—tokens, dice, and plastic figures—
+    within easy reach.
+4 • War of the Ring — Sieges of Middle-earth
+
+
+
+
+CHAPTER II:
+
+SIEGE ENGINES
+
+S
+   ieges of Middle-earth introduces Siege Engines, a new gameplay
+   element available to the Shadow player. There are two types
+   of Siege Engines, each following its own special rules: Siege
+Towers and Catapults.
+Siege Engines represent the relentless pressure of war brought against
+the great Strongholds of Middle-earth. Siege Towers sustain assaults
+beyond the limits of manpower, while Catapults model the slow
+destruction of defenses and the growing despair of the besieged.
+
+
+
+DEPLOYING SIEGE ENGINES
+The Shadow player may now use a Muster Action die result to build
+Siege Engines. When the Shadow player uses a Muster Action die
+result to Recruit Reinforcements, they may place 1 Siege Engine of
+their choice (a Siege Tower or a Catapult) instead of 1 Nazgûl or 1
+Regular unit; or they may place 2 Siege Engines instead of those units.
+Siege Engines must be placed in Shadow Armies that are besieging Free
+Peoples Strongholds. When two are placed, they may both be placed in
+the same Army, or they may each be placed in a different Army.
+      Example: Both Erebor and Minas Tirith are under siege.
+      The Shadow player uses a Muster Action die result to Recruit
+      Reinforcements, choosing to place 1 Nazgûl in Dol Guldur
+      and 1 Catapult in Minas Tirith. Alternatively, they could
+      have placed 2 Siege Engines—both in Erebor, both in Minas
+      Tirith, or one in each of these Stronghold regions.
+
+
+
+SIEGE ENGINE RULES
+A Shadow Army can contain a maximum of three Siege Engines.
+A Siege Engine is not considered an Army unit. It cannot be taken as
+a casualty, and it does not add to the Combat Strength of an Army. A
+Siege Engine is removed from play as soon as the siege in its region
+ends. Siege Engines removed from play can re-enter the game later.
+      Note: Siege Engines are limited by the number of available
+      figures. If all figures of a given type are already in play, the
+      Shadow player may remove Siege Engines from one or
+      more ongoing sieges in order to place them in other sieges.
+      Despair tokens are not limited to those included. Use any other
+      kind of token in the rare case that more than 12 are needed.
+                                     Chapter II: Siege Engines • 5
+
+
+
+
+SIEGE TOWERS
+During a siege battle, for each Siege Tower in a besieging
+Shadow Army, the Shadow player may re-roll one
+additional failed Combat die during the Leader re-roll
+(up to a maximum of five dice, as usual), even if the
+Army has no Leadership.
+In addition, at the end of each round of a siege battle,
+the Shadow player may choose to remove one Siege Tower
+from the besieging Army to extend the battle by one additional
+round, instead of reducing an Elite unit.
+A siege battle may be extended multiple times in this way, as long as
+the attacking Army has at least one Siege Tower available at the end
+of a round.
+
+
+
+CATAPULTS
+At the end of a siege battle, the Shadow player places a
+number of Despair tokens in the region of the besieged
+Stronghold equal to the number of Catapults in that
+region, up to a maximum of 5 Despair tokens. All Despair
+tokens are discarded immediately when the siege there ends.
+Despair tokens may be used in two ways: during a subsequent battle,
+or to perform the Catapult attack special action.
+
+
+
+USING DESPAIR TOKENS DURING A
+SIEGE BATTLE OR SORTIE
+              After both players have completed their Combat rolls
+              and Leader re-rolls, and before applying any other
+              combat effects, the Shadow player may discard any
+number of Despair tokens placed in the region of the battle.
+For each Despair token discarded, the Shadow player may treat one
+Combat die with a result of ‘1’ as if it were a ‘6.’
+This effect is applied before any other modifiers or special combat
+effects that alter die results.
+
+
+
+USING DESPAIR TOKENS TO PERFORM
+THE CATAPULT ATTACK ACTION
+The Shadow player may use any one standard Action Die to perform
+a special action called a Catapult attack.
+6 • War of the Ring — Sieges of Middle-earth
+
+
+
+
+A Catapult attack can only be performed against a Free Peoples Army
+in a region containing at least one Catapult and at least one Despair
+token. The Shadow player resolves this attack as follows:
+1.    Remove one Catapult from the region where the attack is
+      performed.
+2.    Roll a number of Combat dice equal to the number of Despair
+      tokens currently in that region.
+3.    Each result of ‘5’ or ‘6’ scores a hit. Leader re-rolls do not
+      apply, and no special abilities can modify this roll.
+4.    For each hit scored, discard 1 Despair token from the attacked
+      region.
+After resolving the attack, if the region still contains at least one
+Catapult and one Despair token, the Shadow player may immediately
+perform another Catapult attack in the same region, repeating the
+procedure above (without using another Action die).
+      Note: A Catapult attack is not a battle. No Combat cards
+      may be played, and the defending player does not roll
+      Combat dice. However, the attack does count for the
+      purpose of advancing the attacked Nation on the Political
+      Track.
+If all units in the defending Army are eliminated, Characters and
+Leaders in that Army are immediately eliminated, and the Stronghold
+is captured.
+
+
+
+SIEGE ENGINES IN MULTIPLAYER GAMES
+In a multiplayer game, Siege Engines may be placed in a Shadow
+Army by any player who has units in that Army, regardless of which
+player controls it.
+However, a Catapult attack may only be performed by the player who
+controls the Army in the region where the attack takes place.
+                                        Chapter III: Heroic Feats • 7
+
+
+
+
+CHAPTER III:
+
+H E R O I C F E AT S
+
+S
+    ieges of Middle-earth introduces the Heroic Feat Combat card, a
+    special card available to the Free Peoples player.
+    This card represents moments of desperate courage, when leaders
+and heroes risk everything to influence the outcome of a siege. Such
+deeds can inspire hope, halt the enemy’s advance, or bring a battle to
+a sudden end.
+
+
+
+ADDING THE HEROIC FEAT CARD TO
+THE HAND
+At the start of any siege battle or sortie involving a besieged Free Peoples
+Army, if that Army includes at least one Leader (including Characters),
+the Free Peoples player adds the Heroic Feat card to their hand.
+       Note: The Heroic Feat card does not count toward the
+       Free Peoples player’s maximum hand size.
+
+
+
+PLAYING THE HEROIC FEAT CARD
+The Heroic Feat card may be played during the “Play a Combat
+Card” step of a siege battle or sortie, exactly like any other Combat
+card, and replaces the use of a standard Combat card for that round.
+Unlike other Combat cards, the Heroic Feat card is not discarded
+at the end of the Combat round. Instead, once played, its effects
+remain in force until the end of the battle, in addition to any Combat
+cards played in later rounds.
+The Heroic Feat card is discarded at the end of the battle, whether or
+not it has been played.
+       Note: The effects of the Heroic Feat card may be canceled,
+       reduced, or forfeited by Combat cards or special abilities
+       (for example, “Denethor’s Folly” or “Swarm of Bats”).
+
+
+
+RESOLVING A HEROIC FEAT
+When the Heroic Feat card is played, apply the following rules:
+The Free Peoples player chooses one or more Leaders (including
+Characters) that are part of the besieged Army and places their figures
+on the Heroic Feat card (initiative number of this placement is 3).
+8 • War of the Ring — Sieges of Middle-earth
+
+
+
+
+      Note: Figures without Leadership, or whose Leadership
+      has been canceled or forfeited by Combat cards or special
+      abilities, cannot be placed on the Heroic Feat card.
+While Leaders are on the Heroic Feat card:
+—     They do not contribute to the Leadership of the besieged Army.
+—     They cannot use their special abilities.
+—     They are not considered to be “in the battle” to meet
+      requirements or trigger effects of Free Peoples Combat cards.
+      However, they may still be affected by Shadow Combat cards
+      targeting Leaders or Characters (for example, “Black Breath”
+      or “Words of Power”).
+Any Leaders participating in the battle who are not on the Heroic
+Feat card contribute their Leadership normally.
+
+
+
+HEROIC FEAT DICE
+           During each “Combat roll” step, the Free Peoples player
+           rolls Heroic Feat dice in addition to the standard Combat
+           dice.
+—     The number of Heroic Feat dice rolled is equal to the total
+      Leadership of the Leaders currently on the Heroic Feat card,
+      up to a maximum of three dice.
+—     Heroic Feat dice are rolled together with Combat dice, but do
+      not count toward the normal maximum number of Combat dice.
+—     The effects of Heroic Feat dice are resolved at the initiative number
+      indicated in the Heroic Feat Dice Results table (see below).
+      Note: Heroic Feat dice may not be re-rolled during the
+      Leader re-roll.
+
+
+END OF THE BATTLE
+At the end of the battle, all Leaders on the Heroic Feat card are
+returned to the besieged Army.
+If all units of the besieged Army are eliminated during the battle,
+all Characters and Leaders placed on the Heroic Feat card are also
+eliminated.
+
+
+HEROIC FEAT DICE RESULTS
+Heroic Feat dice results are resolved one at a time, at the indicated
+initiative number, after all standard Combat dice results have been
+resolved.
+Heroic Feat dice results cannot be modified by the effects of other
+Combat cards.
+                                   Chapter III: Heroic Feats • 9
+
+
+
+
+            H E R O I C F E AT D I C E R E S U LT S
+
+
+
+                Score 1 hit [Initiative 5].
+
+  Hit
+
+
+                Score 1 hit if at least one Character is present
+                on the Heroic Feat card [Initiative 5].
+                Then, at the end of the current Combat
+Hit/Miss
+                round, you may return one Leader or
+                Character of your choice from the Heroic
+                Feat card to their Army [Initiative 8].
+
+                Remove 1 Despair token (before the Shadow
+                player may use it) [Initiative 5].
+                Then, at the end of the current Combat
+ Morale
+                round, you may return one Leader or
+                Character of your choice from the Heroic
+                Feat card to their Army [Initiative 8].
+
+                At the end of the current Combat round,
+                you may either:
+                —      Eliminate one Leader on the Heroic
+Sacrifice
+                       Feat card to score 1 hit [Initiative 7], or
+                —      Eliminate one Character on the
+                       Heroic Feat card to score a number
+                       of hits equal to that Character’s Level
+                       [Initiative 7].
+                Then, if a Leader or Character was
+                eliminated in this way, the battle ends at
+                the end of the current combat round. The
+                attacker may not extend the battle in any way
+                [Initiative 8].
+
+
+
+
+                Cancel 1 enemy hit [Initiative 6].
+
+ Shield
+10 • War of the Ring — Sieges of Middle-earth
+
+
+
+
+C H A P T E R I V:
+
+OT H E R RU L E S
+
+FELLOWSHIP AND PALANTÍR
+TOKENS
+Sieges of Middle-earth also introduces Fellowship/Palantír tokens, a
+new gameplay element available to both players. These tokens follow
+the special rules described in this section.
+
+
+
+GAINING FELLOWSHIP/PALANTÍR
+TOKENS
+Whenever the Free Peoples player adds one standard Action die to
+their dice pool (when Aragorn – Heir to Isildur or Gandalf the White
+enters play), they also gain one Fellowship token.
+When the Free Peoples player uses a Fellowship token, it is flipped to
+its Palantír side and given to the Shadow player.
+
+
+
+USING FELLOWSHIP TOKENS
+            Immediately after using a Character Action die and
+            resolving its effects, the Free Peoples player may use a
+            Fellowship token to separate a Companion or group of
+            Companions from the Fellowship, in addition to the
+            action just performed.
+If the Character Action die was used to move the Fellowship, this
+effect is resolved after resolving the Fellowship’s movement.
+
+
+
+USING PALANTÍR TOKENS
+            Immediately after using an Event Action die result to
+            play an Event card, the Shadow player may use a Palantír
+            token to draw one card from any of their decks. The
+            Palantír token is then discarded.
+                                     Chapter IV: Other Rules • 11
+
+
+
+
+PLAYING WITH OTHER
+EXPANSIONS
+You can play Sieges of Middle-earth together with the base War of the
+Ring game using the rules explained in the previous pages.
+When playing this expansion together with the Lords of Middle-earth
+and/or Kings of Middle-earth expansions, we recommend to adjust
+game balance using the following rules.
+
+
+
+LORDS OF MIDDLE-EARTH
+—     If a Keeper is eliminated in a siege battle or sortie, add 1
+      Despair token to the Stronghold.
+—     The Fellowship and Palantír Tokens rule is not used.
+
+
+
+KINGS OF MIDDLE-EARTH
+—     The presence of a Corrupted Sovereign in a Stronghold region
+      prevents the use of Heroic Feats in that Stronghold region.
+—     If an Awakened Sovereign is eliminated in a siege battle or
+      sortie, add 1 Despair token to the Stronghold.
+—     The Fellowship and Palantír Tokens rule is not used.
+                     A game by ROBERTO DI MEGLIO,
+                 MARCO MAGGI and FRANCESCO NEPITELLO
+
+
+
+
+                                                                                          TM
+
+
+
+
+                    Game Design ROBERTO DI MEGLIO,
+                 MARCO MAGGI and FRANCESCO NEPITELLO
+                                Cover Art DANIEL ZROM
+                              Additional Art JOHN HOWE
+              Art Direction & Graphic Design FABIO MAIORANA
+                               Sculptures BOB NAISMITH
+                              Photos CHRISTOPH CIANCI
+           Production ROBERTO DI MEGLIO and FM GAME STUDIO
+
+
+                                    ENGLISH EDITION
+                Editing KEVIN CHAPMAN and FABRIZIO ROLLA
+    Additional Editing ANDREA CORCELLA and ANDREI MUNTEANU
+                                   Layout HONDA EIJI
+
+
+        Playtesting: Iikka Airaksinen, Amado Angulo, Brad Archer, Gabriel Bengtsson,
+             Kristofer Bengtsson, Sander Boeters, Rafael Brinner, Kevin Chapman,
+         Melanie Chapman, Andrea Corcella, Tim Cottrell, Caleb Dexter, Jason Dexter,
+  Daniel Eppacher, Ira Fay, Steve Fratt, Michele Garbuggio, Thomas Geertshuis, Michael Hall,
+     Leo Hoogerbrugge, Jean-Paul Horton, Mestre James, Moses Kim, Heikki Laakkonen,
+  Maria Makhov, Jake McRae, Bob Menkveld, Paul Miller, Andrei Munteanu, Gabriele Pacciani,
+     Andrew Poulter, Ralf Schemmann, David Stieber, Oliver Strycharz, Larry Wakowenko,
+                        Roy Wiseman, Antti Yli-Tainio, Riccardo Zerbo.
+Special Thanks to Andrew Poulter and Andrei Munteanu for their assistance during the playtesting
+      process, and to all the War of the Ring players who patiently waited for this expansion!
+
+
+
+           A Game Created, Published and Distributed Worldwide by
+                            ARES GAMES SRL
+
+
+
+
+      Via dei Metalmeccanici 16, 55041, Capezzano Pianore (LU), Italy.
+                             www.aresgames.eu.
+
+
+
+War of the Ring, Sieges of Middle-earth, and The Lord of the
+Rings are trademarks of Middle-earth Enterprises, LLC and
+used under license by Ares Games Srl. © 2026 Middle-earth
+                                                                                                    Version 1.0 — 2026.08.10
+
+
+
+
+Enterprises, LLC. All rights reserved. War of the Ring Boardgame © 2026 Ares Games Srl.
+Warning. Not suitable for children under three years. Small parts. Choking hazard. Made in China.
+Retain this information for your records.
+
