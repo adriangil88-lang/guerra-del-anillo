@@ -5,6 +5,8 @@ import { REG } from '../src/engine1.js';
 import { chooseAction, chooseAssign } from '../src/ai.js';
 const N = +process.argv[2] || 6, S0 = +process.argv[3] || 1, MODE = process.env.MODE || 'plain';
 const viol = new Map(), cov = new Map(); const V = (id, m) => { const e = viol.get(id) || { n: 0, ex: [] }; e.n++; if (e.ex.length < 4) e.ex.push(m); viol.set(id, e); }; const hit = (k) => cov.set(k, (cov.get(k) || 0) + 1);
+// Reglas SIN FUENTE (no están en el reglamento ni FAQ disponibles): el oráculo exige que el motor NO las resuelva con efectos inventados.
+const UNV = ['Capturing Gollum', 'Gollum Spying', 'Siege Engines', 'Defense Expert', "Minion's Power", 'Covered by Bats', 'Capturar a Gollum', 'Gollum espiando', 'Cubiertos de murciélagos', 'Dado de Fortificación'];
 const NAT = ['E', 'D', 'N', 'R', 'G', 'I', 'S', 'H'];
 const tot = (st) => { const t = {}; for (const n of NAT) t[n] = (st.reserves[n]?.r || 0) + (st.reserves[n]?.e || 0); for (const r of Object.keys(st.units)) for (const [n, u] of Object.entries(st.units[r])) t[n] = (t[n] || 0) + u.r + u.e; return t; };
 const cnt = (st, r, n) => { const u = st.units[r]?.[n]; return u ? u.r + u.e : 0; };
@@ -13,7 +15,7 @@ for (let g = 0; g < N; g++) {
   const seed = S0 + g; let x = (seed * 7919 + 11) >>> 0;
   Math.random = () => { x = (x + 0x9E3779B9) >>> 0; let t = x; t = Math.imul(t ^ (t >>> 16), 0x85ebca6b); t = Math.imul(t ^ (t >>> 13), 0xc2b2ae35); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
   const opt = { seed, humans: [] }; if (MODE === 'altEvents') opt.altEvents = true; if (MODE === 'lome') opt.lome = true; if (MODE === 'wome') opt.wome = true;
-  const st = newMatch(opt); const lvl = ['easy', 'medium', 'hard'][g % 3]; let n = 0; const plain = MODE === 'plain';
+  const st = newMatch(opt); const lvl = ['easy', 'medium', 'hard'][g % 3]; let n = 0, logN = 0; const plain = MODE === 'plain';
   while (!st.winner && n++ < 2500) {
     const who = actorOf(st); let a;
     if (st.phase === 'assign') a = { t: 'assign', n: chooseAssign(st, lvl) };
@@ -23,6 +25,7 @@ for (let g = 0; g < N; g++) {
     const tag = `g${g} t${st.turn} #${n} ${who} ${a.t}${a.to ? '>' + a.to : ''}`;
     try { apply(st, a); } catch (e) { V('EXC', `${tag} ${e.message}`); break; }
     const T1 = tot(st);
+    { const nl = st.log.slice(logN).map((l) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n'); logN = st.log.length; for (const u of UNV) if (nl.toLowerCase().includes(u.toLowerCase())) V('UNV-1 el motor resuelve una regla sin fuente verificable', `${tag} ${u}`); hit('unv.scan'); const lb = st.lastBattle && JSON.stringify(st.lastBattle.log || ''); if (lb) for (const u of UNV) if (lb.toLowerCase().includes(u.toLowerCase())) V('UNV-2 batalla usa carta de combate sin fuente verificable', `${tag} ${u}`); }
     // --- Conservación de piezas por nación: nunca aumentan; solo bajan por cartas/eventos de eliminación
     for (const nn of NAT) { hit('uni.cons'); if (T1[nn] > T0[nn]) V('UNI-1 aparecen unidades de la nada', `${tag} ${nn} ${T0[nn]}→${T1[nn]}`);
       if (plain && T1[nn] < T0[nn] && !['attack', 'siege', 'sally', 'playCard', 'pick', 'declare', 'assign'].includes(a.t) && !st.battle) V('UNI-2 unidades desaparecen sin combate ni carta', `${tag} ${nn} ${T0[nn]}→${T1[nn]}`); }
