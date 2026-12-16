@@ -138,6 +138,7 @@ function mkctx(st, r, me, slot, A, D) { const mine = slot === 'A' ? A : D, opp =
 export function playableCombat(st, sd, slot) {
   const r = st.battle.r; const A = sideForce(st, r, st.battle.att), D = sideForce(st, r, st.battle.def);
   if (sd === FP && r === 'Minas Tirith' && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) return [];
+  if (sd === FP && st.battle.noPLCard1 && st.battle.rounds === 1 && !Object.values(st.comp || {}).some((c) => c.region === r) && !(st.fellowship.members.length && st.fellowship.region === r && !st.fellowship.hidden)) return []; // Los Combatientes Uruk-hai: ronda 1 sin carta de combate PL salvo que un Compañero participe
   const ctx = mkctx(st, r, sd, slot, A, D); const out = [];
   for (const h of st.cards[sd].hand) for (const nm of combatNames(sd, h)) { const e = COMBAT_REQ(nm); if (e && e.req(ctx)) out.push({ card: h, name: nm }); }
   const pk = st.battle.picks || {}, ep = (slot === 'A' ? pk.cardD : pk.cardA)?.name, mp = (slot === 'A' ? pk.cardA : pk.cardD)?.name;
@@ -316,6 +317,7 @@ export function battleRun(st) {
       if (A2.units === 0 || D2.units === 0) return battleEnd(st);
       B.step = 'ctbEnd';
     }
+    if (B.step === 'siegeExt' && B.rounds3 && B.rounds < 3 && sideForce(st, r, att).units > 0 && sideForce(st, r, def).units > 0) { B.log.push({ round: B.rounds, extra: [{ side: att, uruk: true }] }); B.step = 'pre'; B.rounds++; B.forceStop = null; } // Los Combatientes Uruk-hai: el asedio dura 3 rondas
     if (B.step === 'siegeExt') {
       const A2 = sideForce(st, r, att), D2 = sideForce(st, r, def);
       const nat = Object.keys(st.units[r] || {}).find((n) => side(n) === att && st.units[r][n].e > 0);

@@ -125,7 +125,7 @@ EFFECTS.eSH5 = { ok: (st) => atWar(st, 'R') && rohanArmies(st).length > 0 && !!m
 const hitsOf = (st, n, need) => { let h = 0; for (let i = 0; i < n; i++) if (roll(st) >= need) h++; return h; };
 const biggest = (st, rs, s) => rs.slice().sort((a, b) => M.sideUnits(st, b, s) - M.sideUnits(st, a, s))[0];
 const hasNaz = (st, r) => (st.nazgul[r] || 0) > 0;
-EFFECTS.ePL2 = { ok: (st) => atWar(st, 'H') && Object.keys(REG).some((r) => REG[r].nation === 'H' && REG[r].settlement && ownedFree(st, r, SH)), run: (st) => { let k = 0; for (const r of Object.keys(REG)) if (k < 3 && REG[r].nation === 'H' && REG[r].settlement && ownedFree(st, r, SH)) { place(st, 'H', r, 'r', 2); k++; } } };
+EFFECTS.ePL2 = { ok: (st) => Object.keys(REG).some((r) => REG[r].nation === 'H' && REG[r].settlement && ownedFree(st, r, SH)), run: (st) => { let k = 0; for (const r of Object.keys(REG)) if (k < 3 && REG[r].nation === 'H' && REG[r].settlement && ownedFree(st, r, SH)) { place(st, 'H', r, 'r', 2); k++; } } };
 const brunas = (st) => { const src = Object.keys(REG).filter((r) => r.startsWith('Tierras Brunas')); const out = new Set(); for (const a of src) for (const b of REG[a].adj) if (!src.includes(b) && free(st, b, SH)) out.add(b); return [...out]; };
 EFFECTS.ePL3 = { ok: (st) => atWar(st, 'I') && brunas(st).length > 0, run: (st) => { const d = brunas(st).sort((a, b) => M.sideUnits(st, b, SH) - M.sideUnits(st, a, SH))[0]; place(st, 'I', d, 'r', 2); } };
 EFFECTS.ePL5 = { ok: (st) => Object.keys(REG).some((r) => REG[r].nation === 'E' && M.isStronghold(r) && M.settlementOwner(st, r) === FP), run: (st) => { for (const r of Object.keys(REG)) if (REG[r].nation === 'E' && M.isStronghold(r) && M.settlementOwner(st, r) === FP && !st.besieged[r]) { const n = Math.min(5, (st.units[r]?.E ? st.units[r].E.r + st.units[r].E.e : 0)); const h = hitsOf(st, n, 6); if (h) applyHits(st, r, FP, h); } } };
@@ -234,14 +234,14 @@ function recruitNaz(st, r, k) { for (let i = 0; i < k; i++) M.recruit(st, 'S', r
 EFFECTS.ePL12 = { ok: (st) => wkIn(st) && M.sideUnits(st, 'Angmar', FP) === 0, run: (st) => { const from = st.minions.rey; if (from !== 'Angmar') M.moveForces(st, from, 'Angmar', { units: {}, leaders: { S: 2 }, nazgul: 0 }); st.minions.rey = 'Angmar'; place(st, 'S', 'Angmar', 'r', 2); place(st, 'S', 'Angmar', 'e', 1); } };
 EFFECTS.ePL17 = { ok: (st) => sarumanIn(st), run: (st) => { if (ownedFree(st, 'Tierras Brunas del Norte', SH)) place(st, 'I', 'Tierras Brunas del Norte', 'r', 2); if (ownedFree(st, 'Tierras Brunas del Sur', SH)) place(st, 'I', 'Tierras Brunas del Sur', 'r', 2); if (ownedFree(st, 'Orthanc', SH)) for (let i = 0; i < 2; i++) place(st, 'I', 'Orthanc', st.reserves.I.e > 0 ? 'e' : 'r'); } };
 EFFECTS.ePL21 = { ok: (st) => aragornIn(st), run: (st) => { if (ownedFree(st, 'Minas Morgul', SH)) { place(st, 'S', 'Minas Morgul', 'r', 5); recruitNaz(st, 'Minas Morgul', 1); } } };
-EFFECTS.ePL1 = { ok: (st) => atWar(st, 'S') && atWar(st, 'H') && M.sideUnits(st, 'Umbar', SH) > 0, run: (st) => {
+EFFECTS.ePL1 = { ok: (st) => atWar(st, 'H') && M.sideUnits(st, 'Umbar', SH) > 0, run: (st) => {
   const dst = ['Pelargir', 'Dol Amroth'].sort((a, b) => M.sideUnits(st, b, FP) - M.sideUnits(st, a, FP))[0];
   const sieged0 = !!st.besieged[dst]; const mv = whole(st, 'Umbar', SH); mv.nazgul = 0; M.moveForces(st, 'Umbar', dst, mv); M.enforceStacking(st, dst, SH); M.captureIfEnemy(st, dst, SH);
   // batalla real (motor de batalla): el atacante no puede cesar salvo que el ejército PL ya estuviera asediado
   if (M.sideUnits(st, dst, FP) > 0) { st.pendingFrom = 'Umbar'; st.cardBattle = true; battleStart(st, dst, SH, SH, { noCease: !sieged0, cardAttack: 'Corsarios de Umbar' }); } } };
 const sieger = (st, nat) => Object.keys(st.besieged).filter((r) => st.besieged[r]?.def === FP && Object.keys(st.units[r] || {}).some((n) => n === nat && (st.units[r][n].r + st.units[r][n].e) > 0));
-EFFECTS.ePL4 = { ok: (st) => sarumanIn(st) && sieger(st, 'I').length > 0, run: (st) => { const r = sieger(st, 'I')[0]; for (let i = 0; i < 3 && M.sideUnits(st, r, FP) > 0; i++) applyHits(st, r, FP, hitsOf(st, Math.min(5, M.sideUnits(st, r, SH)), 5)); } };
-EFFECTS.cPL1 = { ok: (st) => wkIn(st) && st.besieged[st.minions.rey]?.def === FP, run: (st) => { const r = st.minions.rey; for (let i = 0; i < 3 && M.sideUnits(st, r, FP) > 0; i++) applyHits(st, r, FP, hitsOf(st, Math.min(5, M.sideUnits(st, r, SH)), 5)); } };
+EFFECTS.ePL4 = { ok: (st) => sarumanIn(st) && sieger(st, 'I').length > 0, run: (st) => { const r = sieger(st, 'I')[0]; st.pendingFrom = null; st.cardBattle = true; battleStart(st, r, SH, SH, { siege: true, rounds3: true, noPLCard1: true, cardAttack: 'Los Combatientes Uruk-hai' }); } };
+EFFECTS.cPL1 = { ok: (st) => wkIn(st) && st.besieged[st.minions.rey]?.def === FP && M.sideUnits(st, st.minions.rey, SH) > 0, run: (st) => { const r = st.minions.rey; st.pendingFrom = null; st.cardBattle = true; battleStart(st, r, SH, SH, { siege: true, rounds3: true, noPLCard1: true, cardAttack: 'Grond, Martillo Infernal' }); } };
 const unBesieged = (st) => Object.keys(st.besieged).filter((r) => st.besieged[r]?.def === FP && M.sideUnits(st, r, SH) > 0 && M.sideUnits(st, r, FP) > 0 && REG[r].adj.some((x) => M.sideUnits(st, x, FP) > 0));
 EFFECTS.eSH13 = { ok: (st) => unBesieged(st).length > 0, run: (st) => { const r = unBesieged(st)[0]; const n = Math.max(1, Math.min(5, M.sideUnits(st, r, SH)) - M.sideUnits(st, r, FP)); applyHits(st, r, SH, hitsOf(st, n, 5)); } };
 EFFECTS.eSH11 = { table: true, ok: (st) => { const r = aragornRegion(st); return !!r && !onTblS(st, 'strat', 11) && M.sideUnits(st, r, FP) > 0 && !REG[r].nation; }, run: () => {} };
@@ -445,3 +445,24 @@ export function canFlip(st, s, idx) { const cd = st.fdTable?.[s]?.[idx]; return 
 export function flipFacedown(st, s, idx) { const cd = st.fdTable?.[s]?.[idx]; if (!cd) return null; const key = cardKey(s, cd.d, cd.i); st.fdTable[s].splice(idx, 1); EFFECTS[key].run(st, s); (st.table ||= { FP: [], SH: [] })[s].push(cd); return key; }
 export function flipAllFacedown(st, s) { const out = []; for (let k = (st.fdTable?.[s] || []).length - 1; k >= 0; k--) { if (canFlip(st, s, k)) { const key = flipFacedown(st, s, k); if (key) out.push(key); } } return out; }
 HOOK.flipAllFD = flipAllFacedown;
+
+// ePL22 Horda del Este: el jugador elige la región libre (de los Sureños, adyacente al borde este del mapa)
+const ESTE = ['Rhûn del Este', 'Khand', 'Rhûn del Sur', 'Rhûn del Norte'];
+patch('ePL22', (st) => ESTE.filter((r) => free(st, r, SH)).map((r) => ({ id: r, label: r })),
+  (st, s, ch) => { const r = ch || ESTE.find((x) => free(st, x, SH)); if (r) place(st, 'H', r, 'r', 5); });
+// ePL19 Trolls de las Colinas: el jugador elige dónde (dos regulares de Sauron en cualquier lugar → élites)
+const trollRegs = (st) => Object.keys(st.units).filter((r) => (st.units[r].S?.r || 0) > 0);
+patch('ePL19', (st) => { const rs = trollRegs(st); const o = []; for (let i = 0; i < rs.length; i++) for (let j = i; j < rs.length; j++) { if (i === j && st.units[rs[i]].S.r < 2) continue; o.push({ id: `${rs[i]}|${rs[j]}`, label: i === j ? `2 en ${rs[i]}` : `${rs[i]} y ${rs[j]}` }); } return o; },
+  (st, s, ch) => { let regs; if (ch) regs = String(ch).split('|'); else { regs = []; for (const r of trollRegs(st)) for (let k = 0; k < st.units[r].S.r && regs.length < 2; k++) regs.push(r); }
+    for (const r of regs) { const u = st.units[r]?.S; if (u && u.r > 0 && st.reserves.S.e > 0) { u.r--; st.reserves.S.r++; u.e++; st.reserves.S.e--; } } });
+
+// eSH6 Jinetes de Théoden: el jugador elige Edoras o una región de Rohan libre con un Compañero
+const jinRegs = (st) => [...new Set([...(ownedFree(st, 'Edoras', FP) ? ['Edoras'] : []), ...Object.values(st.comp || {}).filter((c) => REG[c.region].nation === 'R' && free(st, c.region, FP)).map((c) => c.region)])];
+patch('eSH6', (st) => { const o = jinRegs(st); return o.length > 1 ? o.map((r) => ({ id: r, label: r })) : []; },
+  (st, s, ch) => { const r = ch || jinRegs(st)[0]; if (r) { place(st, 'R', r, best(st, 'R')); place(st, 'R', r, 'l'); } });
+
+// cSH1 Hay otro camino: cura 1; si Gollum es el Guía, el jugador también puede ocultar o mover la Comunidad (reglas normales de movimiento, sin gastar dado)
+patch('cSH1', (st) => { const f = st.fellowship; if (f.guide !== 'Gollum') return []; const o = [{ id: 'solo', label: 'Solo curar 1 de Corrupción' }];
+    if (!f.hidden) o.push({ id: 'hide', label: 'Curar y ocultar la Comunidad' }); else if (f.mordorStep < 0) for (const to of WM.adjN(st, f.region, 'fell')) o.push({ id: 'mv|' + to, label: `Curar y mover la Comunidad a ${to}` }); return o; },
+  (st, s, ch) => { heal(st, 1); const f = st.fellowship; if (ch === 'hide' && !f.hidden) { f.hidden = true; st.events?.push?.({ turn: st.turn, side: FP, text: 'Hay otro camino: oculta la Comunidad' }); }
+    else if (String(ch).startsWith('mv|') && f.hidden) { F.moveFellowship(st, { to: String(ch).slice(3), interactive: true }); } });
