@@ -56,6 +56,9 @@ export const EFFECTS = {
   cPL13: { ok: (st) => !(REG[st.fellowship.region].settlement && M.settlementOwner(st, st.fellowship.region) === FP), run: (st) => { const need = st.fellowship.guide === 'Gollum' ? 6 : 4; let c = 0; for (let i = 0; i < 3; i++) if (roll(st) >= need) c++; st.fellowship.corruption += c; } },
   cPL21: { ok: (st) => st.dice.SH.some((d) => !d.used), run: (st) => { let k = 0; for (const d of st.dice.SH) if (!d.used && k < 3) { d.used = true; k++; st.huntBox.SH++; } } },
 };
+// Símbolo del dado (esquina superior derecha de la carta): 'A' Ejército, 'M' Reclutamiento, 'C' Personaje. Carta de personaje = Personaje.
+const SYM_PL = 'AAMMAAMMAMAAMAMAAMMAMMMM', SYM_SH = 'MMMMMAMMMMAMMAMAMMMMAMAA';
+export const cardSym = (s, d, i) => { if (i >= 100) return null; if (d === 'char') return 'C'; return (s === 'SH' ? SYM_PL : SYM_SH)[i] || null; };
 export const playable = (st, s, card) => { const e = EFFECTS[cardKey(s, card.d, card.i)]; return !!e && e.ok(st, s); };
 export function cardOpts(st, s, card) { const e = EFFECTS[cardKey(s, card.d, card.i)]; return e?.opts ? e.opts(st, s) : []; }
 export function playCard(st, s, card, choice) {

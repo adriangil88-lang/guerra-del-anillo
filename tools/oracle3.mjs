@@ -19,7 +19,7 @@ const owner = (st, r) => { const rg = REG[r]; if (!rg.settlement) return null; r
 const dist = (a, b) => { if (a === b) return 0; const d = { [a]: 0 }; const q = [a]; while (q.length) { const r = q.shift(); for (const x of REG[r].adj) if (d[x] === undefined) { d[x] = d[r] + 1; if (x === b) return d[x]; q.push(x); } } return 99; };
 const recomputeVP = (st) => { const vp = { FP: 0, SH: 0 }; for (const [r, rg] of Object.entries(REG)) { const v = VPV[rg.settlement]; if (!v || !rg.nation || !(rg.nation in st.pol)) continue; const o = sd(rg.nation), c = st.control?.[r]; if (c && c !== o) vp[c] += v; } return vp; };
 // Reglamento 01: qué acciones admite cada cara (la «Voluntad del Oeste» vale cualquiera; playCard depende de la carta → no se restringe)
-const FREE = new Set(['compAdv', 'playCard', 'discard', 'ring', 'vilya', 'pick', 'pass', 'enterFP', 'chooseSpecial', 'huntChoice', 'battleChoice', 'forgoil', 'endMove', 'endNM']);
+const FREE = new Set(['compAdv', 'playCard', 'discard', 'ring', 'vilya', 'pick', 'pass', 'enterFP', 'chooseSpecial', 'huntChoice', 'battleChoice', 'forgoil', 'endMove', 'endNM', 'endRec']);
 const ARMY = ['move', 'attack', 'sally', 'siege'], MUST = ['pol', 'recruit'];
 const FACE = {
   FP: { char: [...ARMY, 'cmove', 'fmove', 'fhide', 'separate'], muster: [...MUST, 'compAdv'], muster_army: [...MUST, 'compAdv', ...ARMY], event: ['drawCard'], will: null },
@@ -39,7 +39,7 @@ for (let g = 0; g < N; g++) {
     else { const la = legalActions(st, who); if (!la.length) { if (st.phase === 'community') a = { t: 'endCommunity' }; else break; } else a = chooseAction(st, who, lvl); }
     const s = who;
     if (MUT === 3 && a.t === 'recruit') st.pol[a.nation].step = 1; // mutación previa: recluta sin estar En Guerra
-    const P = { units: JSON.parse(JSON.stringify(st.units)), res: JSON.parse(JSON.stringify(st.reserves)), pol: JSON.parse(JSON.stringify(st.pol)), f: JSON.parse(JSON.stringify(st.fellowship)), comp: JSON.parse(JSON.stringify(st.comp)), dice: JSON.parse(JSON.stringify(st.dice)), hb: { ...st.huntBox }, pool: st.hunt.pool.length, special: st.hunt.special.length, turn: st.turn, ph: st.phase, mid: !!(st.battle || st.pick || st.fmv || st.forgoil || st.imm || st.second || st.nm || st.huntPending), tbl: (st.table?.FP?.length || 0) + (st.table?.SH?.length || 0), pass: { ...st.passed }, toAct: st.toAct, vp: { ...st.vp }, nz: { ...st.nazgul }, rings: { ...st.ringUsed } };
+    const P = { ld: JSON.parse(JSON.stringify(st.leaders)), units: JSON.parse(JSON.stringify(st.units)), res: JSON.parse(JSON.stringify(st.reserves)), pol: JSON.parse(JSON.stringify(st.pol)), f: JSON.parse(JSON.stringify(st.fellowship)), comp: JSON.parse(JSON.stringify(st.comp)), dice: JSON.parse(JSON.stringify(st.dice)), hb: { ...st.huntBox }, pool: st.hunt.pool.length, special: st.hunt.special.length, turn: st.turn, ph: st.phase, mid: !!(st.battle || st.pick || st.fmv || st.forgoil || st.imm || st.second || st.nm || st.huntPending), tbl: (st.table?.FP?.length || 0) + (st.table?.SH?.length || 0), pass: { ...st.passed }, toAct: st.toAct, vp: { ...st.vp }, nz: { ...st.nazgul }, rings: { ...st.ringUsed } };
     if (st.phase === 'community' && st.turn !== undefined) { /* nuevo turno: reinicia memoria de Mordor */ }
     apply(st, a); hit('acc.' + a.t);
     const W = `g${g} t${P.turn} #${n} ${s}:${a.t}`; const f = st.fellowship, pf = P.f;
@@ -68,7 +68,7 @@ for (let g = 0; g < N; g++) {
     // ===== Pasar (reglamento 01 fase 5) =====
     if (a.t === 'pass' && P.ph === 'actions') { const un = (S) => P.dice[S].filter((q) => !q.used).length; hit('turno.pasar'); if (un(s) > un(opp(s)) && !P.mid && plain) V('TURNO-1 pasa con más dados sin usar que el rival', `${W} ${un(s)}>${un(opp(s))}`); }
     // ===== Alternancia: tras una acción con dado, actúa el otro salvo que no tenga dados o haya pasado =====
-    if (P.ph === 'actions' && st.phase === 'actions' && !P.mid && !st.winner && plain && a.die !== undefined && !FREE.has(a.t) && !st.imm && !st.second && !st.nm && !st.battle && !st.pick) { const nxt = actorOf(st), left = (S) => st.dice[S].some((q) => !q.used); hit('turno.alterna');
+    if (P.ph === 'actions' && st.phase === 'actions' && !P.mid && !st.winner && plain && a.die !== undefined && !FREE.has(a.t) && !st.imm && !st.second && !st.rec && !st.nm && !st.battle && !st.pick) { const nxt = actorOf(st), left = (S) => st.dice[S].some((q) => !q.used); hit('turno.alterna');
       if (nxt === s && left(opp(s)) && !st.passed[opp(s)]) V('TURNO-2 no alterna tras acción con dado', `${W}`); }
     // ===== Casilla de Búsqueda / asignación (reglamento 01 fase 3-4) =====
     if (a.t === 'assign' && plain) { hit('turno.asigna'); const maxA = Math.max(1, pf.members.length);
@@ -128,7 +128,7 @@ for (let g = 0; g < N; g++) {
         if (!rg.settlement || rg.settlement === 'fort') V('REC-4 recluta fuera de un asentamiento', `${W} ${a.region}`);
         if (owner(st, a.region) !== sd(a.nation)) V('REC-5 recluta en asentamiento no controlado por su bando', `${W} ${a.region}`);
         if (sideCnt(P.units, a.region, opp(sd(a.nation))) > 0) V('REC-6 recluta en región con ejército enemigo', `${W} ${a.region}`);
-        const k = a.kind; const dU = (st.units[a.region]?.[a.nation]?.[k] || 0) - (P.units[a.region]?.[a.nation]?.[k] || 0), dR = (P.res[a.nation][k] || 0) - (st.res ? 0 : 0) - (st.reserves[a.nation][k] || 0);
+        const k = a.kind; const cntAt = (S, key) => (k === 'l' ? (S.leaders?.[a.region]?.[a.nation] || 0) : (S.units[a.region]?.[a.nation]?.[k] || 0)); const dU = cntAt(st) - (k === 'l' ? (P.ld?.[a.region]?.[a.nation] || 0) : (P.units[a.region]?.[a.nation]?.[k] || 0)), dR = (P.res[a.nation][k] || 0) - (st.res ? 0 : 0) - (st.reserves[a.nation][k] || 0);
         if ((dU !== 1 || dR !== 1) && !(dU === 0 && dR === 0 && sideCnt(P.units, a.region, sd(a.nation)) >= 10)) V('REC-7 recluta ≠ 1 pieza del tipo pedido (reserva→tablero)', `${W} ${JSON.stringify(a)} tablero ${dU} reserva ${dR} pre ${JSON.stringify(P.res[a.nation])} post ${JSON.stringify(st.reserves[a.nation])} reg ${JSON.stringify(P.units[a.region])}->${JSON.stringify(st.units[a.region])}`); }
       // Una región con enemigos de otra nación activa a esa nación (a)
       if (!P.mid && P.ph === 'actions') for (const [r, rg] of Object.entries(REG)) { if (!rg.nation || !(rg.nation in st.pol)) continue; const mine = sd(rg.nation); if (sideCnt(st.units, r, opp(mine)) > 0 && !(st.pol[rg.nation].active || st.pol[rg.nation].step === 0)) { hit('pol.activa-por-entrada'); V('POL-4 ejército enemigo en la región de la nación y ésta sigue pasiva', `${W} ${rg.nation}@${r}`); } }

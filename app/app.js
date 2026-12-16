@@ -348,6 +348,7 @@ function renderDock() {
   if (la.some((a) => a.t === 'chooseSpecial')) { msg.textContent = 'Has tirado varios dados especiales: elige UNO (los demás se descartan este turno; si hay Ojo debe ser Ojo)'; for (const a of la) add(act, `${FACE[a.f]?.[1] || a.f} (${a.name})`, () => step(a)); return; }
   if (G.battle) return battlePanel(la, msg, act);
   if (G.second && G.second.side === who) { sel.die = G.second.die; msg.textContent += ' · puedes mover un 2.º ejército'; add(act, 'Terminar movimiento (usar el dado)', () => step({ t: 'endMove', die: G.second.die })); }
+  if (G.rec && G.rec.side === who) { sel.die = G.rec.die; msg.textContent += ' · puedes reclutar una 2.ª pieza (Regular o Caudillo) en OTRO asentamiento'; add(act, 'Terminar reclutamiento (usar el dado)', () => step({ t: 'endRec', die: G.rec.die })); }
   if (G.phase === 'community') { add(act, 'Terminar fase de Comunidad', () => step({ t: 'endCommunity' })); if (la.some((a) => a.t === 'declare')) add(act, 'Declarar Comunidad (revelar posición)', () => step({ t: 'declare' })); if (la.some((a) => a.t === 'enterMordor')) add(act, 'Entrar en Mordor', () => step({ t: 'enterMordor' })); return; }
   if (G.phase === 'assign') { msg.textContent = 'Sombra: ¿cuántos dados a la Casilla de Búsqueda?'; for (const a of la) add(act, `${a.n} dado${a.n === 1 ? '' : 's'}`, () => step(a)); return; }
   for (const a of la.filter((x) => x.t === 'vilya')) add(act, '💍 Anillo Vilya: conservar el dado que acabas de usar', () => step(a));
@@ -439,7 +440,7 @@ function onRegion(r) {
     }
     if (sel.mode === 'nz') {
       const ns = la.filter((a) => (a.t === 'nazgul' || a.t === 'mmove') && a.to === r);
-      if (ns.length > 1) { modal('Mover a ' + r, '<div class="seg" style="flex-direction:column">' + ns.map((a, i) => `<button data-i="${i}">${a.t === 'nazgul' ? 'Nazgûl desde ' + a.from : (MN_NAME[a.minion] || a.minion) + ' (desde ' + a.from + ')'}</button>`).join('') + '</div>'); document.querySelectorAll('#modalB [data-i]').forEach((b) => (b.onclick = () => { closeModal(); step(ns[+b.dataset.i]); })); return; }
+      if (ns.length > 1) { modal('Mover a ' + r, '<div class="seg" style="flex-direction:column">' + ns.map((a, i) => `<button data-i="${i}">${a.t === 'nazgul' ? (a.n || 1) + ' Nazgûl desde ' + a.from : (MN_NAME[a.minion] || a.minion) + ' (desde ' + a.from + ')'}</button>`).join('') + '</div>'); document.querySelectorAll('#modalB [data-i]').forEach((b) => (b.onclick = () => { closeModal(); step(ns[+b.dataset.i]); })); return; }
       if (ns.length === 1) return step(ns[0]);
     }
     if (sel.mode === 'fm') { const n = la.find((a) => a.t === 'fmove' && a.to === r); if (n) return step(n); }
@@ -470,7 +471,7 @@ function armyPick(a) {
 }
 const MINION_NAME = { saruman: 'Saruman', rey: 'el Rey Brujo', boca: 'la Boca de Sauron', jefe: 'el Rey Brujo, Jefe de los Espectros', bocaN: 'la Boca de Sauron Númenóreo' };
 function recruitMenu(rec) {
-  const rows = rec.map((a, i) => `<button data-i="${i}" style="width:100%;margin:4px 0;text-align:left">${a.kind === 'e' ? 'Élite' : 'Regular'} de ${NATIONS[a.nation][0]} en ${a.region}</button>`).join('');
+  const rows = rec.map((a, i) => `<button data-i="${i}" style="width:100%;margin:4px 0;text-align:left">${a.kind === 'e' ? 'Élite' : a.kind === 'l' ? 'Caudillo' : 'Regular'} de ${NATIONS[a.nation][0]} en ${a.region}</button>`).join('');
   modal('Reclutar', rows); document.querySelectorAll('#modalB button').forEach((b) => b.onclick = () => { closeModal(); step(rec[+b.dataset.i]); });
 }
 function hint(t) { const h = $('#hint'); h.textContent = t; h.style.display = 'block'; clearTimeout(hint.t); hint.t = setTimeout(() => (h.style.display = 'none'), 2500); }
@@ -540,10 +541,10 @@ function describeAct(a) {
     case 'fhide': return 'Ocultar la Comunidad';
     case 'siege': return `Asediar ${a.region}`;
     case 'sally': return `Salida desde ${a.region}`;
-    case 'nazgul': return `Mover Nazgûl ${a.from} → ${a.to}`;
+    case 'nazgul': return `Mover ${a.n > 1 || (G.nazgul[a.from] || 0) > 1 ? a.n + ' Nazgûl' : 'Nazgûl'} ${a.from} → ${a.to}`;
     case 'mmove': return `Mover ${MN_NAME[a.minion] || a.minion} ${a.from} → ${a.to}`;
     case 'separate': return `Separar a ${a.name} → ${a.to}`;
-    case 'recruit': return `Reclutar ${a.kind === 'e' ? 'una Élite' : 'un Regular'} de ${nm(a.nation)} en ${a.region}`;
+    case 'recruit': return `Reclutar ${a.kind === 'e' ? 'una Élite' : a.kind === 'l' ? 'un Caudillo' : 'un Regular'} de ${nm(a.nation)} en ${a.region}`;
     case 'pol': return `Avanzar ${nm(a.nation)} en el marcador político`;
     case 'pass': return 'Pasar el turno';
     case 'discard': return 'Descartar el dado';
@@ -553,6 +554,7 @@ function describeAct(a) {
     case 'endCommunity': return 'Terminar la fase de Comunidad';
     case 'declare': return 'Declarar la Comunidad (revelar su posición)';
     case 'endMove': return 'Terminar el movimiento (usar el dado)';
+    case 'endRec': return 'Terminar el reclutamiento (usar el dado)';
   } } catch (e) {}
   return lastLabel || a.t;
 }

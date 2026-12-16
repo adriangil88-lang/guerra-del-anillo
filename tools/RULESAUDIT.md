@@ -62,3 +62,7 @@ Mutaciones MUT=3..7 detectadas. Sin verificar: cartas del set no oficial (Gollum
 - `tools/mutate.mjs <fichero> <n> <semilla>` — mutación automática: cambia un operador por mutante y exige que alguna batería falle. Los supervivientes marcan reglas sin vigilar. Medición inicial → tras añadir tests: engine2 43 % → 83 %.
 - Tests dirigidos nacidos de los mutantes: `enginetest.mjs` (movimiento, captura, reclutamiento, líderes), `combattest.mjs` (combate con dados forzados), `hunttest.mjs` (Búsqueda, Mordor, dados).
 Corrección de datos: `data/characters.json` (solo oráculo) alineado con el reglamento (Boromir/Legolas/Gimli nivel 2).
+
+## Auditoría palabra por palabra (2026-12-16)
+- Cap. IV/V: carta de evento jugable también con dado cuyo icono coincide con el símbolo de la carta (Ejército/Reclutamiento/Personaje; mazos de personaje = espada). Mapa `cardSym` en src/cards.js leído de las imágenes del mod.
+- Reclutamiento: hasta 2 piezas por dado y Caudillos; Nazgûl: movimientos parciales; Anillo Élfico de la Sombra: cualquier cara.

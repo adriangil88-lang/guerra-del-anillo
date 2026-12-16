@@ -80,7 +80,8 @@ function walkDests(st, from, lvl) { const d = { [from]: 0 }, q = [from]; if (st.
 function nmActions(st, die) { const out = [];
   const shArmy = (r) => Object.entries(st.units[r] || {}).some(([n, u]) => side(n) === SH && (u.r || u.e));
   const okDest = (r) => !(M.isStronghold(r) && M.settlementOwner(st, r) === FP) || shArmy(r);
-  for (const from of Object.keys(st.nazgul)) if (st.nazgul[from] > 0) for (const r of Object.keys(REG)) if (r !== from && !REG[r].pseudo && okDest(r)) out.push({ t: 'nazgul', die, from, to: r, all: true, key: 'N:' + from });
+  // Reglamento: se mueven uno, algunos o todos los Nazgûl (cada uno a cualquier región); los ya movidos en esta acción no vuelven a moverse
+  for (const from of Object.keys(st.nazgul)) { const avail = st.nazgul[from] - (st.nm?.arrived?.[from] || 0); if (avail > 0) for (const r of Object.keys(REG)) if (r !== from && !REG[r].pseudo && okDest(r)) for (let n = 1; n <= avail; n++) out.push({ t: 'nazgul', die, from, to: r, n, all: n === st.nazgul[from], key: 'N:' + from + ':' + r + ':' + n }); }
   for (const k of FLY) { const from = st.minions?.[k]; if (from) for (const r of Object.keys(REG)) if (r !== from && !REG[r].pseudo && okDest(r)) out.push({ t: 'mmove', die, minion: k, from, to: r, key: 'M:' + k }); }
   for (const [k, lv] of Object.entries(WALK)) { const from = minionPos(st, k); if (from && (k !== 'gothmog' || st.lome?.inPlay?.gothmog)) for (const r of walkDests(st, from, lv)) if (okDest(r)) out.push({ t: 'mmove', die, minion: k, from, to: r, key: 'M:' + k }); }
   return out; }
@@ -136,7 +137,7 @@ export function legalActions(st, s = st.toAct) {
       ['Legolas', 'E', (r) => REG[r].nation === 'E' && M.isStronghold(r) && M.settlementOwner(st, r) === FP],
       ...(st.riv?.on ? RV.MSG.filter(([nm]) => RV.isAlt(st, nm)).map(([nm, n, f]) => [nm, n, (r) => f(st, r) && M.settlementOwner(st, r) === FP]) : [])])                                                             // Príncipe de Mirkwood
     { const c = st.comp?.[nm]; if (c && ok(c.region) && st.pol[n].active && !M.atWar(st, n)) for (const d of mine.filter((x) => x.f !== 'eye' && !x.sp)) acts.push({ t: 'compAdv', die: d.i, who: nm, nation: n }); }
-  if (st.rings[s] > 0 && !st.ringUsed[s]) for (const d of mine.filter((x) => !x.sp)) { const owned = st.lome?.rings ? Object.keys(st.lome.rings).filter((k) => st.lome.rings[k] === s) : [null]; if (s === FP) { if (d.f !== 'will') for (const to of ['char', 'muster_army', 'event']) if (to !== d.f) for (const rg of owned) acts.push(rg ? { t: 'ring', die: d.i, to, ring: rg } : { t: 'ring', die: d.i, to }); } else if (d.f !== 'eye') acts.push({ t: 'ring', die: d.i, to: 'eye', ...(owned[0] ? { ring: owned[0] } : {}) }); }
+  if (st.rings[s] > 0 && !st.ringUsed[s]) for (const d of mine.filter((x) => !x.sp)) { const owned = st.lome?.rings ? Object.keys(st.lome.rings).filter((k) => st.lome.rings[k] === s) : [null]; if (s === FP) { if (d.f !== 'will') for (const to of ['char', 'muster_army', 'event']) if (to !== d.f) for (const rg of owned) acts.push(rg ? { t: 'ring', die: d.i, to, ring: rg } : { t: 'ring', die: d.i, to }); } else if (d.f !== 'eye') for (const to of ['char', 'army', 'muster', 'muster_army', 'event', 'eye']) if (to !== d.f) acts.push({ t: 'ring', die: d.i, to, ...(owned[0] ? { ring: owned[0] } : {}) }); }
   for (const d of mine) {
     const f = d.f; acts.push({ t: 'discard', die: d.i });
     const nat = f === 'will' || f === 'army' || f === 'muster_army' || f === 'char'; const mus = !nat && f === 'muster' && s === SH && !d.sp; const msgr = mus && st.minions?.boca && st.msgrTurn !== st.turn; const gs = mus && st.minions?.bocaN && st.gsTurn !== st.turn;
@@ -170,6 +171,7 @@ export function legalActions(st, s = st.toAct) {
           const rs = st.reserves[n];
           if (rs.r > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'r' });
           if (rs.e > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'e' });
+          if (rs.l > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'l' });
         }
       }
     }
@@ -189,6 +191,8 @@ export function legalActions(st, s = st.toAct) {
     if (f === 'card') { for (const dk of ['strat', 'char']) if (st.cards[s][dk].length) acts.push({ t: 'drawCard', die: d.i, deck: dk }); }
     if (asEvent) { for (const dk of ['strat', 'char']) if (st.cards[s][dk].length) acts.push({ t: 'drawCard', die: d.i, deck: dk });
       for (const h of st.cards[s].hand) if (C.playable(st, s, h)) { acts.push({ t: 'playCard', die: d.i, card: h }); if (s === SH && altOn(st, SH, 'Under the Cover of Shadow') && C.EFFECTS[C.cardKey(s, h.d, h.i)]?.table) acts.push({ t: 'playCard', die: d.i, card: h, fd: true }); } }
+    { const sy = (st.cards[s].hand || []).length && !asEvent ? (f === 'char' ? 'C' : f === 'army' ? 'A' : f === 'muster' ? 'M' : f === 'muster_army' ? 'AM' : null) : null;
+      if (sy) for (const h of st.cards[s].hand) { const cs = C.cardSym(s, h.d, h.i); if (cs && sy.includes(cs) && C.playable(st, s, h)) acts.push({ t: 'playCard', die: d.i, card: h }); } }
     if (s === FP && asChar) {
       const f0 = st.fellowship;
       if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level; for (const to of reach(f0.region, f0.progress + lv, st)) acts.push({ t: 'separate', die: d.i, name, to }); }
@@ -208,7 +212,8 @@ export function legalActions(st, s = st.toAct) {
   
   if (s === FP) acts.push(...LE.forceActs(st, mine));
   if (st.wome?.on) acts.push(...WA.forceActs(st, s, mine));
-  if (st.nm?.side === s) return [...acts.filter((x) => (x.t === 'nazgul' || x.t === 'mmove') && x.die === st.nm.die && !st.nm.done.includes(x.key)), { t: 'endNM', die: st.nm.die }];
+  if (st.nm?.side === s) return [...acts.filter((x) => (x.t === 'nazgul' || x.t === 'mmove') && x.die === st.nm.die && (x.t === 'nazgul' || !st.nm.done.includes(x.key))), { t: 'endNM', die: st.nm.die }];
+  if (st.rec?.side === s) return [...acts.filter((x) => x.t === 'recruit' && x.die === st.rec.die && x.kind !== 'e' && !st.rec.regions.includes(x.region)), { t: 'endRec', die: st.rec.die }];
   if (st.second?.side === s) return [...acts.filter((x) => x.t === 'move' && x.die === st.second.die && !st.second.moved.includes(x.from)), { t: 'endMove', die: st.second.die }];
   return acts;
 }
@@ -275,7 +280,11 @@ function apply0(st, a) {
     case 'separate': { useDie(a.die); const f = st.fellowship; f.members = f.members.filter((x) => x !== a.name); st.comp[a.name] = { region: a.to }; if (f.guide === a.name) f.guide = F.bestGuideCandidates(st)[0];
       activateByCompanion(st, a.name, a.to); ev(st, FP, `${a.name} abandona la Comunidad → ${a.to}`, { region: a.to, kind: 'sep' }); break; }
     case 'cmove': { useDie(a.die); for (const [nm, c] of Object.entries(st.comp)) if (c.region === a.from) { c.region = a.to; activateByCompanion(st, nm, a.to); } ev(st, FP, `Compañeros ${a.from} → ${a.to}`, { from: a.from, to: a.to, kind: 'move' }); break; }
-    case 'recruit': { useDie(a.die); M.recruit(st, a.nation, a.region, a.kind); ev(st, s, `Recluta en ${a.region}`, { region: a.region, kind: 'recruit' }); break; }
+    case 'recruit': { const first = !st.rec || st.rec.die !== a.die; M.recruit(st, a.nation, a.region, a.kind); ev(st, s, `Recluta en ${a.region}`, { region: a.region, kind: 'recruit' });
+      // Reglamento (dado Alistar): 1 Élite, o 2 piezas (Regulares y/o Caudillos) en 2 asentamientos distintos
+      if (a.kind === 'e' || !first) { useDie(a.die); st.rec = null; } else { st.rec = { side: s, die: a.die, regions: [a.region] }; if (!legalActions(st, s).some((x) => x.t === 'recruit')) { useDie(a.die); st.rec = null; } }
+      break; }
+    case 'endRec': { useDie(a.die); st.rec = null; break; }
     case 'minion': { useDie(a.die); const m = MINIONS[a.minion]; st.minions = st.minions || {};
       if (a.swap) { delete st.minions.jefe; const ld = st.leaders[a.region]; if (ld?.S) { ld.S -= MINIONS.jefe.lead; if (ld.S <= 0) delete ld.S; } st.diceCount.SH -= 1; st.lome.inPlay.wkChief = false; }
       if (st.lome?.on && (a.swap || a.minion === 'jefe' && st.minions.rey)) st.lome.wkSwapped = true; st.minions[a.minion] = a.region; st.minionsEver = true;
@@ -310,11 +319,11 @@ function apply0(st, a) {
     case 'gothRecruit': { useDie(a.die); if (a.kind === 'r') M.recruit(st, 'S', a.region, 'r'); else { st.units[a.region].S.r--; st.reserves.S.r++; M.recruit(st, 'S', a.region, 'e'); } ev(st, SH, a.kind === 'r' ? `Gothmog: recluta una unidad regular de Sauron en ${a.region}` : `Gothmog: una unidad regular de Sauron pasa a Élite en ${a.region}`, { region: a.region, kind: 'recruit' }); break; }
     case 'lEnter': { useDie(a.die); LM.setInPlay(st, a.who, true); st.lome.pos = st.lome.pos || {}; st.lome.pos[a.who] = a.who === 'balrog' ? 'Moria' : a.who === 'gothmog' ? 'Minas Morgul' : null; if (a.who === 'balrog') { if (a.rec) M.recruit(st, 'S', 'Moria', a.rec); st.lome.balrogActive = false; M.politicalAdvance(st, 'E', 1); M.politicalAdvance(st, 'D', 1); } ev(st, FP, a.who === 'gothmog' ? 'Entra en juego Gothmog en Minas Morgul' : a.who === 'balrog' ? 'Entra en juego el Balrog en Moria: Elfos y Enanos avanzan 1 paso' : a.who === 'elrond' ? 'Entra en juego Lord Elrond, Guardián de Vilya (Rivendel)' : 'Entra en juego la Dama Galadriel, Guardiana de Nenya (Lórien)', { kind: 'card' }); break; }
     case 'wTok': case 'wBlack': case 'wEnter': case 'wRecruit': case 'wDraw': case 'wPlay': { useDie(a.die); WA.applyW(st, s, a); ev(st, s, a.t === 'wPlay' ? 'Juega carta de facción' : a.t === 'wDraw' ? 'Roba carta de facción' : (a.t === 'wEnter' ? 'Entra en juego una facción: ' : 'Recluta: ') + (a.kind ? WA.KNAME[a.kind] : ''), { kind: 'card' }); break; }
-    case 'nazgul': case 'mmove': { if (st.nm?.die !== a.die) { useDie(a.die); st.nm = { side: s, die: a.die, done: [] }; } st.nm.done.push(a.key);
-      if (a.t === 'nazgul') { const k = st.nazgul[a.from]; M.moveForces(st, a.from, a.to, { nazgul: k }); ev(st, SH, `Nazgûl → ${a.to}`, { from: a.from, to: a.to, kind: 'move' }); }
+    case 'nazgul': case 'mmove': { if (st.nm?.die !== a.die) { useDie(a.die); st.nm = { side: s, die: a.die, done: [], arrived: {} }; } st.nm.done.push(a.key);
+      if (a.t === 'nazgul') { const k = a.n || st.nazgul[a.from]; M.moveForces(st, a.from, a.to, { nazgul: k }); st.nm.arrived[a.to] = (st.nm.arrived[a.to] || 0) + k; ev(st, SH, `Nazgûl → ${a.to}`, { from: a.from, to: a.to, kind: 'move' }); }
       else { const k = a.minion, mn = MINIONS[k]; if (k === 'gothmog') st.lome.pos.gothmog = a.to; else { st.minions[k] = a.to; const n = mn.nation, ld = mn.lead; const fl = st.leaders[a.from]; if (fl?.[n]) { fl[n] = Math.max(0, fl[n] - ld); if (!fl[n]) delete fl[n]; } st.leaders[a.to] = st.leaders[a.to] || {}; st.leaders[a.to][n] = (st.leaders[a.to][n] || 0) + ld; }
         ev(st, SH, `${k === 'gothmog' ? 'Gothmog' : mn.name} → ${a.to}`, { from: a.from, to: a.to, kind: 'move' }); }
-      if (!nmActions(st, a.die).some((x) => !st.nm.done.includes(x.key))) st.nm = null; break; }
+      if (!nmActions(st, a.die).some((x) => x.t === 'nazgul' || !st.nm.done.includes(x.key))) st.nm = null; break; }
     case 'endNM': { st.nm = null; break; }
   }
   if (st.lome?.on) for (const [key, r] of [['elrond', 'Rivendel'], ['galadriel', 'Lórien']]) if (st.lome.inPlay[key] && M.settlementOwner(st, r) !== FP) { st.lome.inPlay[key] = false; (st.lome.eliminated = st.lome.eliminated || {})[key] = true; ev(st, FP, (key === 'elrond' ? 'Elrond' : 'Galadriel') + ' es eliminado: ' + r + ' controlado por la Sombra', { auto: true }); }
@@ -328,7 +337,7 @@ function apply0(st, a) {
   // alternancia
   if (st.huntPending) return;
   const o = M.other(s);
-  if (st.phase === 'actions' && (st.second || st.nm)) { st.toAct = s; return; }
+  if (st.phase === 'actions' && (st.second || st.nm || st.rec)) { st.toAct = s; return; }
   if (st.phase === 'actions') {
     const mine = realUnused(st, s).length, theirs = realUnused(st, o).length;
     if (mine === 0 && theirs === 0) { if (st.imm || st.pick) return; return endTurn(st); }
@@ -398,8 +407,8 @@ export function apply(st, a) {
   if (st.rear && !st.battle) putRear(st);
   if (st.forgoilTmp && !st.battle && !st.forgoil) WA.forgoilEnd(st);
   if (st.wome?.shipsPending && !st.battle) WA.shipsStart(st, LE.startPick);
-  if (st.imm && st.dice[st.imm.side][st.imm.idx]?.used && !st.second && !st.battle) delete st.imm;
+  if (st.imm && st.dice[st.imm.side][st.imm.idx]?.used && !st.second && !st.rec && !st.battle) delete st.imm;
   if (st.imm && !st.pick && !st.battle && !st.huntPending) st.toAct = st.imm.side;
-  if (st.phase === 'actions' && !st.winner && !st.imm && !st.pick && !st.forgoil && !st.fmv && !st.battle && !st.huntPending && !st.second && !st.nm && !st.lome?.choose?.length && realUnused(st, FP).length === 0 && realUnused(st, SH).length === 0) endTurn(st);
+  if (st.phase === 'actions' && !st.winner && !st.imm && !st.pick && !st.forgoil && !st.fmv && !st.battle && !st.huntPending && !st.second && !st.rec && !st.nm && !st.lome?.choose?.length && realUnused(st, FP).length === 0 && realUnused(st, SH).length === 0) endTurn(st);
   trimSweep(st);
 }
