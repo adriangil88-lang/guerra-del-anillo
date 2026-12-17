@@ -88,6 +88,10 @@ export function chooseAction(st, s, level = 'medium', W = null, rnd = Math.rando
   { const w = W || {}; st.bpar = { ...(st.bpar || {}), [s]: { ret: w.bRet ?? 1, cease: w.bCease ?? 0.5, card: w.bCard ?? 0.8, self: w.bSelf ?? 0.5 } }; }
   let acts = legalActions(st, s).filter((x) => x.t !== 'wsPeek' && x.t !== 'celeDiscard'); if (!acts.length) return null;
   if (level !== 'easy') acts = acts.concat(splitVariants(st, s, acts));
+  if (acts.every((a) => a.t === 'toiGrima')) { // Gríma: casilla elegida por política aprendida
+    const labs = acts.map((a) => a.loc), ctx = 'r' + (st.pol.R.active ? 1 : 0) + 's' + (st.minions?.saruman ? 1 : 0) + 'e' + (((st.units.Edoras?.R?.r || 0) + (st.units.Edoras?.R?.e || 0)) > 0 ? 1 : 0);
+    return acts[PL.choose(st, s, 'grima', ctx, labs, labs.map((l) => (l === 'Meduseld' && !st.pol.R.active ? 0.6 : l === 'Orthanc' && st.minions?.saruman ? 0.4 : 0.2)))];
+  }
   if (level === 'easy') {
     const useful = acts.filter((a) => a.t !== 'discard' && a.t !== 'pass');
     return rnd() < 0.7 && useful.length ? pick(useful, rnd) : pick(acts, rnd);
