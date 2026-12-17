@@ -22,7 +22,7 @@ const recomputeVP = (st) => { const vp = { FP: 0, SH: 0 }; for (const [r, rg] of
 const FREE = new Set(['compAdv', 'playCard', 'discard', 'ring', 'vilya', 'pick', 'pass', 'enterFP', 'chooseSpecial', 'huntChoice', 'battleChoice', 'forgoil', 'endMove', 'endNM', 'endRec', 'kdiscard', 'kPick', 'kCorrupt', 'kPower', 'kRec', 'kPowerEnd', 'kDraw', 'kRemoveTile', 'kKeepTiles']);
 const ARMY = ['move', 'attack', 'sally', 'siege'], MUST = ['pol', 'recruit'];
 const FACE = {
-  FP: { char: [...ARMY, 'cmove', 'fmove', 'fhide', 'separate'], muster: [...MUST, 'compAdv'], muster_army: [...MUST, 'compAdv', ...ARMY], event: ['drawCard'], will: null },
+  FP: { char: [...ARMY, 'cmove', 'fmove', 'fhide', 'separate'], muster: [...MUST, 'compAdv', 'toiEnter'], muster_army: [...MUST, 'compAdv', 'toiEnter', ...ARMY], event: ['drawCard'], will: null },
   SH: { char: [...ARMY, 'nazgul', 'mmove', 'minion', 'balrogUse', 'balrogOff'], army: [...ARMY], muster: [...MUST, 'minion', 'gothRecruit', 'sarVoice'], muster_army: [...MUST, ...ARMY, 'minion', 'gothRecruit', 'sarVoice'], event: ['drawCard'], eye: [], wh: [...ARMY, 'sarVoice', 'toiWolves', 'playCard'] },
 };
 const faceCnt = { FP: {}, SH: {} }; let huntExp = 0, huntVar = 0, huntObs = 0, huntN = 0;
@@ -138,7 +138,7 @@ for (let g = 0; g < N; g++) {
         for (const [nn, q] of Object.entries(st.units[a.to] || {})) { if (sd(nn) !== s) continue; const was = nU(P.units[a.to]?.[nn]); if (nU(q) > was && P.pol[nn].step > 0 && REG[a.to].nation && REG[a.to].nation !== nn && !P.mid) V('MOV-4 nación no En Guerra entra en otra nación', `${W} ${nn} → ${a.to}(${REG[a.to].nation})`); }
         if (sideCnt(P.units, a.to, opp(s)) > 0 && !P.mid) V('MOV-3 mueve a región con enemigos (debe atacar)', `${W} ${a.to}`);
         if (!REG[a.from].adj.includes(a.to)) V('MOV-1 no adyacente', W); }
-      if (a.t === 'cmove' && !P.mid) { hit('mov.cmove'); const lv = Math.max(0, ...Object.entries(P.comp).filter(([, c]) => c.region === a.from).map(([m]) => CH.companions[m]?.level ?? ({Brand:1,'Dáin':1,Denethor:1,'Théoden':2,Thranduil:2})[m] ?? 0)); const dd = dist(a.from, a.to);
+      if (a.t === 'cmove' && !P.mid) { hit('mov.cmove'); const lv = Math.max(0, ...Object.entries(P.comp).filter(([, c]) => c.region === a.from).map(([m]) => CH.companions[m]?.level ?? ({Brand:1,'Dáin':1,Denethor:1,'Théoden':2,Thranduil:2,Faramir:1,Treebeard:0})[m] ?? 0)); const dd = dist(a.from, a.to);
         if (dd > lv - (MUT === 6 ? 1 : 0)) V('MOV-5 Compañeros se mueven más que su nivel', `${W} ${a.from}->${a.to} dist ${dd} > nivel ${lv}`); }
     }
     ringTurn = false;
