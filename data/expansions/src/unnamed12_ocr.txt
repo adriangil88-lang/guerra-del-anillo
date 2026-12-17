@@ -1,0 +1,698 @@
+THis Wastes) oft ane Witch: ine ,
+
+—_ASWEr oti the Ring, faniexpansiont Wy Vani
+
+Overview
+
+Eriador is one of the most underused areas on the game board. As of
+November 11", 2023, in 2023 games the Grey Havens have fallen to the
+Shadow in only 1.7% of base games (3.3% with Lords of Middle-earth and 3.8%
+with both Lords of Middle-earth and Warriors of Middle-earth). The Shire falls
+more commonly (8.1%, 11.3%, and 11.3% respectively), but is still the second-
+least-captured victory point on the map (excluding those exclusive to The Fate
+of Erebor). The Wastes of the Witch-king adds new mechanics to both sides to
+bring more dynamism to Eriador. Cirdan leads the Elves of the Havens,
+allowing his ports to be a launching (or landing) point for armies of the Free
+Peoples. Halbarad is at the helm of the Rangers of the North, defending the
+Shire and Bree against the Shadow. A new take on Strider, Dunadan allows
+the Free Peoples to trade Action dice for safety. Meanwhile, Sauron has the
+option of sending the Witch-king of Angmar to restore his lost kingdom.
+Along with evil men and foul creatures, the Witch-king can also rally the
+Barrow-wights to the service of Angmar. From the south, a defeated Saruman
+gains the option of finding a new home in the Shire. New Event cards are
+added to bring more options in Eriador, as well as an optional rule that
+guarantees Frodo’s quest may be directed towards the Havens. As well,
+changes to the starting setup and even the game board itself are made to make
+some of the less-utilized regions more important.
+
+- Vanali
+Chapter I: Setup
+
+When playing The Wastes of the Witch-king, the following changes to the
+standard setup should be made:
+
+Map Changes
+
+Forlindon is now adjacent to North Ered Luin.
+
+Ered Luin and South Rhian are now cities of the Dwarven and Southron
+and Easterling nations, respectively, for all game purposes.
+
+Place one Sauron elite unit in Angmar.
+
+Replace the starting setup for Ered Luin with one Dwarven Elite unit
+and one Dwarven Leader. (If playing with The Fate of Erebor, use the
+setup from The Fate of Erebor instead).
+
+Cardolan and Angmar are now Barrows.
+
+Card Changes
+
+Remove the following card from the Free Peoples Character deck:
+o “The Grey Company”
+
+Remove the following cards from the Free Peoples Strategy deck:
+o “Cirdan’s Ships”
+o “Rangers of the North”
+o “Swords in Eriador”
+
+Remove the following cards from the Free Peoples Faction deck:
+o One copy of “By Chance or by Foresight”
+o Both copies of “The Union of All Our Strength”
+Note: this expansion includes a modified version of “The Union of All
+Our Strength.” Include one copy of the modified card.
+- Remove the following cards from the Shadow Strategy Deck:
+o “Monsters Roused”
+o “Return of the Witch-king”
+o “Return to Valinor”
+
+- Remove the following cards from the Shadow Faction Deck:
+o One copy of “His Will and His Malice”
+o One copy of “Servants of Sauron”
+
+With the exception of the removed Faction Event cards, these cards are
+replaced by new cards (as well as cards that expand each deck) in The Wastes of
+the Witch-king.
+
+Recommended Miniatures
+
+As The Wastes of the Witch-king introduces new characters and faction figures,
+the following miniatures are recommended for play:
+
+- One figure representing Cirdan (suggested: use Thranduil’s figure from
+The Battle of Five Armies)
+
+- One figure representing Halbarad (suggested: use Bard’s figure from
+The Battle of Five Armies)
+
+- One figure representing the Witch-king, King of Angmar (suggested:
+use the Lord of the Nazgil’s figure from Hunt for the Ring)
+- One figure representing the Last Prince (suggested: use a Nazgtl figure
+from Hunt for the Ring)
+
+- One figure representing Sharkey (suggested: use Saruman’s figure.
+Sharkey’s presence in The Shire is sufficient to differentiate him from
+Saruman.)
+
+- Eight figures representing Rangers (suggested: use Lake-men Archer
+figures from The Battle of Five Armies)
+
+- Eight figures representing Barrow-wights (suggested: use Goblin figures
+from The Battle of Five Armies)
+
+Playing With Other Expansion Combinations
+
+The Wastes of the Witch-king has been built around playing with both Lords of
+Middle-earth and Warriors of Middle-earth. There are rules if you would prefer
+not to play with these expansions, though these have not been playtested and
+may be unbalanced. As well, there are rules to support playing with Rafamir’s
+The Treason of Isengard.
+
+Playing without Lords of Middle-earth
+
+The Free Peoples player(s) must choose not to include one of the new
+Strategy Event cards (as “Rangers of the North” is not replaced). Declare this
+choice to the Shadow Player(s) at the start of the game.
+
+Playing without Warriors of Middle-earth
+Do not include the Rangers, Halbarad, Barrow-wights, or the Last Prince. Do
+not remove “The Grey Company.” Instead, the Free Peoples player(s) must
+choose not to include one of the new Character Event cards. Declare this
+choice to the Shadow Player(s) at the start of the game.
+
+Playing with Kings of Middle-earth
+
+The Wastes of the Witch-king is compatible in its entirety with both Kings of
+Middle-earth and The Seeing Stones with no need for modifications.
+
+Playing with The Treason of Isengard
+
+The Shadow player(s) must choose only one of “The Middle Days are
+Passing” or “Laid Bare to the Enemy” to include. Declare this choice to the
+Free Peoples Player(s) at the start of the game.
+
+Optional Rule: Beyond the White Towers
+
+“Beyond the White Towers” is an optional rule to direct the Fellowship
+through Eriador more often. If you play with “Beyond the White Towers,”
+begin the game with “The Western Way” already on the table; do not add an
+additional card to the Free Peoples Character deck to compensate.
+Chapter II: New Characters
+Lord Cirdan, The Shipwright
+
+Cirdan was one of the most ancient Elves in Middle-earth, the Lord of the
+Grey Havens, and (for a time) the bearer of Narya, the Ring of Fire. Despite
+this, the Elves of the Grey Havens did little in the War of the Ring and
+Cirdan’s role was limited to assisting Elves who wished to sail into the West.
+The Wastes of the Witch-king imagines a Cirdan who was more active in
+assisting, the Free Peoples via the use of his havens.
+
+Cirdan’s statistics are as follows:
+
+- Level: 0 (Cirdan cannot leave Grey Havens)
+- Leadership: 2
+- Nationality: Elves
+
+Entering Play
+
+If Sauron or the Elves are “At War” and Grey Havens is unconquered, the
+Free Peoples player may use a Muster Action die result to bring Cirdan into
+play in Grey Havens.
+
+Special Abilities
+
+Cirdan’s Ships. If the Elves are “At War,” the Free Peoples player may use a
+Muster Action die result to recruit one Elven unit (Regular or Elite) in a
+coastal region containing a Free Peoples Army.
+Notes
+
+- Grey Havens is conquered, eliminate Cirdan immediately.
+
+- Cirdan is considered to be a Level 3 Companion for the purposes of
+combat cards only. (This includes combat-related Event cards such as
+“The Fighting Uruk-hai” and “Majesty and Glory” as well as Call to
+Battle cards).
+
+- When playing with four players, the Gondor player controls Cirdan.
+Only the Gondor player may use his “Cirdan’s Ships” ability.
+
+- When playing with three players, using Cirdan’s “Cirdan’s Ships"
+ability is considered an action of the Elven nation (even if the unit
+was recruited within another nation).
+
+Halbarad, Dunadan
+
+Halbarad was the leader of the Grey Company in the War of the Ring and a
+leader of the Dunedain rangers. The Wastes of the Witch-king portrays him as
+more than a minor character but instead a leader of the Danedain who could
+play a major role in the defense of the Free Peoples.
+
+Halbarad’s statistics are as follows:
+
+- Level: 1 (2 for the purposes of movement only)
+- Leadership: 1
+- Nationality: North
+Entering Play
+
+If the North is active, the Free Peoples player may use a Muster or Recruit
+Faction Action die result to recruit Halbarad in Bree or in a Free Peoples
+Army containing a Ranger figure. As well, Halbarad may be recruited in a
+region containing Strider/Aragorn via the use of the “The Grey Company”
+Faction Event card.
+
+Special Abilities
+
+Ranger of the North. If Halbarad is in a battle with Ranger figures, add one
+to the Combat Strength of the Free Peoples Army (the Free Peoples player
+can still roll a maximum of five Combat dice).
+
+Notes
+
+- Halbarad is a Companion.
+
+- When playing with four players, the Rohan player controls Halbarad.
+The Gondor player may recruit Halbarad by playing the “The Grey
+Company” Faction Event card, however.
+
+Strider, Dunadan
+
+Strider, Dunadan is one of the weakest alternate Companions introduced in
+Lords of Middle-earth. Although the attempt to increase the safety of the
+Fellowship (as opposed to its speed) did create an interesting dynamic, the
+ability was unfortunately too weak to compare with Strider, Ranger of the
+North. The Wastes of the Witch-king provides an alternative version that hopes
+to mitigate these issues.
+
+Strider, Dunadan’s statistics and non-Guide abilities are the same as the
+standard version of Strider, Diinadan in Lords of Middle-earth.
+
+Entering Play
+
+If you are playing with “The Council of Rivendell,” Strider, Dinadan may
+start the game in the Fellowship instead of Strider, Ranger of the North.
+
+Special Abilities
+
+If Strider, Danadan is the Guide of the Fellowship, the Free Peoples player
+may use any Action Die result to discard two Action dice in the Hunt box (to
+a minimum of one Eye).
+
+Notes
+
+- Strider, Danadan may discard dice added by moving the Fellowship
+as well as Keeper, Lesser Minion, or Faction dice showing an Eye.
+
+- Dice added by “Captain of Despair” may be discarded by Strider,
+Dunadan and are considered Eye dice for the purposes of his ability.
+
+- Dice discarded by Strider, Dinadan are recovered normally next
+turn. A discarded Keeper or Lesser Minion die showing a “remove”
+symbol is still removed if Gandalf the White or the Witch-king is in
+play, respectively.
+- Ifyou wish, you may choose to play with the original Strider,
+Diunadan from Lords of Middle-earth. This will cause no compatibility
+issues with the rest of The Wastes of the Witch-king.
+
+The Witch-king, King of Angmar
+
+The Witch-king was the scourge of Arnor for centuries, with Angmar only
+being defeated by a coalition of the Elves of Lindon and Gondor after it had
+completed its mission of destroying the remnants of Arnor. Although he
+would continue to be known as the “Witch-king of Angmar,” he would not
+return to Angmar, instead taking up residence in Minas Morgul. The Wastes of
+the Witch-king explores the possibility of Sauron sending his chief servant
+north once again to conquer the lands of Eriador. However, if the significant
+investment of resources required to restore Angmar fails, the Free Peoples may
+find themselves having an easier time in claiming victory over the Dark Lord.
+
+The Witch-king, King of Angmar’s statistics are as follows:
+
+- Level: 3 (although the King of Angmar is still considered a Nazgil,
+he moves as a non-flying Minion).
+
+- Leadership: 2
+
+- Nationality: Sauron
+
+- The King of Angmar provides one additional standard Action Die
+while in play.
+Entering Play
+
+If Sauron is “At War” and Angmar is unconquered, the Shadow player may
+use a Muster Action die result to recruit the King of Angmar in Angmar.
+When the King of Angmar is recruited, immediately activate the North nation
+and advance the North and Elven nations one step each on the political track.
+As well, Angmar becomes a Sauron Stronghold for all game purposes for the
+rest of the game (even if the King of Angmar is no longer in play).
+
+Exchanging the Witch-king
+
+If the requirements to recruit them are met and they have not been in play
+before, the Shadow player may use a Muster Action die result to replace the
+King of Angmar with the Black Captain or the Chief of the Ringwraiths. As
+well, if the requirements to recruit the King of Angmar are met, the Witch-
+king is in Angmar, and the King of Angmar has not been in play before, the
+Shadow player may use a Muster Action die result to replace the previously in
+play version of the Witch-king with the King of Angmar.
+
+Special Abilities
+
+Evil Men and Fell Creatures. If the King of Angmar is in Angmar, Angmar
+is unconquered, and Angmar is not under siege, the Shadow player may use a
+Muster Action die result to recruit three Sauron Regular units or one Sauron
+Elite unit and a Nazgiil in Angmar.
+Evil Spirits. Whenever an army containing the King of Angmar takes control
+of a Settlement (either of the Free Peoples or the Shadow), that region
+becomes a Barrow.
+
+Notes
+
+- The King of Angmar does count as a Minion for the purposes of
+playing Gandalf the White.
+
+- When playing with three or four players, the Witch-king player
+controls the King of Angmar and only the Witch-king player may use
+his “Evil Men and Fell Creatures” ability. However, either player
+may use his “Evil Spirits” ability.
+
+The Last Prince, Barrow-wight
+
+When the Last Prince of Cardolan was slain in what would become the
+Barrow-downs, his body would become inhabited by an evil spirit and become
+a Barrow-wight. When Frodo and his company crossed the Barrow-downs,
+they were assaulted by the Last Prince’s Barrow-wight and the quest would
+have failed before reaching Bree if not for the intervention of Tom Bombadil.
+If the Witch-king calls the Barrow-wights to the service of Sauron, The Wastes
+of the Witch-king imagines the Barrow-wight of the Last Prince as an
+important figure amongst the Barrow-wights.
+
+The Last Prince’s statistics are as follows:
+
+- Level: 2
+- Leadership: 0
+- Nation: Sauron
+
+Entering Play
+
+If the Barrow-wights are in play, the Shadow player may use a Muster or
+Recruit Faction die result to recruit the Last Prince in a Barrow-wight
+Mustering Region.
+
+Special Abilities
+
+Deathly Pale. Once in play, the Last Prince is considered to be a Barrow-
+wight figure.
+
+Sense of Dread. You may re-roll one missed die when using a Barrow-wight
+Faction Event card or Call to Battle card.
+
+Notes
+
+- The Last Prince is not considered to be a Minion for the purposes of
+Shadow Combat cards.
+
+- The Last Prince cannot be recruited with other Barrow-wights or by
+using a Faction Event card; he is not considered a Barrow-wight
+figure when not in play.
+
+- Ifthe Barrow-wight Faction is eliminated, immediately eliminate the
+Last Prince as well.
+
+- When playing with three or four players, both Shadow players
+control the Last Prince.
+Sharkey, Boss of the Shire
+
+After the ruin of Orthanc, Saruman went north to invade the homeland of the
+Hobbits that he felt had caused his downfall. With the aid of his spies,
+Dunlending ruffians, and Lotho Sackville-Baggins, Saruman was able to
+establish himself as the ruler of the Shire under the alias “Sharkey.” The Shire
+was eventually liberated in the Battle of Bywater and the Scouring of the
+Shire. The Wastes of the Witch-king gives players the opportunity to recreate
+this sequence of events through Sharkey.
+
+Sharkey’s statistics are as follows:
+
+- Level: 0 (Sharkey cannot leave The Shire)
+- Leadership: 1
+- Nation: Isengard
+
+Entering Play
+
+If Saruman has been eliminated and The Shire is controlled by the Shadow
+player, the Shadow player may place Sharkey in The Shire before using an
+Action Die or initiating a Corruption Attempt.
+
+Special Abilities
+
+Ruffians. The Shire is considered to be a settlement of and within the
+Isengard nation for the purposes of recruiting Army units and Faction figures.
+Notes
+
+Sharkey is not Saruman, and conditions requiring the presence of one
+are not fulfilled by the other.
+
+Sharkey is eliminated immediately if the Free Peoples take control of
+The Shire.
+
+When playing with three or four players, the Saruman and Sauron
+Allies player controls Sharkey. The Saruman and Sauron Allies player
+may Sharkey in The Shire even if it was conquered by the Witch-king
+
+player.
+Chapter III: The Rangers of the North
+
+After the fall of Arthedain, the Dinedain of Arnor were reduced to scattered
+rangers. These rangers were able to maintain the defense of Eriador for
+centuries after the fall of Arnor, however, and were able to keep (with one
+exception) threats from the Misty Mountains away from the Shire. After
+Frodo arrived at Rivendell, however, the Dinedain rangers had little
+involvement in the War of the Ring until Saruman’s invasion. The Wastes of the
+Witch-king imagines them taking a more active role in the defense of Eriador
+if the Shadow invades, as well as potentially assisting the Fellowship in
+retaining secrecy.
+
+Entering Play
+
+If the North nation is active, the Free Peoples player may use a Muster or
+Recruit Faction Action die result bring the Rangers into play. The Rangers
+starting setup is two Ranger figures (plus any added to the starting setup by
+Faction Event cards).
+
+Recruiting Rangers
+
+The Free Peoples player may use a Recruit Faction Action die result to recruit
+one Ranger figure in Bree (even if Bree is conquered). Certain Faction Event
+cards allow for recruitment of Ranger figures in Bree. One, “The Grey
+Company,” allows for two Ranger figures to be recruited in the region
+containing Strider/Aragorn.
+Moving Rangers
+Rangers may move alone, with a Free Peoples Army, or with a Companion.
+Moving Alone
+
+When Rangers move alone (as directed by a Faction Event card), they may
+move up to two regions from their starting position. Rangers moving alone
+cannot cross impassable borders. Rangers moving alone may also not enter or
+exit a Stronghold under siege.
+
+Moving with a Free Peoples Army
+
+If a Ranger figure is in the same region as a Free Peoples Army, then the
+Ranger figure may move whenever that Free Peoples Army moves. The
+Ranger figure may advance with that Free Peoples Army and must retreat with
+it. A Ranger figure may exit a Free Peoples Army and move independently
+whenever a Faction Event card directs you to move all Rangers. If the Free
+Peoples Army is entirely destroyed, any Ranger figures with it are eliminated.
+If the Free Peoples Army withdraws into a siege, any Ranger figures with it
+also enter the siege; they can no longer leave the Free Peoples Army unless the
+siege ends.
+
+Moving with a Companion
+
+Ifa Ranger is in the same region as a Companion when that Companion
+moves, any Ranger figures with that Companion may move to the
+Companion’s destination region. No Ranger figures may be picked up or
+dropped off along the way (except for choosing not to move Rangers
+initially). Rangers may not move with Companions who are separating from
+the Fellowship, even if the Ranger figure was in the same region as the
+Fellowship.
+
+Unusual Situations
+
+When moving Rangers with Companions, certain unusual situations may arise
+where the Companion moves in a way that Ranger figures would not normally
+be able to (e.g. crossing impassable borders via the use of the “The Dark
+Door” Faction Event card or moving to Forlindon, Grey Havens, or
+Harlindon through the use of the “Heir of Arnor” Event card). In these
+situations, a Ranger figure may always move with a Companion in the same
+region, even if this would violate the normal rules for Ranger movement.
+
+Attacking With Rangers
+
+The Faction Event card “Deeds Seldom Sung” allows you to attack Shadow
+Armies using Ranger figures. When attacking, choose one Shadow Army in
+the same region as Ranger figures. You may eliminate any number of Ranger
+figures in that region to attack the Shadow Army, rolling three dice and
+scoring a hit against that Army for each result of 4+.
+
+A Ranger attack is not a normal battle: the Shadow player cannot respond to
+the attack in any way, no Call to Battle or Combat cards are played by either
+player, and no terrain features affect the roll. If the attack eliminates all units
+in the Shadow Army, any Nazgtil or Minions with that Army are also
+eliminated.
+
+Calling to Battle
+
+If Ranger figures are in the same region as the Free Peoples Army, the Free
+Peoples player may decide to Call to Battle the Rangers, instead of using a
+Combat card. The effect of the Call to Battle is fully explained by the cards.
+
+Elimination
+
+If, at any moment, there are no Ranger figures in play, the Ranger faction is
+immediately out of the game.
+Chapter IV: The Barrow-wights
+
+After the last of the Dunedain of Cardolan were slain in what would become
+the Barrow-downs, the Witch-king sent evil spirits to inhabit the bodies of the
+fallen soldiers. These Barrow-wights would persist until the War of the Ring,
+with one even nearly ending Frodo’s quest. The Wastes of the Witch-king
+imagines the Witch-king rousing the Barrow-wights, both as a threat to the
+armies of the Free Peoples and to hinder the Fellowship.
+
+Barrows
+
+Barrows are regions in which Barrow-wight figures may be recruited. They are
+marked with Barrow Tokens; at the start of the game, Angmar and Cardolan
+are Barrows. Barrows may be created through the use of the Witch-king, King
+of Angmar’s “Evil Spirits” ability, the Call to Battle Card “Cold be Hand and
+Heart and Bone,” or the Faction Event card “Dread in His Heart.” The
+number of Barrows on the board is not limited; if you run out of Barrow
+Tokens, either print additional tokens or use a substitute.
+
+If a Barrow Token is in the same region as an unconquered Free Peoples
+Stronghold, immediately remove the Barrow Token; the region is no longer a
+Barrow. A region may only contain one Barrow Token; if it would contain
+two or more, remove excess Barrow Tokens. Barrows may additionally be
+removed either through eliminating the Barrow-wight faction or eliminating
+the Witch-king if the Barrow-wights never entered play.
+Entering Play
+
+If the Witch-king (any version) is in a Barrow-wight Mustering Region, you
+may use a Muster or Recruit Faction Action die result to bring the Barrow-
+wights into play. Their starting setup is one Barrow-wight figure in each
+Barrow-wight Mustering Region (in addition to any added by Faction Event
+cards). Calculate figures added to the starting setup at the time that the
+Barrow-wight Faction enters play.
+
+Recruiting Barrow-wights
+
+You may use a Recruit Faction Action die result to recruit one Barrow-wight
+in each Barrow-wight Mustering Region. If there are more Barrow-wight
+Mustering Regions than there are available Barrow-wight figures, recruit all of
+the remaining Barrow-wight figures with one each in Barrow-wight Mustering
+Regions of your choice. You may recruit previously eliminated Barrow-wight
+figures.
+
+Moving Barrow-wights
+
+Barrow-wight figures (except the Last Prince) may not move with Shadow
+Armies; they always move alone. When directed to, all Barrow-wight figures
+may move up to two regions; they may not cross impassable borders, and they
+may not enter a region containing an unconquered Free Peoples Stronghold
+(unless it is under siege).
+Attacking with Barrow-wights
+
+The Faction Event Card “Withered Land” allows you to attack with Barrow-
+wights. If Barrow-wights are in the same region as a Free Peoples Army, attack
+the Free Peoples Army by rolling a die for each Barrow-wight figure for each
+Barrow-wight in the region (up to a maximum of five). Score one hit against
+the Free Peoples Army and eliminate one Barrow-wight figure for each result
+of 5+. If there are multiple Free Peoples Armies that can be attacked, they are
+all attacked.
+
+A Barrow-wight attack is not a normal battle: the Free Peoples player cannot
+respond to the attack in any way, no Combat cards or Call to Battle cards are
+played by either player, and no terrain features affect the roll. If the attack
+eliminates all units in the Free Peoples Army, any Characters or Ranger figures
+with the Free Peoples Army are also eliminated.
+
+Calling to Battle
+
+If Barrow-wight figures (including the Last Prince) are within two regions of
+the defending Army, the Shadow player may choose to Call to Battle the
+Barrow-wights instead of playing a Combat card. The effects of the Call to
+Battle are fully explained by the cards.
+
+Eliminating Barrow-wights
+
+If the Witch-king is eliminated, the Barrow-wights are immediately out of the
+game. All Barrow-wight Mustering Tokens are removed from the board.
+Chapter V: New Event Cards
+
+A brief overview of the new event cards in The Wastes of the Witch-king is
+included here.
+
+Free Peoples Event Cards
+
+Character Event Cards
+
+“Bill the Pony” gives the Fellowship a new option to protect against
+the Hunt.
+
+- “Goldberry” allows the Fellowship to heal Corruption, and can be
+strengthened by the presence of the Fellowship or of Tom Bombadil.
+
+- “Prophecies of Glorfindel” allows for the manipulation of Event
+decks.
+
+Strategy Event Cards
+
+“Bounders” allows the Free Peoples to attack enemies near The Shire
+and muster defenders.
+
+- “Chief of the Lossoth” allows a force of the Lossoth to march
+southwards, potentially threatening an undefended Shadow rear.
+
+- “Dwarves of the Ered Luin” allows the Free Peoples to recruit
+defenders in the Blue Mountains.
+
+- “Heir of Arnor” allows Aragorn to support the defense of Eriador
+from Gondor.
+- “Return from the West” allows for Cirdan to accept slain Elves at his
+orts returning from Valinor.
+P &
+
+Faction Event Cards
+
+“Deeds Seldom Sung” allows the Rangers to attack Shadow armies.
+
+- “The Folk of Arnor” allows for recycling of Ranger Event cards.
+
+- “The Grey Company” allows for Rangers (and Halbarad) to come
+south to assist Strider/Aragorn.
+
+- “Pride of the Northern Line” allows the Rangers to muster in force
+when the North is attacked.
+
+- “Secret and Wandering People” allows the Rangers to assist the
+Fellowship in keeping secrecy.
+
+- Anew version of “The Union of All Our Strength” allows the Free
+
+Peoples to discard Ranger Event cards in addition to Ent, Eagle, and
+
+Dead Men Faction Event cards.
+
+Shadow Cards
+
+Character Event Cards
+
+- “Old Man Willow” presents new dangers to a Fellowship making its
+way to the Grey Havens.
+“Shire! Baggins!” allows a Shadow player that has conquered parts of
+Eriador to collect information on the ringbearer.
+
+Strategy Event Cards
+“Angmar Arose Again” allows an army with the Witch-king, King of
+Angmar to quickly reach the front lines and attack.
+
+“Chief Shirriff” allows the Shadow to recreate Lotho Sackville-
+Baggins’ coup within the Shire.
+
+“Fell Winter” allows the Witch-king, King of Angmar to use his
+spells to hamper the defenses of the Free Peoples.
+
+“The Middle Days are Passing” is a new take on Return to Valinor;
+while it has less immediate potential, if left alone in the long term it
+can easily sap away the strength of the Elves.
+
+“Worse than Mordor” allows Sharkey to recruit an army in The Shire
+to make moves towards the rest of Eriador.
+
+Faction Event Cards
+
+“As Ifa Trap Was Closing” allows the Barrow-wights to threaten the
+Fellowship.
+
+“Dread in His Heart” allows for almost any region to become a
+Barrow-wight Mustering Region.
+
+“Low Moan From the Ground” (two copies) allows for recruitment
+and movement of Barrow-wight figures.
+
+“Withered Land” allows for Barrow-wights to attack.
+Credits
+Art Credits
+
+The cover image is “Grey Havens” by John Howe.
+Other art used was:
+
+“Aragorn” by John Howe.
+- “The Barrow-wight” by John Howe.
+- “Barrow-wights” by John Howe.
+- “Black Rider” by John Howe.
+- “Carn Dim” by Matéj Cadil.
+- “Cirdan” by moumou38.
+- “Halbarad” by Adam Lane.
+- “Rangers of the North” by WF74.
+- “Saruman” by John Howe.
+
+I also extensively made use of the scans in DevKev’s War of the Ring Tabletop
+Simulator mod to create the new Event cards.
+Special Thanks
+
+Special thanks is given to:
+
+Rafamir, who inspired The Wastes of the Witch-king with his The
+Treason of Isengard.
+
+Borgcube, Complexflips, and Lancer (in addition to others in the
+War of the Ring Discord) for their extensive help in creating ideas
+and refining the design of the expansion.
+
+Lancer for playtesting the expansion and DoctorBoson for
+playtesting the alternate Strider, Dunadan.
+
+Undercurrent, who assisted with creating the Barrow-wight cards.
+Roberto Di Meglio, Marco Maggi, and Francesco Nepitello for
+designing the original War of the Ring game.

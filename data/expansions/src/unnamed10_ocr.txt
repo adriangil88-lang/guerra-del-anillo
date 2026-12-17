@@ -1,0 +1,18 @@
+Unit Sorting Hot Keys
+
+3. Press Num Pad 1-9 to drop
+enemy units and sort yours.
+
+1. Drag a box to select Units. 2. Pick up the selected Units
+
+nN
+“a
+PY
+
+His
+
+Press 5 to return all Units to their original position.
+Press 0 to toggle between friendly and hostile units.
+(Press 0 before pressing 1-9)
+
+Sorting Hot Keys were scripted by sic* (Thank you!)

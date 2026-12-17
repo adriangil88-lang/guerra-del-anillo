@@ -1,0 +1,553 @@
+                  THE BREAKING
+                OF THE FELLOWSHIP
+                A SCENARIO FOR WAR OF THE RING 2ND EDITION
+
+
+
+A SCENARIO BY
+ROBERTO DI MEGLIO &
+KRISTOFER BENGTSSON
+2 • War of the Ring — Scenario
+
+
+
+
+                                          It was the third evening since they
+                                         had fled from the Company, as far
+                                         as they could tell: they had almost
+                                       lost count of the hours during which
+                                      they had climbed and labored among
+                                             the barren slopes and stones of
+                                        the Emyn Muil, sometimes retracing
+                                                       their steps because they
+                                                   could find no way forward,
+                                                         sometimes discovering
+                                                    that they had wandered in
+                                                   a circle back to where they
+                                                  had been hours before. […]
+                                               The hobbits stood now on the
+                                        brink of a tall cliff, bare and bleak,
+                                                 its feet wrapped in mist; and
+                                                 behind them rose the broken
+                                             highlands crowned with drifting
+                                                cloud. A chill wind blew from
+                                                the East. Night was gathering
+                                              over the shapeless lands before
+                                                      them; the sickly green of
+                                                  them was fading to a sullen
+                                                 brown. Far away to the right
+                                                the Anduin, that had gleamed
+                                            fitfully in sun-breaks during the
+                                             day, was now hidden in shadow.
+                                         But their eyes did not look beyond
+                                         the River, back to Gondor, to their
+                                        friends, to the lands of Men. South
+                                       and east they stared to where, at the
+                                    edge of the oncoming night, a dark line
+                                 hung, like distant mountains of motionless
+                                     smoke. Every now and again a tiny red
+                                   gleam far away flickered upwards on the
+                                                          rim of earth and sky.
+
+                                                                  The Two
+                                                                    Towers
+                                                           by J.R.R. Tolkien,
+                                                         Book IV, Chapter 1:
+                                                     The Taming of Sméagol.
+                                                               The Breaking of the Fellowship • 3
+
+
+
+
+INTRODUCTION
+
+W
+         ar of the Ring – The Breaking of the Fellowship is
+         a scenario for the War of the Ring 2nd Edition
+         board game and modifies the setup of the game
+(see War of the Ring 2nd Edition Rulebook, page 14).
+It allows the players to begin the game at the time of
+the Breaking of the Fellowship. Gandalf has defeated the
+Balrog and been brought to Lòrien by the Eagles, Merry
+and Pippin are about to encounter something strange in the
+forest of Fangorn, across the plains of Rohan three hunters
+embark on a perilous journey, and on the eastern shore of
+the river Anduín two small hobbits gaze towards Mordor
+and Orodruin, the mountain of fire.
+
+
+
+
+DESIGNER’S
+N OT E S
+
+T
+      his scenario is intended to provide you, the War of
+      the Ring players, with an alternate setup and make
+      you re-evaluate the strategies available to you.
+As you set up the game, pay close attention to the new
+starting positions of both Armies and Characters, as well
+as the Event cards that begin the game in play on the table
+and how they will affect, and be affected by, your actions.
+These new starting conditions will create new narratives in
+the world of Middle Earth and your ability to master those
+conditions will decide the outcome of the War of the Ring.
+
+
+
+
+SETTING UP
+THE GAME
+
+UNITS
+Place the army units and leaders of each Nation as listed on
+the next page.
+4 • War of the Ring — Scenario
+
+
+
+
+    ARMY SETUP
+
+  Dwarves
+     Erebor:
+   1 1 Regular, 2 Elite, 1 Leader.
+       Ered Luin:
+   2 1 Regular.
+       Iron Hills:
+   3 1 Regular.
+  Reinforcements:
+  2 Regular, 3 Elite, 3 Leader.
+                                                    15
+  Elves
+      Grey Havens:
+   4 1 Regular, 1 Elite, 1 Leader.         2
+                                                         12
+       Rivendell:
+   5 3 Elite, 1 Leader.
+       Woodland Realm:
+   6 1 Regular, 2 Elite, 1 Leader.
+                                               16
+       Lórien:
+   7   1 Regular, 2 Elite, 1 Leader.   4
+  Reinforcements:
+  2 Regular, 2 Elite.
+
+  Gondor
+     Minas Tirith:
+   8 3 Regular, 1 Elite, 1 Leader.
+       Dol Amroth:
+   9 3 Regular.
+       Osgiliath:
+   10 2 Regular.
+       Pelargir:
+   11 1 Regular.
+                                                          2
+  Reinforcements:
+  6 Regular, 4 Elite, 3 Leader.                               1
+
+  The North
+     Bree:
+  12 1 Regular.
+       Carrock:
+   13 1 Regular.
+       Dale:
+   14 1 Regular, 1 Leader.
+       North Downs:
+   15 1 Elite.
+       The Shire:
+   16 1 Regular.
+  Reinforcements:
+  6 Regular, 4 Elite, 3 Leader.
+
+  Rohan
+     Edoras:
+  17 1 Regular, 1 Elite.
+       Fords of Isen:
+   18 2 Regular, 1 Leader.
+       Helm’s Deep:
+   19 1 Regular.
+       Westemnet:
+   20 1 Elite, 1 Leader.
+  Reinforcements:
+  6 Regular, 3 Elite, 2 Leader.
+                                                                                 The Breaking of the Fellowship • 5
+
+
+
+
+                                                                                                                 Isengard
+                                                                                                              Orthanc:
+                                                                                          4 Regular, 1 Elite, Saruman.
+                                                                                                                       1
+                                                                                                      Gap of Rohan:
+                                                                                                          6 Regular.
+                                                                                                                          2
+                                                                                                          Reinforcements:
+8                                                                                                        2 Regular, 5 Elite.
+                                             1
+                                                                    3                                              Sauron
+                                                                                                         Dol Guldur:
+     5                                                                                    5 Regular, 1 Elite, 1 Nazgûl.
+                                                                                                                       3
+                      13        6                                                                         Eastemnet:
+                                                                                                                          4
+                                                          14                                               1 Nazgûl.
+                                                                                                          Gorgoroth:
+                                                                                                           4 Regular.
+                                                                                                                          5
+                                                                                                      Minas Morgul:
+                                                                                          5 Regular, 1 Elite, 1 Nazgûl.
+                                                                                                                          6
+                                                                                                               Moria:
+         7                                                                                                                7
+                                                                            12                      2 Regular, 1 Elite.
+                                                                                                  Mount Gundabad:
+                                                                                                         4 Regular.
+                                                                                                                          8
+                                                                                                           Morannon:
+                  7                                                                       1 Regular, 1 Elite, 1 Nazgûl.
+                                                                                                                          9
+                                    3                                                                 North Ithilien:
+                                                                                          5 Regular, 1 Elite, 1 Nazgûl.
+                                                                                                                        10
+                                                                                                         Reinforcements:
+                                                                                             10 Regular, 1 Elite, 1 Nazgûl.
+
+                                                                                             Southrons & Easterlings
+                                                               11                                           Dagorlad:
+             20       4                                                                   5 Regular, 1 Elite, 1 Nazgûl.
+                                                                                                                        11
+18                                                                                                      North Rhûn:
+                                                                                          4 Regular, 1 Elite, 1 Nazgûl.
+                                                                                                                        12
+                                                                        9                             South Ithilien:
+                                                 10                                                 3 Regular, 1 Elite.
+                                                                                                                        13
+ 19
+                                                                                                             Umbar:
+             17                                                                                     5 Regular, 1 Elite.
+                                                                                                                        14
+                                                      6                                              West Harondor:
+                                                                                                    3 Regular, 1 Elite.
+                                                                                                                        15
+                                                                                                          Reinforcements:
+                                        10                                                               4 Regular, 1 Elite.
+                                8                13
+                                                                    5
+
+
+         9                 11
+
+                                15
+
+
+
+
+                      14
+6 • War of the Ring — Scenario
+
+
+
+
+                FREE PEOPLES
+
+                 Action dice Pool: 5
+
+            The Ring-bearers: Eastemnet
+             Gandalf the White: Lórien
+            Meriadoc, Peregrin: Fangorn
+         Strider, Legolas, Gimli: Eastemnet
+
+                Corruption Track: 3
+           Fellowship Track: 0/Revealed
+
+                  Boromir is dead
+
+              SHADOW ARMIES
+
+                 Action dice Pool: 8
+
+               Saruman: Orthanc
+           The Witch-king: not in play
+         The Mouth of Sauron: not in play
+                                                                                 The Breaking of the Fellowship • 7
+
+
+
+
+REINFORCEMENTS                                                 SETTING UP THE
+All army units not placed on the board during the setup are
+available as reinforcements at the beginning of the scenario   FELLOWSHIP AND
+(no casualties have been inflicted yet).
+                                                               SHADOW MINIONS
+                                                               Place the Ring-bearers, Companions and Minions as
+POLITICAL TRACK                                                instructed:
+Place the Nations’ Political Counters on the Political
+Track as instructed by this image. All Shadow Nations and
+the Elven Nation counters should have their active side        FREE PEOPLES PLAYER
+facing up, while the North, Dwarves, Rohan, and Gondor
+counters should have their passive side facing up
+                                                               STEP 1
+                                                               Place the Ring-bearers in Eastemnet.
+
+
+                                                               STEP 2
+                                                               Boromir is dead, and is to be removed from the game
+                                                               during setup.
+
+
+                                                               STEP 3
+                                                               Gandalf begins the game as Gandalf the White and is placed
+                                                               in Lórien.
+                                           Rohan
+                                                               STEP 4
+                                                               Place Strider, Legolas, and Gimli in Eastemnet.
+        Dwarves
+
+                                                               STEP 5
+                                           The North           Place Meriadoc and Peregrin in Fangorn.
+
+
+
+                                                               SHADOW PLAYER
+        Gondor
+
+                                                               STEP 1
+                                                               Saruman begins the game in play and is placed in the
+                                                               Orthanc region.
+
+           Elves
+                                           Southrons &         STEP 2
+                                           Easterlings         The Witch-king has not been brought into play and can be
+                                                               done so by following the normal rules.
+        Isengard
+                                           Sauron              STEP 3
+                                                               The Mouth of Sauron has not been brought into play and
+                                                               can be done so by following the normal rules.
+8 • War of the Ring — Scenario
+
+
+
+
+THE FELLOWSHIP
+The scenario begins with the Fellowship “Revealed”, so you                       REMOVE
+should place the Fellowship Progress Counter on the step
+marked “0” on the Fellowship Track, with the “Revealed”                  Free Peoples Character Cards
+side up. The Corruption of the Ring-bearer is at three, so
+place the Corruption Counter on the step marked with the                 Mithril Coat and Sting (#5)
+number three.                                                             Mirror of Galadriel (#13)
+
+                                                                          Free Peoples Strategy Cards
+
+THE GUIDE                                                                 A Power Too Great (#2)
+                                                                         Kindred of Glorfindel (#21)
+As all Companions have left the Fellowship, Gollum is the
+                                                                        Éomer, Son of Éomund (#23)
+Guide of the Fellowship.
+                                                                           Shadow Character Cards
+
+ACTION DICE                                                            Foul Thing from the Deep (#7)
+                                                                            Cruel Weather (#10)
+The Shadow player starts the game with eight Action Dice                   Lure of the Ring (#13)
+(due to Saruman being in play) in his pool, and the Free             The Breaking of the Fellowship (#14)
+Peoples player starts the game with five Action Dice (due to          Worn With Sorrow and Toil (#15)
+Gandalf the White being in play) in his pool.                              Flocks of Crebain (#16)
+                                                                            Balrog of Moria (#17)
+
+                                                                            Shadow Strategy Cards
+HUNT TILES
+The following Hunt tiles should be removed from the                        Return to Valinor (#1)
+Hunt Pool (they are considered used, and any Eye                        Rage of the Dunlendings (#11)
+tiles should be reinserted into the Hunt Pool once the
+Fellowship is placed on the Mordor Track):
+
+
+                     HUNT TILES                                 R E M O V E B U T H U N T T I L E I N P L AY
+
+                                                                         Free Peoples Character Cards
+
+                                                                              Elven Cloaks (#1)
+                                                                              Elven Rope (#2)
+                                                                            Phial of Galadriel (#3)
+       One           One          Two          Two
+      “EYE”          “1”          “2”         “Zero/
+       tile          tile         tiles       Reveal”
+                                               tiles
+
+                                                                      I N P L AY O N T H E TA B L E
+EVENT DECKS                                                                Shadow Character Cards
+When creating the Event Card decks for this scenario, some
+cards have to be removed from the game (they have already               The Palantír of Orthanc (#21)
+happened) and some will start the game in play and on the                    Wormtongue (#22)
+table. Please note that some of the Free Peoples cards that
+put the Special Hunt tiles in play have been used, and their                Shadow Strategy Cards
+corresponding Hunt tiles have to be inserted into the Hunt
+                                                                          Threats and Promises (#5)
+Pool once the Fellowship is placed on the Mordor Track.
+Consult this chart for creating the Event Card decks for this
+scenario:
+                                                                 The Breaking of the Fellowship • 9
+
+
+
+
+EVENT CARD DRAWING
+In the first Recover Action Dice and Draw Event Cards
+phase:
+—     The Free Peoples player draws four Event Cards.
+      The only restrictions that apply to these draws are
+      that at least one card must be drawn from each deck
+      and all cards must be drawn before looking at them.
+—     The Shadow player draws six Event Cards. The only
+      restrictions that apply to these draws are that at least
+      one card must be drawn from each deck and all cards
+      must be drawn before looking at them.
+In all the following Recover Action Dice and Draw Event
+Cards phases the normal rules are followed, and the hand
+limit is the same as in the normal game.
+
+
+
+MULTIPLAYER GAME
+All normal multiplayer rules apply to this scenario with the
+following addition:
+In the first Recover Action Dice and Draw Event Cards
+phase:
+—     The Free Peoples players draw two Event cards each.
+      The only restrictions that apply to these draws are
+      that at least one card, out of the total four, must be
+      drawn from each deck and all cards must be drawn
+      before looking at them.
+—     The Shadow players draw three Event cards each.
+      The only restrictions that apply to these draws are
+      that at least one card, out of the total six, must be
+      drawn from each deck and all cards must be drawn
+      before looking at them.
+In all the following Recover Action Dice and Draw Event
+Cards phases the normal rules are followed, and the hand
+limit is the same as in the normal multiplayer game.
+
+
+
+PLAYING THE GAME
+Once the game has been set up and the first Recover Action
+Dice and Draw Event Cards phase has been completed, the
+game is played exactly in the same way as the normal game.
+                  THE BREAKING
+                OF THE FELLOWSHIP
+                 A SCENARIO FOR WAR OF THE RING 1ST EDITION
+                WITH THE TWILIGHT OF THE THIRD AGE EXPANSION
+
+
+A SCENARIO BY
+ROBERTO DI MEGLIO &
+KRISTOFER BENGTSSON
+                                                                                 The Breaking of the Fellowship • 11
+
+
+
+
+TWILIGHT OF                                                    HUNT TILES
+                                                               As Gollum is the Guide, the Sméagol tiles can be left out of
+THE THIRD AGE                                                  the Hunt Pool.
+
+
+SCENARIO
+                                                               EVENT DECKS
+
+I
+  t is possible to play The Breaking of the Fellowship using
+                                                               Add the Expansion Event cards and replace some of the
+  1st Edition Rules and the Twilight of the Third Age
+                                                               base game cards in the Event decks as usual.
+  expansion (included in the Battles of the Third Age
+expansion set and as part of the Collector’s Edition).         Cards used or in play are the same as listed on page 8,
+                                                               except:
+In order to play The Breaking of the Fellowship with 1st
+Edition Rules you need to apply the following changes.         —     A Balrog is Come! (17E) is to be removed.
+                                                               —     Rage of the Dunlendings (11E) is to be removed.
+
+
+SETTING UP
+THE GAME
+
+T
+      he Setup is the same described on pages 4 and 5,
+      with the following exceptions:
+
+
+
+
+ISENGARD
+—     Place 2 Regular and 8 Hillmen (instead of 6 Regular
+      units) in Gap of Rohan.
+—     10 Regular units are available as reinforcements.
+
+
+
+FELLOWSHIP, COMPANIONS AND
+SHADOW MINIONS
+—     Galadriel is not in play and can be brought into the
+      game later, by following the normal rules.
+—     The Balrog is dead and is to be removed from the
+      game during setup.
+
+
+
+THE FACTIONS
+The Hillmen of Dunland faction begins the game in
+play, while the Ents of Fangorn and Corsairs of Umbar
+factions can be brought into the game following the normal
+rules.
+                  A game by ROBERTO DI MEGLIO, MARCO MAGGI and FRANCESCO NEPITELLO
+
+
+
+
+                                               THE BREAKING OF THE FELLOWSHIP
+                                           A Free Expansion for the War of the Ring boardgame
+
+                            Scenario Design KRISTOFER BENGTSSON and ROBERTO DI MEGLIO
+                                       Editing ROBERTO DI MEGLIO and FABRIZIO ROLLA
+                                                            Layout SIMONE PERUZZI
+                       Special Thanks to Alija Vila, Andrew Poulter, and Kevin Chapman for their input,
+                                     feedback, and above all their devotion to the game.
+
+
+
+                                                  WAR OF THE RING 2ND EDITION
+
+                Game Design ROBERTO DI MEGLIO, MARCO MAGGI and FRANCESCO NEPITELLO
+                                                                  Art JOHN HOWE
+                                         Art Direction & Graphic Design FABIO MAIORANA
+                                                            Sculptures BOB NAISMITH
+                                      Sculpture Design JOHN HOWE and MATTEO MACCHI
+                                                          Photos CHRISTOPH CIANCI
+                                     Production ROBERTO DI MEGLIO and FABRIZIO ROLLA
+
+
+Contributing Playtesters: Doug Adams, Kristofer Bengtsson, Kevin Chapman, Derek Coon, Andy Daglish, Caleb Diffell, Ugo Di Meglio, David Fristrom,
+Sergio Guerri, Kris Hall, Michael Hall, Mike Helba, Steve Hope, Christian Hrdlicka, Sean McCarthy, Marco Molin, Don Moody, Paolo Morescalchi, Steve
+       Owen, Christian Petersen, Dan Raspler, Alex Rockwell, Steve Sanders, Douglas Silfen, Matthias Staber, Marcello Taglioli, Renaud Verlaque.
+Second Edition Playtesters: Amado Angulo, Melanie Chapman, David Fortner, Tom Hanks, Peter Majek, David Morse, Luigi Pioto, Andrew Poulter,
+      Craig Rose, Ralf Schemmann, Glenn ‘Magic Geek’ Shanley, Alija Villa, Wes Wagner, Kevin Warrender, Kevin Wojtaszczyk, Chris Young.
+          Special Thanks to Kristofer Bengtsson, Kevin Chapman and Andrew Poulter for their continuous support to the clarification of the
+                                War of the Ring rules and their precious feedback, incorporated into this new edition.
+
+
+
+                         A Game Created, Published and Distributed Worldwide by ARES GAMES SRL
+
+
+
+
+                                  Via dei Metalmeccanici 16, 55041, Capezzano Pianore (LU), Italy
+                                                         www.aresgames.eu
+
+
+                      Middle-earth, The Hobbit, The Lord of the Rings, The War of the Ring, and the characters, items, events and places therein are trademarks or
+                      registered trademarks of The Saul Zaentz Company d/b/a Middle-earth Enterprises and are used under license by Sophisticated Games Ltd and their
+                      respective licensees. War of the Ring Boardgame ©2011 Ares Games Srl. ©2011 Sophisticated Games Ltd. Warning! Not suitable for children under
+                      36 months. Contains small parts. Choking hazard. Made in China. Retain this information for your records.
+

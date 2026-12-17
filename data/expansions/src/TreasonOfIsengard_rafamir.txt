@@ -1,0 +1,358 @@
+                      THE TREASON OF ISENGARD FAN EXPANSION
+
+
+
+
+          RAFAMIR’S
+
+                                                              v2.86b
+
+
+www.john-howe.com
+                  THE TREASON OF ISENGARD FAN EXPANSION
+
+
+
+
+THE TREASON OF ISENGARD OVERVIEW
+Every expansion reorders the War of the Ring chessboard to add new dynamism.
+The focus for this one is the middle of the map, centering on Orthanc, Rohan, and
+the middle stretch of the Fellowship’s quest. Reconceived abilities give Saruman,
+Treebeard, and Gollum added thematic flavor, and Gríma, Éowyn, and Faramir
+afford new options to each side. New Event cards enhance the theme or introduce
+new ways to help or hinder the Fellowship. Lastly, an optional rule for the first
+turn card draw is included to ensure variant cards see play.
+
+COMPONENTS
+The Treason of Isengard fan expansion includes the following print-and-play
+components (improvise minis or tokens for Éowyn, Faramir, and Gríma):
+   —       6 new Character Cards
+   —       1 Gríma special “Unwholesome Whisperings” card
+   —       1 Faramir special Event Card
+   —       1 Éowyn special Event Card
+   —       1 Gollum Hunt tile (use a blank spare token of the same size)
+   —       18 new Event Cards (9 each for the Free Peoples and Shadow)
+   —       1 alternate card for Treebeard when using Warriors of Middle-earth
+           and 2 alternate Gríma cards for use with Kings of Middle-earth
+The Treason of Isengard – A War of the Ring Fan Expansion                  NEW CHARACTERS
+
+
+
+
+       SARUMAN, TRAITOR TO THE WEST
+       This alternate version of Saruman imagines him as a duplicitous ally of the
+       Dark Lord, one whose energy is still focused on capturing the One Ring
+       for himself. If the Fellowship passes near his domain, his desire to possess
+       the Ring intensifies the Hunt. His ambitions remain hidden until he enters play
+       and adds Regulars in each Isengard Settlement. A versatile White Hand action
+       replaces the Voice of Saruman ability from the standard game, allowing him to
+       rapidly grow the might of Isengard or swiftly augment armies far from Orthanc.
+
+       Special Action Die
+       Saruman, Traitor to the West adds the Orthanc Die (see next page) to the
+       Shadow Action Dice Pool while he is in play, instead of a standard Action Die.
+
+       Special Abilities
+       Many Eyes in His Service. When required to allocate an Action die to the
+       Hunt, the Shadow player must allocate a second one if the Fellowship is in or
+       adjacent to a region containing an Isengard unit.
+       Great Wolves. As long as Orthanc is unconquered and not under siege, you
+       may use a White Hand result on Saruman’s special Orthanc Die to replace one
+       Isengard Regular unit in a free region with an Isengard Elite unit.
+
+v2.86                                                                                    2
+The Treason of Isengard – A War of the Ring Fan Expansion                     NEW CHARACTERS
+
+
+
+
+                                  ORTHANC DIE ICONS
+
+
+
+
+                     Eye          Event Character           White   White   White
+                                                            Hand    Hand    Hand
+                      ⚀             ⚁             ⚂          ⚃       ⚄       ⚅
+
+                A White Hand result may be used either to move or attack with an Army
+                containing an Isengard unit or, as long as Orthanc is not under siege, to
+                perform ONE of the following actions:
+           —         Use Saruman’s Great Wolves ability, or
+           —         Recruit one Isengard Regular in each Isengard Settlement, or
+           —         Replace two Isengard Regulars in Orthanc with two Elites, or
+           —         Play any Event card whose condition refers to Saruman or Isengard.
+
+       Note: Unlike standard Action dice, the Shadow player may not allocate the
+       Orthanc Die to the Hunt voluntarily, nor use it to fulfill effects requiring “any
+       Action die result,” nor change its result by using an Elven Ring.
+
+v2.86                                                                                       3
+The Treason of Isengard – A War of the Ring Fan Expansion                 NEW CHARACTERS
+
+
+
+
+       GRÍMA, FALSE COUNSELLOR
+       The Treason of Isengard expands the role of Gríma Wormtongue from
+       a situational Event card to a Shadow Character with a unique array of
+       subtle powers.
+       Special Abilities
+       Wormtongue. Similar to the namesake Event card, only an attack on Edoras
+       or Helm’s Deep, or the Fellowship’s or an appropriate Companion’s arrival in
+       either region, will activate Rohan.
+       Unwholesome Whisperings. Gríma begins the game on this special card
+       without the need to recruit him. Before each turn’s Action Resolution phase,
+       the Shadow player places Gríma’s figure on one of the card’s three locations
+       to show which of the available powers will be in effect.
+       When Rohan is “At War”, these effects cease. Gríma’s ultimate fate depends
+       on who controls Edoras: he either installs himself as master of the Golden Hall
+       or is banished for good, freeing Rohan to resist Isengard unconstrained.
+       Note: When playing with Kings of Middle-earth, flip Gríma’s Character card
+       and special powers card over to include minor modifications for playing with
+       that expansion.
+
+v2.86                                                                                    4
+The Treason of Isengard – A War of the Ring Fan Expansion                   NEW CHARACTERS
+
+
+
+
+       GOLLUM, GANGREL CREATURE
+       Drawing the Gollum special Hunt tile thwarts the Fellowship’s progress
+       and brings the Gangrel Creature into play in the region containing the Ring-
+       bearers. He grants a Hunt re-roll and stays close on their heels until Mordor.
+
+       TREEBEARD, OLDEST OF THE ENTS
+       Treebeard’s presence in the game intensifies the threat the Ents pose when
+       they attack Orthanc, allowing a re-roll (even on a success) and granting an
+       additional attack die for each ‘6’ rolled (up to a maximum of 3 extra dice).
+
+       FARAMIR, CAPTAIN OF GONDOR
+       If the Ring-bearers cross paths with Faramir in Ithilien, he can heal one
+       Corruption point or, if no big folk remain in the Fellowship, he may lead
+       the Ring-bearers on their onward journey into Mordor.
+
+       ÉOWYN, SHIELD-MAIDEN OF ROHAN
+       Bidden to defend Edoras, Éowyn cannot leave. However, disguised as
+       Dernhelm, she can emerge in battle alongside a Rohan Leader to make a
+       single, desperate attempt to seize victory from the jaws of defeat.
+v2.86                                                                                   5
+The Treason of Isengard – A War of the Ring Fan Expansion                   PREPARING TO PLAY
+
+
+
+
+       HOW TO SET UP THE EVENT DECKS
+       This expansion adds several cards and replaces a few familiar ones to align with
+       the theme of The Treason of Isengard. Follow these steps before play begins:
+       1. The Free Peoples:
+             • Remove Character Events “Mirror of Galadriel” and “Axe and Bow” and
+               the Strategy Event “Faramir’s Rangers” from their respective decks.
+             • Add “From Argonath to the Sea” to the Strategy deck.
+       2. The Shadow Armies:
+             • Remove Character Events “Wormtongue” and “Flocks of Crebain” and
+               Strategy Events “A New Power is Rising” and “Return to Valinor”.
+             • Add “Gathering of Orcs and Wolves”, “Laid Bare to the Enemy”, and “A
+               Veiling Shadow” to the Strategy deck.
+       3. This expansion’s Character Event cards bear a     symbol to more readily
+          identify them. They can be incorporated into the regular decks in two ways:
+             a.    Shuffle the new cards into each side’s Character Event deck, or
+             b. Temporarily set aside each side’s new Character Event cards and follow
+                the What Has It Got In Its Pocketses? setup on the next page. This will
+                boost the odds of new Character Event cards seeing play.
+v2.86                                                                                     6
+The Treason of Isengard – A War of the Ring Fan Expansion                 PREPARING TO PLAY
+
+
+
+
+       WHAT HAS IT GOT IN ITS POCKETSES?
+       WHIGIIP is an optional setup rule to help ensure this expansion’s new cards
+       see play. Instead of shuffling the new Character Event cards into each player’s
+       Character deck, each player follows this modified start of play instead.
+       1. Form the new Character Event cards bearing this icon    into a separate
+          8-card Free Peoples variant deck and a 6-card Shadow variant deck.
+       2. Draw a total of three Character Event cards: one card from the regular
+          Character Event deck and two from the variant deck.
+       3. Then, keep one, remove one from play, and shuffle one into your
+          Character deck together with the remaining cards from the variant deck.
+       4. Draw one Strategy Event card in the normal fashion.
+       5. Proceed with the first game turn.
+
+
+       VARIANT OPTIONS
+       Those wishing to play with fewer new Event cards may wish to use only those
+       indicated with a Rohan or Isengard icon on the next two pages. To play
+       with more cards, do not remove “Mirror of Galadriel” and “Flocks of Crebain”.
+
+v2.86                                                                                    7
+The Treason of Isengard – A War of the Ring Fan Expansion                     NEW EVENT CARDS
+
+
+
+
+       FREE PEOPLES EVENT CARDS
+                SARUMAN’S AMBITION replaces the less-used “Mirror of Galadriel” to evoke
+                Saruman’s fixation with finding the One Ring when it draws near.
+                HORSES OF THE RIDDERMARK adds a card to boost the Fellowship’s speed
+                through Rohan and makes a third route to Mordor worth considering.
+                I WALKED IN THIS LAND grants Strider extra speed in Rohan thanks to
+                knowledge gained while serving there under the name Thorongil.
+                FROM ARGONATH TO THE SEA replaces “Faramir’s Rangers” to represent
+                Gondor’s watchful resolve to defend its river frontier.
+                LONGBOTTOM LEAF introduces a healing card that relies on still having
+                Hobbit Companions in the Fellowship.
+                SAMWISE THE STOUTHEARTED acknowledges the crucial quality that allowed
+                Sam to be a Ring-bearer, not just Frodo’s inseparable companion.
+                A MIGHTY SHOT allows Legolas to influence the Hunt by eliminating a
+                pursuing Nazgûl.
+                BARUK KHAZÂD! replaces “Axe and Bow” to grant Gimli a unique ability to
+                absorb Hunt damage even when he is not the Guide.
+                WHERE THE GREY SHIPS LIE enables the Fellowship to trace a maritime route
+                to Mordor via the Grey Havens.
+
+v2.86                                                                                       8
+The Treason of Isengard – A War of the Ring Fan Expansion                      NEW EVENT CARDS
+
+
+
+
+       SHADOW EVENT CARDS
+                ILL NEWS IS AN ILL GUEST replaces the original “Wormtongue” Event card to
+                restrict Companions’ ability to activate the Free Peoples.
+                MISTY PASSES SHUT replaces the “Flocks of Crebain” Event card to pose an
+                additional hazard to the Fellowship if it journeys over the High Pass.
+                ORCS WITH STRANGE BADGES interferes with the Fellowship’s progress if it
+                encounters the forces of Isengard.
+                GATHERING OF WOLVES AND ORCS replaces the Strategy card “A New Power is
+                Rising” to bolster Saruman’s forces in a dynamic fashion.
+                LAID BARE TO THE ENEMY replaces the less-used “Return to Valinor” to put the
+                Free Peoples player’s Elven rings in jeopardy.
+                SLINKER AND STINKER adds a Hunt tile while the Fellowship is still journeying
+                to Mordor, potentially bringing a malevolent Gollum into play.
+                A VEILING SHADOW enables the Shadow player to conduct a combined attack
+                using two Armies in separate regions.
+                FOOL OF A TOOK! makes Peregrin’s presence in the Fellowship a potential
+                liability.
+                WE COULD HELP OURSELFS allows Gollum’s unpredictable agenda to shape
+                the Hunt Pool as the Ring-bearers proceed toward Mordor.
+
+v2.86                                                                                           9
+The Treason of Isengard – A War of the Ring Fan Expansion          COMBINING EXPANSIONS
+
+
+
+
+       PLAYING WITH LORDS OF MIDDLE-EARTH
+       The Treason of Isengard creates some unusual interactions with the Lords of
+       Middle-earth expansion, namely how Sméagol’s abilities and entry into play
+       interact with Gollum, Gangrel Creature and Faramir, Captain of Gondor.
+           —        If Gollum, Gangrel Creature is on the board when a Sméagol tile
+                    is drawn, remove him from play permanently and bring Sméagol
+                    into play per the normal rules.
+           —        “Henneth Annûn” may be used to add Faramir to the Fellowship
+                    even if Sméagol is the Guide, provided all other conditions are met.
+           —        If you add Faramir to the Fellowship when Gollum is the Guide,
+                    discard any subsequently drawn Sméagol tile and draw another.
+
+       Rules and Card Modifications
+           —        The Shadow player chooses which Elven Rings are removed from
+                    play by “Laid Bare to the Enemy”. They may still be recovered
+                    using the “Three Rings for the Elven-Kings” Event.
+           —        When “The Lore of the Elven Rings” is in play, its effect may be
+                    applied to the Orthanc die, same as any other Shadow Action dice.
+
+v2.86b
+The Treason of Isengard – A War of the Ring Fan Expansion             COMBINING EXPANSIONS
+
+
+
+
+       PLAYING WITH WARRIORS OF MIDDLE-EARTH
+       Alternate Treebeard
+       When playing The Treason of Isengard with the Warriors of Middle-earth
+       expansion, use the alternate Treebeard, Oldest of Ents card adapted to this
+       fan expansion instead of the Treebeard, Tree-herd card that comes with
+       Warriors of Middle-earth.
+
+       Rules and Card Modifications
+           —        A White Hand result on the Orthanc die also may be used to play
+                    any Dunlending Faction Event card.
+           —        “Where the Grey Ships Lie” remains out of play; instead add “The
+                    Western Way” to the Free Peoples Character Event deck.
+           —        The “Saruman is a Neighbour” Faction Event card is activated
+                    whenever the Shadow player uses a White Hand result to replace
+                    Isengard Regulars with Elites or to recruit Regulars in all Isengard
+                    Settlements.
+
+
+
+
+v2.86                                                                                      11
+The Treason of Isengard – A War of the Ring Fan Expansion        COMBINING EXPANSIONS
+
+
+
+
+       PLAYING WITH KINGS OF MIDDLE-EARTH
+       Alternate Gríma
+       Flip Gríma’s character card and the “Unwholesome Whisperings” card to
+       take advantage of abilities that affect Théoden’s corruption.
+
+       Rules and Card Modifications
+           —        “Laid Bare to the Enemy” remains out of play; replace “Return to
+                    Valinor” with the Kings of Middle-earth version of the card.
+           —        Corruption attempts with the Orthanc die may only target Théoden.
+           —        Awakening Théoden removes “Unwholesome Whisperings” from
+                    play (and Gríma as well).
+           —        Théoden counts as a Rohan Leader for “One That Goes Seeking
+                    Death”; if Awakened, he counts as a Companion as well.
+           —        Uglúk counts as an Isengard unit for “Many Eyes in His Service”,
+                    “Orcs With Strange Badges”, and “Saruman’s Ambition”.
+           —        “Ill News is an Ill Guest” does not block Sovereign movement.
+           —        Faramir and Éowyn lack Nation icons and cannot remove a
+                    Corruption tile nor remove a Corrupted Sovereign from play.
+
+v2.86b
+                   THE TREASON OF ISENGARD FAN EXPANSION
+
+
+
+
+ACKNOWLEDGEMENTS
+     Three things led to my creating The Treason of Isengard. First, I stumbled
+       upon a design for a full-fledged Gríma concept (thanks, Michael Hall!).
+      Then, when Lords of Middle-earth offered alternates for every character but
+  Saruman, I became interested in creating an alternate incarnation of Saruman,
+one imbued with an overwhelming desire to possess the One Ring for his own.
+And the third thing? While reading Tolkien’s trilogy to my daughter, I fell in love all
+over again with Rohan and its characters. As an avid War of the Ring player, I
+yearned to see Rohan account for more than just the first VPs to fall to the
+Shadow’s military onslaught (or the last VPs, depending on your style of play). I
+began to wonder, what small tweaks would the Event deck need to make sending
+the Fellowship through the Gap of Rohan a viable path and open up opportunities
+and dangers different from those encountered in a typical game?
+Paul Harding provided early inspiration, while encouragement and feedback from
+Andrew Poulter, Ralf Schemmann, Andrew Selby, and Roy Wiseman kept the
+embers alive. Special thanks to James Nelson and Jake McRae for rigorous playtests,
+Christopher Steinberg for his keen questions, and the indispensable Andrea Corcella
+for his proofing and sharp-eyed suggestions. But by far the greatest debt of thanks
+goes to Roberto, Francesco, and Marco, for planting the seeds of so many
+what ifs with their elegant game design. This fan expansion is an homage
+to their masterpiece.
+                 A WAR OF THE RING FAN EXPANSION
+
+
+
+
+RAFAMIR’S
+
+THE TREASON OF ISENGARD
+
+
+
+
+  Gotta have an Orthanc Die?            BUY ME A PINT?
+  email: rafamirdesigns@gmail.com   www.buymeacoffee.com/rafamir
+
