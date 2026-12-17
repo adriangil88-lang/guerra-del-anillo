@@ -1,0 +1,107 @@
+[
+ [
+  "Shadow Character Cards (KoME)",
+  "The Palantir of Minas Tirith",
+  "Card;Event;Character;Shadow;Init:1;#Promo2;KoME;"
+ ],
+ [
+  "Shadow Character Cards (KoME)",
+  "The West Has Failed",
+  "Card;Event;Character;Shadow;Init:1;#26;KoME;"
+ ],
+ [
+  "Shadow Character Cards (KoME)",
+  "Your Welcome Is Doubtful",
+  "Card;Event;Character;Shadow;Init:3;#25;KoME;"
+ ],
+ [
+  "Shadow Strategy Cards (KoME)",
+  "Denethor's Folly",
+  "Card;Event;Strategy;Shadow;Init:3;#3;KoME;"
+ ],
+ [
+  "Shadow Strategy Cards (KoME)",
+  "Threats and Promises",
+  "Card;Event;Strategy;Shadow;Init:3;#5;KoME;"
+ ],
+ [
+  "Shadow Strategy Cards (KoME)",
+  "The Palantir of Barad-Dur",
+  "Card;Event;Strategy;Shadow;Init:3;#25;KoME;"
+ ],
+ [
+  "Shadow Strategy Cards (KoME)",
+  "The King Is Revealed",
+  "Card;Event;Strategy;Shadow;Init:3;#18;KoME;"
+ ],
+ [
+  "Shadow Strategy Cards (KoME)",
+  "Return to Valinor",
+  "Card;Event;Strategy;Shadow;Init:3;#1;KoME;"
+ ],
+ [
+  "Shadow Strategy Cards (KoME)",
+  "Stormcrow",
+  "Card;Event;Strategy;Shadow;Init:3;#6;KoME;"
+ ],
+ [
+  "Shadow Strategy Cards (KoME)",
+  "Work of the Enemy",
+  "Card;Event;Strategy;Shadow;Init:3;#26;KoME;"
+ ],
+ [
+  "Free Peoples Character Cards (KoME)",
+  "House of the Stewards",
+  "Card;Event;Character;FreePeoples;Init:3;#23;KoME;"
+ ],
+ [
+  "Free Peoples Character Cards (KoME)",
+  "It Is Not So Dark Here",
+  "Card;Event;Character;FreePeoples;Init:2;#26;KoME;"
+ ],
+ [
+  "Free Peoples Character Cards (KoME)",
+  "Knowledge of the Seeing Stones",
+  "Card;Event;Character;FreePeoples;Init:4;#Promo1;KoME;"
+ ],
+ [
+  "Free Peoples Character Cards (KoME)",
+  "Aid in Time of Need",
+  "Card;Event;Character;FreePeoples;Init:4;#25;KoME;"
+ ],
+ [
+  "Free Peoples Strategy Cards (KoME)",
+  "Ever At Your Service",
+  "Card;Event;Strategy;FreePeoples;Init:4;#25;KoME;"
+ ],
+ [
+  "Free Peoples Strategy Cards (KoME)",
+  "King Brand's Men",
+  "Card;Event;Strategy;FreePeoples;Init:6;#19;KoME;"
+ ],
+ [
+  "Free Peoples Strategy Cards (KoME)",
+  "Dain Ironfoot's Guard",
+  "Card;Event;Strategy;FreePeoples;Init:3;#22;KoME;"
+ ],
+ [
+  "Free Peoples Strategy Cards (KoME)",
+  "Men of Little Villages",
+  "Card;Event;Strategy;FreePeoples;Init:4;#26;KoME;"
+ ],
+ [
+  "Free Peoples Strategy Cards (KoME)",
+  "Riders of Theoden",
+  "Card;Event;Strategy;FreePeoples;Init:3;#16;KoME;"
+ ],
+ [
+  "Free Peoples Strategy Cards (KoME)",
+  "Thranduil's Archers",
+  "Card;Event;Strategy;FreePeoples;Init:3;#24;KoME;"
+ ],
+ [
+  "Free Peoples Strategy Cards (KoME)",
+  "Wisdom of Elrond",
+  "Card;Event;Strategy;FreePeoples;Init:4;#8;KoME;"
+ ]
+]
