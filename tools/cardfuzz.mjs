@@ -38,7 +38,7 @@ for (let g = 0; g < N; g++) {
         if (f.guide && !f.members.includes(f.guide) && f.members.length && f.mordorStep < 0 && f.guide !== 'Gollum') V('CF-INV guía no está en la Comunidad', `${W} guía=${f.guide}`);
         for (const sd of ['FP', 'SH']) { const cd = c.cards[sd]; if ([...cd.hand, ...cd.discard, ...(c.table?.[sd] || [])].some((q) => !q || q.d === undefined)) V('CF-CARTA entrada vacía', `${W} ${sd}`); }
         // jugable tras el efecto: resolver picks pendientes al azar y comprobar que no hay interbloqueo
-        let m = 0; try { while ((c.pick || c.battle || c.fmv || c.huntPending || c.lome?.choose?.length) && m++ < 40 && !c.winner) { const w = actorOf(c); const l = legalActions(c, w); if (!l.length) { V('CF-DEAD interbloqueo tras el efecto', `${W} pick=${JSON.stringify(c.pick || null).slice(0, 100)}`); break; } apply(c, l[Math.floor(rnd() * l.length)]); } } catch (er) { V('CF-EXC resolviendo tras el efecto', `${W} ${String(er.message).slice(0, 140)}`); }
+        c.kome && (c.kome.discarding = null); let m = 0; try { while ((c.pick || c.battle || c.fmv || c.huntPending || c.lome?.choose?.length) && m++ < 40 && !c.winner) { const w = actorOf(c); const l = legalActions(c, w); if (!l.length) { V('CF-DEAD interbloqueo tras el efecto', `${W} pick=${JSON.stringify(c.pick || null).slice(0, 100)} w=${w} bw=${JSON.stringify(c.battle?.wait || null).slice(0, 200)} kp=${JSON.stringify([c.kome?.pending, c.kome?.discarding, !!c.fmv, !!c.huntPending])}`); break; } apply(c, l[Math.floor(rnd() * l.length)]); } } catch (er) { V('CF-EXC resolviendo tras el efecto', `${W} ${String(er.message).slice(0, 140)}`); }
       } } }
 }
 const never = keys.filter((k) => !runs.has(k));

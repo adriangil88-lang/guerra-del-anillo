@@ -104,7 +104,7 @@ Implementado (src/sieges.js + ganchos en engine3.js / game.js / cards.js / riven
 - Fichas Comunidad/Palantír (no con LoME): +1 ficha al entrar Aragorn Heredero / Gandalf el Blanco; separar Compañeros tras un dado de Personaje; Palantír: robo tras un Evento PL.
 - LoME: Gandalf el Gris (Guardián de Narya) muerto en asedio/salida → +1 Desesperación.
 **SIN FUENTE (marcado):** la distribución de las 6 caras del dado de Hazaña heroica no figura en el reglamento ni en las webs (sólo se ven 3 caras en la imagen); se usa [Impacto, Impacto, Impacto/Fallo, Moral, Sacrificio, Escudo] (`HF_FACES` en src/sieges.js).
-**No implementado (sin motor base):** KoME (Soberano Corrupto/Despertado) — el motor no incluye KoME; Guardianes Elrond/Galadriel en LoME no mueren en batalla en este motor.
+**KoME:** ver sección «Kings of Middle-earth» más abajo. **No implementado:** Guardianes Elrond/Galadriel en LoME no mueren en batalla en este motor.
 Verificación: `tools/siegetest.mjs` (24 pruebas dirigidas, incl. humano con pausas/reanudación), `tools/oracle11.mjs` (SIE-1..21, modelo independiente; SCEN=0 desactiva el asedio inyectado), oráculos 8/9/10 con `MODE=sieges`, `tools/siegesmoke.mjs`, fuzzhuman `MODE=sieges`. Mutación de sieges.js incluida en tools/mutate.mjs (BAT).
 
 ## The Fate of Erebor (oficial, PDF del mod DevKev: Cap. XIII del libro «Battle of Five Armies»)
@@ -113,3 +113,14 @@ Verificación: `tools/siegetest.mjs` (24 pruebas dirigidas, incl. humano con pau
 - Verificado: `tools/ereborTest.mjs` (33), oráculos 1–11 y fuzzhuman (plain/altEvents/lome/wome/sieges) con `WOTR_EREBOR=1`.
 - Hallazgos corregidos: Colinas de Hierro es Poblado en el juego base (FE + mod; el motor lo tenía sin asentamiento); «La Furia de los Dunlendinos» no capturaba el asentamiento enemigo vacío; ataque a Fortificación sin Nación (Valle FE) no aplicaba el «6» de la 1.ª ronda (oracle8 COM-2).
 - Pendiente FE: Gimli «Dwarven Lord» (LoME Council of Rivendell: empieza en Colinas de Hierro o Ered Luin); «Nuevas Ciudades» opcional (Ered Luin PL ciudad, Rhûn del Sur Sombra ciudad).
+
+
+## Kings of Middle-earth (KoME, mod DevKev + reglamento oficial)
+Activación: botón del menú (`opts.kome`) o `WOTR_KOME=1` en herramientas de auditoría. Código: `src/kome.js` + ganchos en game/engine2/3/4/cards/rivendell/ai.
+- Soberanos (Brand, Dáin, Denethor, Théoden, Thranduil): estados idle/awake/corrupt/gone, losetas de Reyes (2 en la reserva de Búsqueda), intento de Corrupción (dado Ojo de la Casilla), elección de loseta (kPick), Despertar con Alistar/dado Gobernante, retirada de losetas al avanzar la nación (kRemoveTile/kKeepTiles), retirada de Soberano corrupto (dado de Personaje).
+- Dados Gobernante (PL/Sombra) con descarte de un dado al final de la tirada; fichas Gobernante; segundas habilidades (Brand/Théoden/Dáin reclutan, Denethor roba extra, Thranduil Rey Elfo, Far-sighted, Uglúk «día y noche» +1 repetición de Caza).
+- Caudillos Oscuros (Serpiente Negra, Sombra de Mirkwood, Uglúk) como Lacayos terrestres; habilidades de combate (Ira Roja, Señor de los Murciélagos, Yo mando, Heredero de Bardo, Sombras en el Norte); debilidades de Soberano corrupto (reclutar); Mark of the White Hand (Abismo de Helm como fortaleza de Isengard).
+- Cartas: 11 sustituidas, 10 nuevas (ids 300–314), 5 cartas de combate nuevas. Corrección de base: descartes forzados de cartas persistentes (Locura de Denethor, Tom Bombadil, Un Poder Demasiado Grande, Palantír de Orthanc).
+- Sieges + KoME: Soberano corrupto en la región impide Hazaña heroica; Soberano despierto muerto en asedio/salida → +1 Desesperación; sin fichas Comunidad/Palantír.
+- Verificación: `kometest`(6) `komecards`(12) `komecombat`(4) `komefar`(5) `forcetest`(8) `kome2test`(partidas aleatorias), oráculos 1–5 con `WOTR_KOME=1` (sin violaciones tras adaptar oráculo 3/5 a los estados multi-paso KoME), cardfuzz y fuzzhuman con `WOTR_KOME=1` limpios.
+- Pendiente: variante de 3–4 jugadores (Corruptor), fichas de Desánimo opcionales, tablas de reemplazo de cartas LoME/WoME con KoME, FE+KoME (Brand/Dáin no se usan con FE).
