@@ -7,7 +7,7 @@ import { chooseAction, chooseAssign } from '../src/ai.js';
 const N = +process.argv[2] || 6, S0 = +process.argv[3] || 1, MODE = process.env.MODE || 'plain';
 const FPN = new Set(['E', 'D', 'N', 'R', 'G']); const sd = (n) => (FPN.has(n) ? 'FP' : 'SH');
 const viol = new Map(), cov = new Map(); const V = (id, m) => { const e = viol.get(id) || { n: 0, ex: [] }; e.n++; if (e.ex.length < 4) e.ex.push(m); viol.set(id, e); }; const hit = (k) => cov.set(k, (cov.get(k) || 0) + 1);
-const FACES = { FP: new Set(['char', 'muster', 'muster_army', 'event', 'will', 'army']), SH: new Set(['char', 'army', 'muster', 'muster_army', 'event', 'eye']) };
+const FACES = { FP: new Set(['char', 'muster', 'muster_army', 'event', 'will', 'army']), SH: new Set(['char', 'army', 'muster', 'muster_army', 'event', 'eye', 'wh']) };
 const owner = (st, r) => { const g = REG[r]; if (!g?.settlement) return null; return st.control?.[r] || (g.nation ? (FPN.has(g.nation) ? 'FP' : 'SH') : null); };
 for (let g = 0; g < N; g++) {
   const seed = S0 + g; let x = (seed * 104729 + 3) >>> 0;

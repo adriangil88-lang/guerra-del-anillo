@@ -87,7 +87,7 @@ export function minionRegions(st, k) {
 const realUnused = (st, s) => unused(st, s).filter((d) => !d.tok);
 const unused = (st, s) => st.dice[s].map((d, i) => ({ ...d, i })).filter((d) => !d.used);
 
-export const actorOf = (st) => (st.toi?.grimaChoose ? SH : st.kome?.pending ? SH : (st.kome?.offers?.length || st.kome?.power || st.kome?.extraDraw) && !st.battle && !st.pick ? FP : st.fmv && !st.battle ? st.fmv.side : st.forgoil && !st.battle ? SH : st.huntPending ? (st.huntPending.actor || FP) : st.lome?.choose?.length ? st.lome.choose[0].side : st.pick ? st.pick.side : st.battle?.wait ? st.battle.wait.side : st.imm && !st.battle ? st.imm.side : st.phase === 'assign' ? SH : st.toAct);
+export const actorOf = (st) => (st.toi?.grimaChoose && !st.battle && !st.pick ? SH : st.kome?.pending ? SH : (st.kome?.offers?.length || st.kome?.power || st.kome?.extraDraw) && !st.battle && !st.pick ? FP : st.fmv && !st.battle ? st.fmv.side : st.forgoil && !st.battle ? SH : st.huntPending ? (st.huntPending.actor || FP) : st.lome?.choose?.length ? st.lome.choose[0].side : st.pick ? st.pick.side : st.battle?.wait ? st.battle.wait.side : st.imm && !st.battle ? st.imm.side : st.phase === 'assign' ? SH : st.toAct);
 // «Mover Nazgûl y Siervos»: uno, varios o todos con un solo dado. Nazgûl y Rey Brujo (vuelan): a cualquier región salvo baluarte PL no sitiado por la Sombra.
 // Siervos sin vuelo (Boca de Sauron, Gothmog; Nivel 3): hasta su Nivel en regiones, ignorando ejércitos enemigos; no salen ni entran en baluarte propio sitiado.
 const FLY = ['rey', 'jefe'], WALK = { boca: 3, bocaN: 3, gothmog: 3, serp: 2, mirk: 3, ugl: 2 };
@@ -140,7 +140,7 @@ export function legalActions(st, s = st.toAct) {
   if (st.kome?.power && !st.battle && !st.pick) return s === FP ? komePowerActs(st) : [];
   if (st.kome?.extraDraw && !st.battle && !st.pick) return s === FP ? [...['strat', 'char'].filter((dk) => st.cards.FP[dk].length).map((deck) => ({ t: 'kDraw', deck })), { t: 'kDraw', deck: null }] : [];
   if (st.kome?.offers?.length && !st.battle && !st.pick) return s === FP ? [{ t: 'kRemoveTile', who: st.kome.offers[0] }, { t: 'kKeepTiles', who: st.kome.offers[0] }] : [];
-  if (st.toi?.grimaChoose && !st.battle) return s === SH ? TT.GRIMA_LOCS.map(([loc]) => ({ t: 'toiGrima', loc })) : [];
+  if (st.toi?.grimaChoose && !st.battle && !st.pick) return s === SH ? TT.GRIMA_LOCS.map(([loc]) => ({ t: 'toiGrima', loc })) : [];
   if (st.kome?.pending && !st.battle) return s === SH ? st.kome.pending.drawn.map((t, i) => ({ t: 'kPick', i, v: t.v, king: !!t.king })) : []; // KoME: la Sombra elige la loseta de Corrupción
   if (st.kome?.discarding && !st.battle && !st.pick) { const d = st.kome.discarding; if (s !== d) return []; // KoME: descarte de un dado al final de la tirada
     return st.dice[d].map((x, i) => ({ ...x, i })).filter((x) => !x.used && (d === FP || x.ruler || x.f !== 'eye')).map((x) => ({ t: 'kdiscard', die: x.i })); }
