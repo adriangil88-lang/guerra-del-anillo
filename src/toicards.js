@@ -74,10 +74,9 @@ const TABLE = [
     text: 'EVENTO: Juégala si la Comunidad está en el paso 1 o más de la Senda de la Comunidad. La loseta «Gollum» entra en juego: añádela a la Reserva de Caza. COMBATE "Uno para el Señor Oscuro".',
     ok: (st) => st.fellowship.progress >= 1 && !st.toi?.gangrelAdded && !st.toi?.gangrel, run: (st) => { st.hunt.pool.push({ gangrel: true, v: 0 }); st.toi.gangrelAdded = true; } },
   { k: 'help', side: SH, deck: 'char', title: 'Podríamos ayudarnos nosotros mismos', init: 4, combat: 'Esta es mi hora', impl: true,
-    text: 'EVENTO: Juégala si la Comunidad está en el paso 1 o más. Tira 3 dados (+1 a cada uno si Gollum es el Guía o la Criatura está en juego); roba una loseta de Caza por cada 6; puedes descartar las que no sean Ojo; por cada 1 sin modificar el jugador PL puede robar una loseta y hacer lo mismo. Las no descartadas vuelven a la Reserva de Caza. (Heurística: la Sombra descarta las losetas de daño ≤1, el PL las de daño ≥2.)',
+    text: 'EVENTO: Juégala si la Comunidad está en el paso 1 o más. Tira 3 dados (+1 a cada uno si Gollum es el Guía o la Criatura está en juego); roba una loseta de Caza por cada 6; puedes descartar las que no sean Ojo; por cada 1 sin modificar el jugador PL puede robar una loseta y hacer lo mismo. Las no descartadas vuelven a la Reserva de Caza. (Elige el bando que roba cada loseta.)',
     ok: (st) => st.fellowship.progress >= 1 && st.fellowship.mordorStep < 0, run: (st) => { const f = st.fellowship; const b = (f.guide === 'Gollum' || st.toi?.gangrel) ? 1 : 0; let sixes = 0, ones = 0; for (let i = 0; i < 3; i++) { const d = roll(st); if (d === 1) ones++; if (Math.min(6, d + b) === 6 || d === 6) sixes++; }
-      const handle = (side) => { const t = drawTile(st); const keep = t.v === 'eye' || (side === SH ? (typeof t.v === 'number' && t.v >= 2) : (typeof t.v === 'number' && t.v <= 1)); if (keep) { st.hunt.used = st.hunt.used.filter((x) => x !== t); st.hunt.pool.push(t); } }; // las no descartadas vuelven a la Reserva
-      for (let i = 0; i < sixes; i++) handle(SH); for (let i = 0; i < ones; i++) handle(FP); } },
+      const q = [...Array(sixes).fill(SH), ...Array(ones).fill(FP)]; CHAIN.tHelp(st, { q }, 'next'); } },
 ];
 const ARGONATH = ['Bosque de Druadan', 'Osgiliath', 'Pelargir'];
 const minionCount = (st) => Object.keys(st.minions || {}).filter((k) => st.minions[k]).length;
@@ -139,6 +138,10 @@ export function afterDeclare(st, from, to) { if (!st.toi?.on || !from) return;
   if (onSH(st, TI.misty) && pathRegions(st, from, to).includes('Paso Alto')) SP(st, SH, 'Los pasos se cierran en la niebla: ¿descartar la carta para robar una loseta de Caza extra?', [{ id: 'si', label: 'Sí, robar loseta' }, { id: 'no', label: 'No' }], 'tMisty', {});
   if (onTblS(st, 'char', TI.ships)) { const path = pathRegions(st, from, to), gh = 'Puertos Grises';
     if ((path.slice(0, -1).includes(gh)) && (M.settlementOwner(st, gh) === SH || (st.besieged?.[gh] && M.sideUnits(st, gh, SH) > 0))) forceHunt(st, { hits: 1, interactive: true }); } }
+CHAIN.tHelp = (st, d, id) => { // id: 'next' | 'disc' | 'keep' (sobre la loseta d.tile)
+  if (id === 'disc' && d.tile) d.tile = null; else if (d.tile) { st.hunt.used = st.hunt.used.filter((x) => x !== d.tile); st.hunt.pool.push(d.tile); d.tile = null; } // las no descartadas vuelven a la Reserva
+  while (d.q.length) { const side = d.q.shift(); const t = drawTile(st); d.tile = t; if (t.v === 'eye') { st.hunt.used = st.hunt.used.filter((x) => x !== t); st.hunt.pool.push(t); d.tile = null; continue; } // Ojo no se puede descartar
+    SP(st, side, `Podríamos ayudarnos: loseta de Caza (${t.v}${t.reveal ? ', Revelar' : ''}). ¿Descartarla?`, [{ id: 'disc', label: 'Descartar' }, { id: 'keep', label: 'Devolver a la Reserva' }], 'tHelp', d); return; } };
 CHAIN.tHorses = (st, d, id) => { if (!REG[st.fellowship.region].adj.includes(id)) return; E4.moveFellowship(st, { to: id, noHunt: !!st.pol.R.active, interactive: true }); };
 CHAIN.tMisty = (st, d, id) => { if (id !== 'si') return; const T = st.table?.SH || []; const k = T.findIndex((x) => x.d === 'char' && x.i === TI.misty); if (k < 0) return; st.cards.SH.discard.push(T.splice(k, 1)[0]);
   const t = drawTile(st), f = st.fellowship;

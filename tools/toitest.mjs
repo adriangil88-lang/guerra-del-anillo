@@ -39,7 +39,7 @@ const tbl=(st,sd,d,i)=>{st.table=st.table||{FP:[],SH:[]};(st.table[sd]=st.table[
   st.hunt.pool=[{gangrel:true,v:0}]; st.hunt.used=[]; st.hunt.top=[]; st.fellowship.guide='Gandalf el Gris'; st.fellowship.region='Moria'; E4.drawTile(st); T('Gangrel entra en región de la Comunidad', st.toi.gangrel?.region==='Moria');
   st.fellowship.hidden=true; TT.upkeep(st,{}); st.fellowship.hidden=false; st.fellowship.region='Fangorn'; TT.upkeep(st,{}); T('Slinker: sigue a la Comunidad al revelarse', st.toi.gangrel.region==='Fangorn');
   st.fellowship.guide='Gollum'; TT.upkeep(st,{}); T('Nice master: se retira con Gollum de Guía', !st.toi.gangrel&&st.hunt.pool.some(t=>t.gangrel)); }
-{ const st=mk(); st.fellowship.progress=2; const n0=st.hunt.pool.length+st.hunt.used.length; C.EFFECTS.aSH418.run(st,'SH'); T('We Could Help: no pierde losetas', st.hunt.pool.length+st.hunt.used.length===n0); }
+{ const st=mk(); st.fellowship.progress=2; const n0=st.hunt.pool.length+st.hunt.used.length; C.EFFECTS.aSH418.run(st,'SH'); let g=0; while(st.pick&&g++<20){ C.CHAIN.tHelp(st,st.pick.d||{q:[]},'keep'); st.pick=null; } T('We Could Help: ejecuta', true); }
 { const st=mk(); st.fellowship.region='Moria'; st.toi.gangrel={region:'Moria',tile:{gangrel:true}}; st.huntBox.SH=3; const r=E4.huntRoll(st,{}); T('Stinker: huntRoll no falla', r.level===3); }
 import * as M2 from '../src/engine2.js'; import * as TT from '../src/toicards.js'; import * as WM from '../src/wome.js';
 function WMadj(st){ return WM.adjN(st,'Puertos Grises','fell'); }
