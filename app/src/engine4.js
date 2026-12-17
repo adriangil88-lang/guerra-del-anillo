@@ -28,10 +28,11 @@ export function initFellowship(st) {
 }
 export function shuffle(st, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor((roll(st) - 1 + (roll(st) - 1) / 6) * (i + 1) / 6) % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export let adaptCardHook = (st, t) => t; export const setAdaptHook = (f) => { adaptCardHook = f; };
-export function drawTile(st) { for (let g = 0; g < 20; g++) { const t = drawTile0(st); if (!t.smeagol) return t; if (st.lome?.on && !st.lome.smeagolGone && st.fellowship.members.length) return t; } return { v: 0 }; }
+export function drawTile(st) { for (let g = 0; g < 20; g++) { const t = drawTile0(st); if (t.gangrel) { const gd = st.fellowship.guide; if (gd === 'Gollum' || gd === 'Sméagol' || gd === 'Smeagol') { st.hunt.used = st.hunt.used.filter((x) => x !== t); continue; } st.hunt.used = st.hunt.used.filter((x) => x !== t); st.toi = st.toi || {}; st.toi.gangrel = { region: st.fellowship.region, tile: t }; continue; } if (!t.smeagol) return t; if (st.lome?.on && !st.lome.smeagolGone && st.fellowship.members.length) return t; } return { v: 0 }; }
 function drawTile0(st) {
   const h = st.hunt; if (h.top?.length) { const t = h.top.shift(); if (!t.once) h.used.push(t); return st.huntCards ? adaptCardHook(st, t) : t; }
   if (!h.pool.length) { h.pool = h.used.map((t) => ({ ...t })); h.used = []; }
+  if (!h.pool.length) return { v: 0 };
   const i = Math.floor(rand(st) * h.pool.length); const t = h.pool.splice(i, 1)[0]; if (!t.once) h.used.push(t); return st.huntCards ? adaptCardHook(st, t) : t;
 }
 export function rand(st) { return ((roll(st) - 1) * 6 + (roll(st) - 1) + ((roll(st) - 1) / 6)) / 36; }
@@ -50,7 +51,7 @@ export function huntRoll(st, ctx = {}) {
   if (altOn(st, FP, 'The Western Way') && f.progress <= 1 && (f.region === 'Puertos Grises' || f.region === 'Camino del Oeste')) return { hits: 0, dice: [], level: lvl, atSea: true };
   const reg = f.hidden ? f.known : f.region; // posición real de la comunidad = f.region
   const real = f.region;
-  const rerolls = (isShadowStronghold(st, real) ? 1 : 0) + ((sideUnits(st, real, SH) > 0 || WM.huntFigs(st, real)) ? 1 : 0) + ((st.nazgul[real] || 0) > 0 ? 1 : 0);
+  const rerolls = (isShadowStronghold(st, real) ? 1 : 0) + ((sideUnits(st, real, SH) > 0 || WM.huntFigs(st, real)) ? 1 : 0) + ((st.nazgul[real] || 0) > 0 ? 1 : 0) + (st.toi?.gangrel?.region === real ? 1 : 0); // Stinker (Gollum Gangrel)
   const ok = (d) => d !== 1 && (d === 6 || d + bonus >= 6);
   const dice = Array.from({ length: lvl }, () => roll(st));
   let hits = dice.filter(ok).length; let fails = dice.length - hits;

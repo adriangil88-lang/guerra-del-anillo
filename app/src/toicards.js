@@ -70,6 +70,14 @@ const TABLE = [
     text: 'EVENTO: Juégala si la Comunidad (oculta) está en un Asentamiento de Rohan. Mueve la Comunidad una región como en un movimiento normal; si Rohan está Activa no se hace tirada de Caza. COMBATE "Golpe mortal". (Variante «separar Compañeros +2 regiones»: no implementada.)',
     ok: (st) => st.fellowship.hidden && st.fellowship.mordorStep < 0 && REG[feR(st)].nation === 'R' && !!REG[feR(st)].settlement && REG[feR(st)].settlement !== 'fort' && st.fellowship.members.length > 0,
     run: (st) => { const f = st.fellowship; const o = REG[f.region].adj.filter((r) => !(M.settlementOwner(st, r) === SH && REG[r].settlement && M.sideUnits(st, r, SH) > 0)).map((r) => ({ id: r, label: `Mover la Comunidad a ${r}` })); if (o.length) SP(st, FP, 'Caballos de la Marca: ¿adónde se mueve la Comunidad?', o, 'tHorses', {}); } },
+  { k: 'slinker', side: SH, deck: 'char', title: 'Escurridizo y Apestoso', init: 3, combat: 'Uno para el Señor Oscuro', impl: true,
+    text: 'EVENTO: Juégala si la Comunidad está en el paso 1 o más de la Senda de la Comunidad. La loseta «Gollum» entra en juego: añádela a la Reserva de Caza. COMBATE "Uno para el Señor Oscuro".',
+    ok: (st) => st.fellowship.progress >= 1 && !st.toi?.gangrelAdded && !st.toi?.gangrel, run: (st) => { st.hunt.pool.push({ gangrel: true, v: 0 }); st.toi.gangrelAdded = true; } },
+  { k: 'help', side: SH, deck: 'char', title: 'Podríamos ayudarnos nosotros mismos', init: 4, combat: 'Esta es mi hora', impl: true,
+    text: 'EVENTO: Juégala si la Comunidad está en el paso 1 o más. Tira 3 dados (+1 a cada uno si Gollum es el Guía o la Criatura está en juego); roba una loseta de Caza por cada 6; puedes descartar las que no sean Ojo; por cada 1 sin modificar el jugador PL puede robar una loseta y hacer lo mismo. Las no descartadas vuelven a la Reserva de Caza. (Heurística: la Sombra descarta las losetas de daño ≤1, el PL las de daño ≥2.)',
+    ok: (st) => st.fellowship.progress >= 1 && st.fellowship.mordorStep < 0, run: (st) => { const f = st.fellowship; const b = (f.guide === 'Gollum' || st.toi?.gangrel) ? 1 : 0; let sixes = 0, ones = 0; for (let i = 0; i < 3; i++) { const d = roll(st); if (d === 1) ones++; if (Math.min(6, d + b) === 6 || d === 6) sixes++; }
+      const handle = (side) => { const t = drawTile(st); const keep = t.v === 'eye' || (side === SH ? (typeof t.v === 'number' && t.v >= 2) : (typeof t.v === 'number' && t.v <= 1)); if (keep) { st.hunt.used = st.hunt.used.filter((x) => x !== t); st.hunt.pool.push(t); } }; // las no descartadas vuelven a la Reserva
+      for (let i = 0; i < sixes; i++) handle(SH); for (let i = 0; i < ones; i++) handle(FP); } },
 ];
 const ARGONATH = ['Bosque de Druadan', 'Osgiliath', 'Pelargir'];
 const minionCount = (st) => Object.keys(st.minions || {}).filter((k) => st.minions[k]).length;
@@ -77,7 +85,7 @@ CHAIN.tBadges = (st, d, id) => { const f = st.fellowship; if (id === 'ask') { st
   if (id !== '-' && REG[f.region].adj.includes(id)) { f.region = id; if (!f.hidden) f.known = id; } };
 CHAIN.tBack = (st, d, id) => { st.pol[id].step = Math.min(3, st.pol[id].step + 1); };
 TOI.push(...TABLE);
-export function upkeep(st, a) { if (!st.toi?.on) return; grimaFate(st);
+export function upkeep(st, a) { if (!st.toi?.on) return; grimaFate(st); gangrelUpkeep(st);
   const T = st.table; if (!T) return; const drop = (s, d, i) => { const k = (T[s] || []).findIndex((x) => x.d === d && x.i === i); if (k >= 0) st.cards[s].discard.push(T[s].splice(k, 1)[0]); };
   if (!inFel(st, 'Gimli')) drop(FP, 'char', TI.baruk);
   if (st.fellowship.guide !== 'Gollum' && (T.FP || []).some((x) => x.d === 'char' && x.i === TI.samwise)) { /* Samwise sigue en mesa; solo se usa con Gollum de Guía */ }
@@ -95,6 +103,10 @@ for (const c of TOI) { const id = TI[c.k], key = `a${c.side}${id}`;
 // Mazos: sustituciones (original → nueva) solo si la nueva está implementada. [lado, mazo, índice original, k nueva]
 const REPL = [[FP, 'char', 2, 'ambition'], [FP, 'char', 12, 'baruk'], [FP, 'strat', 23, 'argonath'], [SH, 'char', 0, 'illnews'], [SH, 'char', 15, 'misty'], [SH, 'strat', 17, 'gathering'], [SH, 'strat', 5, 'laidbare']];
 const EXTRA = ['horses', 'walked', 'longbottom', 'samwise', 'shot', 'ships', 'badges', 'slinker', 'fool', 'help', 'veiling'];
+// Gollum, Criatura Gangrel: Slinker (mueve al aparecer la Comunidad) y Nice master (se retira)
+function gangrelUpkeep(st) { const g = st.toi.gangrel, f = st.fellowship; const wasH = st.toi.prevHidden; st.toi.prevHidden = f.hidden; if (!g) return;
+  if (f.mordorStep >= 0 || f.guide === 'Gollum' || f.guide === 'Sméagol') { st.hunt.pool.push(g.tile); st.toi.gangrel = null; st.toi.gangrelAdded = false; return; }
+  if (wasH && !f.hidden && f.region !== g.region) { const rg = REG[f.region]; if (!(rg.settlement && ['C', 'B'].includes(rg.settlement) && M.settlementOwner(st, f.region) === FP && (rg.nation && ['E', 'D', 'N', 'R', 'G'].includes(rg.nation)))) g.region = f.region; } }
 // Gríma, Falso Consejero + Unwholesome Whispering
 export const GRIMA_LOCS = [['Meduseld', 'Meduseld (Consejos Cobardes): Rohan pasiva solo avanza 1 paso con Voluntad del Oeste o Evento'], ['Edoras', 'Edoras (Voluntad del Rey Théoden): sin dados de Ejército para sacar tropas de Rohan de Edoras'], ['Orthanc', 'Orthanc (Hechizos de Saruman): con Saruman en juego, sin cartas de Combate en la 1.ª ronda de una batalla en Rohan (salvo Compañero)']];
 export const grimaOn = (st) => !!st.toi?.grima?.on;
