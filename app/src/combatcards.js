@@ -50,6 +50,11 @@ export const COMBAT = {
   'El daño de Durin': { req: (c) => c.durinOk, fx: () => ({ durin: 1 }) },
   'Resistencia valiente': { req: (c) => c.companionsHere > 0, fx: (c) => ({ [c.mySlot === 'A' ? 'maxD' : 'maxA']: Math.max(1, Math.min(5, c.opp.units) - c.companionsHere) }) },
 };
+COMBAT['El estandarte del rey'] = { req: (c) => c.bannerOpts > 0, fx: (c) => ({ noLeadEnemy: 1, leadLossSelf: c.bannerLead || 0 }) };
+COMBAT['Hay esperanza de victoria'] = { req: (c) => c.sovNonCorrupt > 0, fx: () => ({ leadMod: 1, hope: 1 }) };
+COMBAT['Como un dios de antaño'] = { req: (c) => c.sovAwake.length > 0, fx: (c) => ({ godOld: c.sovAwakeLead }) };
+COMBAT['Su poder crece'] = { req: (c) => c.sovAll > 0, fx: (c) => (c.sovCorrupt > 0 ? own(c, 1) : { modA: 1, modD: 1 }) };
+COMBAT['La batalla es vana'] = { req: (c) => c.nazLead2 >= 1, fx: (c) => ({ vain: Math.min(5, c.nazLead2) }) };
 const own = (c, v) => ({ [c.mySlot === 'A' ? 'modA' : 'modD']: v });
 const limit = (c, n) => ({ [c.mySlot === 'A' ? 'maxD' : 'maxA']: n });
 export const combatName = (s, card) => card.i >= 100 ? ALT_COMBAT_NAME[CT[cardKey(s, card.d, card.i)]?.title] : (CT[cardKey(s, card.d, card.i)]?.text.match(/COMBATE "([^"]+)"/) || [])[1];

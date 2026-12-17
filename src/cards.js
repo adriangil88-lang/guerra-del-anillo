@@ -536,6 +536,8 @@ const forceDice = (mine) => mine.filter((x) => !x.sp && !x.tok && x.f !== 'eye')
 export function tableForceActs(st, s, mine) { const out = []; const dice = forceDice(mine); if (!dice.length) return out;
   const ringOk = st.rings[s] > 0 && !st.ringUsed[s] && st.kome?.tokenTurn !== st.turn;
   if (s === FP) {
+    if (st.kome?.on && KM.ywd(st)) for (const d of dice) if (d.f === 'will' || (d.f === 'char' && KM.idle(st).some((w) => Object.keys(st.comp || {}).some((n) => st.comp[n].region === st.kome.sov[w].region)))) out.push({ t: 'tblForce', die: d.i, d: 'char', i: 210, cs: SH });
+    if (st.kome?.on && onTblSH(st, 'strat', 213)) for (const d of dice) { if (d.f === 'will') out.push({ t: 'tblForce', die: d.i, d: 'strat', i: 213, cs: SH }); else if (ringOk) out.push({ t: 'tblForce', die: d.i, d: 'strat', i: 213, cs: SH, ring: true }); }
     const mt = st.kome?.on ? (st.kome.sov.Denethor.region || 'Minas Tirith') : 'Minas Tirith';
     if (onTblSH(st, 'strat', 8)) for (const d of dice) if (d.f === 'will' || isGandalfOrAragorn(st, mt, st.kome?.on ? ['Boromir'] : [])) out.push({ t: 'tblForce', die: d.i, d: 'strat', i: 8, cs: SH });
     if (onTblSH(st, 'char', 4)) for (const d of dice) { if (d.f === 'will') out.push({ t: 'tblForce', die: d.i, d: 'char', i: 4, cs: SH }); else if (ringOk) out.push({ t: 'tblForce', die: d.i, d: 'char', i: 4, cs: SH, ring: true }); }
@@ -561,7 +563,7 @@ const kWrap = (key, ke, skipErebor = false) => { const b = EFFECTS[key]; const o
   b.ok = (st, s) => (on(st) ? ke.ok(st, s) : ok0(st, s));
   b.opts = (st, s) => (on(st) ? (ke.opts ? ke.opts(st, s) : []) : (opts0 ? opts0(st, s) : []));
   b.run = (st, s, ch) => (on(st) ? ke.run(st, s, ch) : run0(st, s, ch)); };
-const kTiles = (st, who) => { const s = st.kome.sov[who]; return s.st === 'idle' && s.tiles.length > 0; };
+const kTiles = (st, who) => { const s = st.kome.sov[who]; return s.st === 'idle' && s.tiles.length > 0 && !KM.ywd(st); };
 const kTileOpt = (who, nm) => ({ id: 'tile', label: `Descartar al azar una loseta de Corrupción oculta de ${nm || who} (vuelve a la reserva de Caza)` });
 CHAIN.kTileRet = (st, d, id) => { KM.returnTile(st, d.who, +id); };
 function kTilePick(st, who) { const s = st.kome.sov[who]; if (!s.tiles.length) return; SP(st, FP, `Mira las losetas de Corrupción de ${who} y devuelve una a la reserva de Caza`, s.tiles.map((t, i) => ({ id: String(i), label: KM.tileLabel(t) })), 'kTileRet', { who }); }
@@ -586,7 +588,7 @@ kWrap('cSH13', { ok: (st) => !!st.comp?.Boromir && REG[st.comp.Boromir.region].n
   run: (st, s, ch) => { if (ch === 'tile') KM.removeCorruptionTile(st, 'Denethor'); else { const r = st.comp.Boromir.region; const k = ch ? ch.split('|')[1] : best(st, 'G'); place(st, 'G', r, k); } drawFrom(st, FP, 'strat'); drawFrom(st, FP, 'strat'); } });
 // La Sabiduría de Elrond: activar y avanzar una Nación PL, o mirar las losetas de un Soberano no corrupto y devolver una
 kWrap('eSH2', { ok: () => true,
-  opts: (st) => [...['E', 'D', 'N', 'R', 'G'].filter((n) => st.pol[n].step > 0).map((n) => ({ id: 'nat|' + n, label: `Activar y avanzar 1 casilla a ${n}` })), ...KM.idle(st).filter((w) => st.kome.sov[w].tiles.length).map((w) => ({ id: 'look|' + w, label: `Mirar las losetas de Corrupción de ${w} y devolver una` }))],
+  opts: (st) => [...['E', 'D', 'N', 'R', 'G'].filter((n) => st.pol[n].step > 0).map((n) => ({ id: 'nat|' + n, label: `Activar y avanzar 1 casilla a ${n}` })), ...KM.idle(st).filter((w) => st.kome.sov[w].tiles.length && !KM.ywd(st)).map((w) => ({ id: 'look|' + w, label: `Mirar las losetas de Corrupción de ${w} y devolver una` }))],
   run: (st, s, ch) => { if (ch?.startsWith('look|')) return kTilePick(st, ch.slice(5)); const n = ch ? ch.split('|')[1] : ['E', 'D', 'N', 'R', 'G'].filter((x) => st.pol[x].step > 0).sort((a, b) => st.pol[a].step - st.pol[b].step)[0]; if (n) M.politicalAdvance(st, n, 1, true); } });
 // Retorno a Valinor: también si hay un Soberano PL corrupto; con 2 o más corruptos, impacto con 5+
 const rvOk = EFFECTS.ePL5.ok, rvRun = EFFECTS.ePL5.run;
@@ -622,3 +624,76 @@ const KM_TXT = {
   ePL21: ['El Rey Es Descubierto', 'EVENTO: Juégala si Aragorn o Denethor están en juego. Recluta cinco unidades Regulares de Sauron y un Nazgûl en Minas Morgul, más un Regular de Sauron o un Nazgûl por cada Soberano Despierto en juego. COMBATE "Asalto implacable".'] };
 const KM_ORIG = {}; for (const k of Object.keys(KM_TXT)) KM_ORIG[k] = { title: CT[k].title, text: CT[k].text };
 export function setKomeText(on, erebor) { for (const k of Object.keys(KM_TXT)) { if (erebor && (k === 'eSH7' || k === 'eSH21')) { CT[k].kome = false; continue; } CT[k].title = on ? KM_TXT[k][0] : KM_ORIG[k].title; CT[k].text = on ? KM_TXT[k][1] : KM_ORIG[k].text; CT[k].kome = !!on; } }
+
+// ======================================================================
+// Kings of Middle-earth: 10 cartas nuevas (5 PL + 5 Sombra, incl. 2 promo). Se añaden a los mazos con opts.kome. Ids 200+.
+// ======================================================================
+import { ALT_COMBAT_NAME } from './altcombat.js';
+export const KM_ID = { aid: 200, ever: 201, dark: 202, men: 203, seeing: 204, welcome: 210, failed: 211, work: 212, palBD: 213, palMT: 214 };
+const ywd = (st) => onTblSH(st, 'char', KM_ID.welcome), pbd = (st) => onTblSH(st, 'strat', KM_ID.palBD);
+const sovRegion = (st, w) => (st.kome.sov[w].st === 'awake' ? st.comp[w]?.region : st.kome.sov[w].region);
+const NATS = ['E', 'D', 'N', 'R', 'G'];
+// --- PL ---
+CHAIN.kAid = (st, d, id) => { KM.awakenHere(st, id, st.kome.sov[id].region); };
+CONT.kAid = (st) => { const o = KM.idle(st).filter((w) => Object.keys(st.comp || {}).some((n) => st.comp[n].region === st.kome.sov[w].region && n !== w)).map((w) => ({ id: w, label: `Despertar a ${w} en ${st.kome.sov[w].region}` }));
+  if (o.length === 1) CHAIN.kAid(st, {}, o[0].id); else if (o.length) SP(st, FP, 'Ayuda en Tiempos de Necesidad: elige un Soberano que despertar', o, 'kAid', {}); };
+CONT.kAid0 = CONT.kAid;
+CHAIN.kEver = (st, d, id) => { const [w, k] = id.split('|'); const r = sovRegion(st, w), n = KM.SOV[w].nation; place(st, n, r, k); if (kTiles(st, w) && !ywd(st)) KM.removeCorruptionTile(st, w); };
+const everOpts = (st) => Object.keys(KM.SOV).filter((w) => st.kome.sov[w].st !== 'corrupt' && st.kome.sov[w].st !== 'gone' && free(st, sovRegion(st, w), FP)).flatMap((w) => kKinds(st, KM.SOV[w].nation).map((k) => ({ id: `${w}|${k}`, label: `${w}: reclutar 1 ${kLbl(k)} en ${sovRegion(st, w)}` })));
+CHAIN.kDarkN = (st, d, id) => { M.politicalAdvance(st, id, 1, false); const o = KM.idle(st).filter((w) => st.kome.sov[w].tiles.length && !KM.ywd(st)).map((w) => ({ id: w, label: `Mirar las losetas de ${w}` })); if (o.length) SP(st, FP, 'Aquí no está tan oscuro: elige un Soberano no corrupto', o, 'kDarkS', {}); };
+CHAIN.kDarkS = (st, d, id) => kTilePick(st, id);
+CHAIN.kMen = (st, d, id) => { const [n, r, k] = id.split('|'); if (id === 'stop') return; place(st, n, r, k); d.used.push(n); menNext(st, d); };
+function menOpts(st, d) { const o = []; for (const n of NATS) { if (d.used.includes(n)) continue; for (const r of Object.keys(REG)) { if (!REG[r].settlement || REG[r].settlement === 'fort' || REG[r].nation !== n || !free(st, r, FP) || M.settlementOwner(st, r) !== FP) continue; for (const k of ['r', 'l']) if (st.reserves[n][k] > 0 && (k !== 'l' || Object.entries(st.units[r] || {}).some(([un, q]) => side(un) === FP && q.r + q.e > 0))) o.push({ id: `${n}|${r}|${k}`, label: `${n}: 1 ${k === 'l' ? 'Líder' : 'Regular'} en ${r}` }); } } return o; }
+function menNext(st, d) { if (d.used.length >= 4) return; const o = menOpts(st, d); if (!o.length) return; SP(st, FP, `Hombres de Aldeas Pequeñas: recluta en una Nación distinta (${d.used.length}/4)`, [...o, ...(d.used.length ? [{ id: 'stop', label: 'No reclutar más' }] : [])], 'kMen', d); }
+const topDeck = (st, dk) => st.cards.SH[dk];
+CHAIN.kSeeDeck = (st, d, id) => { d.dk = id; const dk = st.cards.SH[id]; d.cards = []; for (let i = 0; i < 3 && dk.length; i++) d.cards.push({ d: id, i: dk.pop() });
+  if (!d.cards.length) return kSeeDraw(st); SP(st, FP, 'Conocimiento de las Piedras Videntes: elige una carta para descartar', d.cards.map((c) => ({ id: String(c.i), label: CARD_TEXT[cardKey(SH, c.d, c.i)]?.title || 'carta' })), 'kSeeDisc', d); };
+CHAIN.kSeeDisc = (st, d, id) => { const k = d.cards.findIndex((c) => String(c.i) === id); st.cards.SH.discard.push(d.cards.splice(k, 1)[0]); if (d.cards.length < 2) { for (const c of d.cards) st.cards.SH[d.dk].push(c.i); return kSeeDraw(st); }
+  SP(st, FP, 'Elige una carta para barajar en el mazo (la otra vuelve encima)', d.cards.map((c) => ({ id: String(c.i), label: CARD_TEXT[cardKey(SH, c.d, c.i)]?.title || 'carta' })), 'kSeeShuf', d); };
+CHAIN.kSeeShuf = (st, d, id) => { const k = d.cards.findIndex((c) => String(c.i) === id); const sh = d.cards.splice(k, 1)[0]; const dk = st.cards.SH[d.dk]; dk.splice(Math.floor(rand(st) * (dk.length + 1)), 0, sh.i); for (const c of d.cards) dk.push(c.i); kSeeDraw(st); };
+function kSeeDraw(st) { const o = ['strat', 'char'].filter((dk) => st.cards.FP[dk].length).map((dk) => ({ id: dk, label: dk === 'strat' ? 'Mazo de Estrategia' : 'Mazo de Personaje' })); if (o.length) SP(st, FP, 'Roba una carta de Evento de uno de tus mazos', o, 'kSeeGet', {}); }
+CHAIN.kSeeGet = (st, d, id) => { drawFrom(st, FP, id); };
+// --- Sombra ---
+const wfTargets = (st) => KM.idle(st).filter((w) => { const r = sovRegion(st, w); return Object.keys(st.nazgul || {}).some((z) => st.nazgul[z] > 0 && (z === r || REG[z].adj.includes(r))); });
+CHAIN.kFail = (st, d, id) => { const r = KM.beginCorruption(st, id, { keepEye: true }); if (!r.king && r.drawn?.length) { st.kome.pending = { who: id, drawn: r.drawn }; if (r.drawn.length === 1) { st.kome.pending = null; KM.finishCorruption(st, id, r.drawn, 0); } } };
+const workRegs = (st) => Object.keys(KM.SOV).map((w) => ({ w, r: sovRegion(st, w) })).filter((x) => x.r && st.kome.sov[x.w].st !== 'gone' && M.sideUnits(st, x.r, FP) > 0);
+CHAIN.kWork = (st, d, id) => { const x = workRegs(st).find((y) => y.r === id); const need = x && st.kome.sov[x.w].st === 'corrupt' ? 4 : 5; const h = hitsOf(st, 3, need); if (h) applyHits(st, id, FP, h); };
+CHAIN.kPMT = (st, d, id) => { const h = st.cards.FP.hand, k = h.findIndex((c) => `${c.d}${c.i}` === id); if (k < 0) return; const c = h.splice(k, 1)[0];
+  if (pbd(st)) st.cards.FP.discard.push(c); else { const dk = st.cards.FP[c.d]; dk.splice(Math.floor(rand(st) * (dk.length + 1)), 0, c.i); }
+  if (onTblSH(st, 'char', 4)) { const o = ['strat', 'char'].filter((dk) => st.cards.SH[dk].length).map((dk) => ({ id: dk, label: dk === 'strat' ? 'Mazo de Estrategia' : 'Mazo de Personaje' })); if (o.length) SP(st, SH, 'La Palantír de Orthanc: roba una carta de uno de tus mazos', o, 'kPMTd', {}); } };
+CHAIN.kPMTd = (st, d, id) => { drawFrom(st, SH, id); };
+const KMN = [
+  { k: 'aid', side: FP, deck: 'char', title: 'Ayuda En Tiempos De Necesidad', init: 4, combat: 'El estandarte del rey',
+    text: 'EVENTO: Mueve algunos o todos los Compañeros que no estén con la Comunidad. Luego elige un Soberano no Despierto ni Corrupto que esté en la misma región que un Compañero y despiértalo en esa región. COMBATE "El estandarte del rey": Juégala si Aragorn o un Soberano Despierto participa en la batalla. Antes de tu Repetición del Líder, renuncia al Liderazgo de Aragorn o del Soberano para cancelar la Repetición del Líder de la Sombra.',
+    ok: (st) => Object.keys(st.comp || {}).length > 0 || KM.idle(st).some((w) => Object.keys(st.comp || {}).some((n) => st.comp[n].region === st.kome.sov[w].region)), run: (st) => compStart(st, { sep: false, move: true, repeat: true, extra: 0, then: 'kAid', title: 'Ayuda en Tiempos de Necesidad: mueve Compañeros' }) },
+  { k: 'ever', side: FP, deck: 'strat', title: 'Siempre A Vuestro Servicio', init: 4, combat: 'Hay esperanza de victoria',
+    text: 'EVENTO: Elige un Soberano no Corrupto. Recluta una unidad (Reg. o Élite) de la Nación de ese Soberano en su región. Luego, si ese Soberano tiene losetas de Corrupción ocultas, descarta una al azar devolviéndola a la reserva de Caza. COMBATE "Hay esperanza de victoria": Juégala si un Soberano no Corrupto participa. Si no está Despierto, despiértalo en su región actual. Añade 1 a todos los dados de tu Repetición del Líder.',
+    ok: (st) => everOpts(st).length > 0, opts: everOpts, run: (st, s, ch) => CHAIN.kEver(st, {}, ch || everOpts(st)[0].id) },
+  { k: 'dark', side: FP, deck: 'char', title: 'Aquí No Está Tan Oscuro', init: 2, combat: 'Como un dios de antaño',
+    text: 'EVENTO: Avanza una Nación PL una casilla en el Marcador Político; luego mira las losetas de Corrupción de un Soberano no Corrupto, elige una y devuélvela a la reserva de Caza. COMBATE "Como un dios de antaño": Juégala si un Soberano Despierto participa. Antes de la tirada de Combate haz un ataque adicional con tantos dados como el Liderazgo del Soberano; cada resultado de 3+ es un impacto.',
+    ok: (st) => NATS.some((n) => st.pol[n].step > 1), opts: (st) => NATS.filter((n) => st.pol[n].step > 1).map((n) => ({ id: n, label: `Avanzar ${n}` })), run: (st, s, ch) => CHAIN.kDarkN(st, {}, ch || NATS.find((n) => st.pol[n].step > 1)) },
+  { k: 'men', side: FP, deck: 'strat', title: 'Hombres De Aldeas Pequeñas', init: 4, combat: 'Hay esperanza de victoria',
+    text: 'EVENTO: Recluta un Regular o un Líder en cada una de hasta cuatro Naciones PL distintas, en una región libre que contenga un Asentamiento. COMBATE "Hay esperanza de victoria": Juégala si un Soberano no Corrupto participa. Si no está Despierto, despiértalo en su región actual. Añade 1 a todos los dados de tu Repetición del Líder.',
+    ok: (st) => menOpts(st, { used: [] }).length > 0, run: (st) => menNext(st, { used: [] }) },
+  { k: 'seeing', side: FP, deck: 'char', title: 'Conocimiento De Las Piedras Videntes', init: 4, combat: 'El estandarte del rey',
+    text: 'EVENTO: Elige un mazo de Evento de la Sombra y roba sus 3 cartas superiores. Descarta una, baraja otra en ese mazo y deja la tercera encima. Luego roba una carta de Evento de uno de tus mazos. COMBATE "El estandarte del rey": Juégala si Aragorn o un Soberano Despierto participa en la batalla. Antes de tu Repetición del Líder, renuncia al Liderazgo de Aragorn o del Soberano para cancelar la Repetición del Líder de la Sombra.',
+    ok: (st) => ['strat', 'char'].some((dk) => st.cards.SH[dk].length > 0), opts: (st) => ['strat', 'char'].filter((dk) => st.cards.SH[dk].length).map((dk) => ({ id: dk, label: dk === 'strat' ? 'Mazo de Estrategia de la Sombra' : 'Mazo de Personaje de la Sombra' })), run: (st, s, ch) => CHAIN.kSeeDeck(st, {}, ch || ['strat', 'char'].find((dk) => st.cards.SH[dk].length)) },
+  { k: 'welcome', side: SH, deck: 'char', title: 'Vuestra Bienvenida Es Dudosa', init: 3, combat: 'Servidor de la Sombra', table: true,
+    text: 'EVENTO (sobre la mesa): Mientras esté en juego, el jugador PL no puede quitar Corrupción de un Soberano y solo puede despertar a un Soberano si su Nación está «En Guerra». El jugador PL puede forzar su descarte con un resultado de Voluntad del Oeste, o con un Dado de Personaje si un Soberano no Corrupto y un Compañero están juntos en la misma región. COMBATE "Servidor de la Sombra": Juégala si un Siervo de la Sombra participa. Antes de tu tirada de Combate, renuncia al Liderazgo de un Siervo; el jugador PL tira un dado menos (mín. uno) por cada punto de Liderazgo al que renuncies.',
+    ok: (st) => !ywd(st), run: () => {} },
+  { k: 'failed', side: SH, deck: 'char', title: 'El Oeste Ha Fracasado', init: 1, combat: 'La batalla es vana',
+    text: 'EVENTO: Inicia un Intento de Corrupción sobre un Soberano en una región adyacente a un Nazgûl o en la misma, sin retirar un dado de Ojo de la casilla de Caza (aunque el jugador PL no tenga dados sin usar). COMBATE "La batalla es vana": Juégala si el Liderazgo total de Nazgûl es 1 o más. Renuncia hasta 5 puntos de Liderazgo de Nazgûl para reducir el Liderazgo PL en la misma cantidad.',
+    ok: (st) => wfTargets(st).length > 0 && st.huntBox.SH >= 1, opts: (st) => wfTargets(st).map((w) => ({ id: w, label: `Corromper a ${w}` })), run: (st, s, ch) => CHAIN.kFail(st, {}, ch || wfTargets(st)[0]) },
+  { k: 'work', side: SH, deck: 'strat', title: 'Obra Del Enemigo', init: 3, combat: 'Su poder crece',
+    text: 'EVENTO: Elige una región con un Soberano. Tira tres dados e inflige 1 impacto a un Ejército PL de esa región por cada 5+ (4+ si el Soberano está Corrupto). COMBATE "Su poder crece": Juégala si el Ejército defensor está en una región con un Soberano. Si el Soberano está Corrupto, añade 1 a todos los dados de tu tirada y repetición; si no, añade 1 a los dados de ambos Ejércitos.',
+    ok: (st) => workRegs(st).length > 0, opts: (st) => [...new Set(workRegs(st).map((x) => x.r))].map((r) => ({ id: r, label: r })), run: (st, s, ch) => CHAIN.kWork(st, {}, ch || workRegs(st)[0].r) },
+  { k: 'palBD', side: SH, deck: 'strat', title: 'La Palantír De Barad-dûr', init: 3, combat: 'Su poder crece', table: true,
+    text: 'EVENTO (sobre la mesa): Una vez por turno, mientras esté en juego, la Sombra puede usar un resultado de Alistar como un resultado de Evento. El jugador PL puede forzar su descarte con un resultado de Voluntad del Oeste, o con cualquier resultado más un Anillo Élfico. COMBATE "Su poder crece": Juégala si el Ejército defensor está en una región con un Soberano. Si el Soberano está Corrupto, añade 1 a todos los dados de tu tirada y repetición; si no, añade 1 a los dados de ambos Ejércitos.',
+    ok: (st) => !pbd(st), run: () => {} },
+  { k: 'palMT', side: SH, deck: 'char', title: 'La Palantír De Minas Tirith', init: 1, combat: 'La batalla es vana',
+    text: 'EVENTO: Juégala si controlas Minas Tirith o si Denethor Corrupto está en juego. Mira las cartas de Evento de la mano de un jugador PL y elige una: colócala en su mazo y baraja, o descártala si «La Palantír de Barad-dûr» está sobre la mesa. Luego, si «La Palantír de Orthanc» está sobre la mesa, roba una carta de Evento de uno de tus mazos. COMBATE "La batalla es vana": Juégala si el Liderazgo total de Nazgûl es 1 o más. Renuncia hasta 5 puntos de Liderazgo de Nazgûl para reducir el Liderazgo PL en la misma cantidad.',
+    ok: (st) => (M.settlementOwner(st, 'Minas Tirith') === SH || st.kome.sov.Denethor.st === 'corrupt') && st.cards.FP.hand.length > 0, opts: (st) => st.cards.FP.hand.map((c) => ({ id: `${c.d}${c.i}`, label: CARD_TEXT[cardKey(FP, c.d, c.i)]?.title || 'carta' })), run: (st, s, ch) => CHAIN.kPMT(st, {}, ch || `${st.cards.FP.hand[0].d}${st.cards.FP.hand[0].i}`) },
+];
+for (const c of KMN) { const id = KM_ID[c.k], key = `a${c.side}${id}`; EFFECTS[key] = { ...(c.table ? { table: true } : {}), ok: c.ok, ...(c.opts ? { opts: c.opts } : {}), run: c.run };
+  CARD_TEXT[key] = { title: c.title, meta: `${c.init}, KM`, text: c.text, kome: true }; ALT_COMBAT_NAME[c.title] = c.combat; }
+export function addKomeCards(st) { for (const c of KMN) { const dk = st.cards[c.side][c.deck]; dk.splice(Math.floor(rand(st) * (dk.length + 1)), 0, KM_ID[c.k]); } }

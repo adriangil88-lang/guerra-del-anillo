@@ -21,7 +21,7 @@ import * as KM from './kome.js';
 LE.setF(F); LE.HOOK.ships = WA.shipsCont;
 export function newMatch(opts = {}) {
   if (typeof process !== 'undefined' && process.env?.WOTR_EREBOR) opts = { ...opts, erebor: true }; // solo para las herramientas de auditoría (oráculos con la variante)
-  const st = newGame(opts); C.setEreborText(!!opts.erebor); F.initFellowship(st); C.initDecks(st); if (opts.kome) KM.init(st);
+  const st = newGame(opts); C.setEreborText(!!opts.erebor); F.initFellowship(st); C.initDecks(st); if (opts.kome) { KM.init(st); C.addKomeCards(st); } C.setKomeText(!!opts.kome, !!opts.erebor);
   st.lords = !!opts.lords; if (opts.sieges) SG.init(st); if (opts.altEvents) { st.altEvents = true; AC.addAltEvents(st); } if (opts.huntCards) { st.huntCards = true; LD.initHuntCards(st); F.setAdaptHook(LD.adaptCard); } if (opts.wome) { WM.initWome(st); WD.addDual(st); } if (opts.lome) { LM.initLome(st); LM.initSmeagol(st); LE.addEvents(st); if (opts.naryaGuide) LM.setInPlay(st, 'narya', true); } st.quests = {}; st.lordsIn = {}; st.control = {}; st.besieged = {}; st.comp = {}; if (opts.rivendell) RV.initRivendell(st, opts.rivendell); st.diceCount = { FP: 4, SH: 7 }; st.huntBox = { SH: 0, FP: 0 };
   st.rings = { FP: 3, SH: 0 }; st.ringUsed = { FP: false, SH: false }; st.humans = opts.humans || []; st.battle = null; st.turn = 1; st.phase = 'assign'; st.toAct = null; st.passed = { FP: false, SH: false }; st.events = [];
   startTurn(st); return st;
@@ -119,7 +119,9 @@ function komeActs(st, s, mine) { const K = st.kome, out = [];
     for (const d of mine.filter((x) => !x.sp && !x.tok && (x.ruler || x.f === 'muster' || x.f === 'muster_army'))) for (const n of KM.idle(st)) {
       const S = KM.SOV[n]; if (!st.pol[S.nation].active || K.blocked?.[n]) continue;
       if (n === 'Thranduil' && !M.atWar(st, 'E')) continue;
-      if (K.yourWelcome && !M.atWar(st, S.nation)) continue;
+      if (KM.ywd(st) && !M.atWar(st, S.nation)) continue;
+      if (!d.ruler && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 20)) continue; // Amenazas y Promesas: no se despierta con Alistar
+      if (n === 'Denethor' && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) continue; // La Locura de Denethor
       if (n === 'Brand') { for (const to of reach(S.home, 1, st).filter((r) => ['B', 'C'].includes(REG[r].settlement) && side(REG[r].nation || 'N') === FP && M.settlementOwner(st, r) === FP)) out.push({ t: 'kAwaken', die: d.i, who: n, to }); }
       else if (M.settlementOwner(st, S.home) !== SH) out.push({ t: 'kAwaken', die: d.i, who: n, to: S.home });
     }
@@ -191,7 +193,7 @@ export function legalActions(st, s = st.toAct) {
     const f = d.f; acts.push({ t: 'discard', die: d.i });
     const nat = f === 'will' || f === 'army' || f === 'muster_army' || f === 'char'; const mus = !nat && f === 'muster' && s === SH && !d.sp; const msgr = mus && st.minions?.boca && st.msgrTurn !== st.turn; const gs = mus && st.minions?.bocaN && st.gsTurn !== st.turn;
     const bal = f === 'balrog' && s === SH && st.lome?.on && st.lome.inPlay.balrog && st.lome.balrogActive && !!st.lome.pos?.balrog;
-    const W = f === 'will'; const asArmy = W || f === 'army' || f === 'muster_army' || msgr || gs || bal, asChar = W || f === 'char', asMuster = W || f === 'muster' || f === 'muster_army', asEvent = W || f === 'event';
+    const W = f === 'will'; const asArmy = W || f === 'army' || f === 'muster_army' || msgr || gs || bal, asChar = W || f === 'char', asMuster = W || f === 'muster' || f === 'muster_army', asEvent = W || f === 'event' || (s === SH && (f === 'muster' || f === 'muster_army') && !d.sp && st.kome?.on && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 213) && st.kome.pbTurn !== st.turn);
     if (asArmy || asChar) {
       for (const [r, uu] of Object.entries(st.units)) {
         if (M.sideUnits(st, r, s) === 0) continue;
@@ -496,6 +498,7 @@ export function apply(st, a) {
   const glc = GL.on(st) && s0 === SH && a.die !== undefined && st.dice.SH?.[a.die]?.f === 'char' && !['gPlace'].includes(a.t);
   const sgc = SG.on(st) && !st.lome?.on && s0 === FP && a.die !== undefined && st.dice.FP?.[a.die]?.f === 'char', sge = SG.on(st) && !st.lome?.on && s0 === FP && a.t === 'playCard' && a.die !== undefined && st.dice.FP?.[a.die]?.f === 'event';
   apply0(st, a);
+  if (st.kome?.on && s0 === SH && a.die !== undefined && ['drawCard', 'playCard'].includes(a.t) && ['muster', 'muster_army'].includes(st.dice.SH[a.die]?.f) && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 213)) st.kome.pbTurn = st.turn; // Palantír de Barad-dûr: una vez por turno
   if (st.kome?.on && s0 === FP && a.die !== undefined && ['drawCard', 'playCard'].includes(a.t) && st.dice.FP[a.die]?.ruler && ['event', 'will'].includes(st.dice.FP[a.die].f) && st.comp?.Denethor?.region === 'Minas Tirith' && st.kome.sov.Denethor.st === 'awake' && !st.winner) st.kome.extraDraw = true; // Palantír de Anárion
   if (GL.on(st)) { st.gol.wand = glc && !!st.gol.pos && !st.battle && !st.pick; const k = GL.smeagolDice(st); if (k >= 0 && !st.pick) C.smeagolDiscard(st, k); }
   if (SG.on(st)) { st.sg.afterChar = sgc && !st.battle && !st.pick; if (sge && st.sg.ptok > 0 && !st.winner) C.palantirPick(st); } // fichas Comunidad / Palantír
