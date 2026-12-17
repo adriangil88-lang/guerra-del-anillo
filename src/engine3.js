@@ -156,7 +156,7 @@ function hfRestore(st, B) { if (!B.hf) return; const r = B.r, alive = sideUnits(
   B.hf = null; }
 export function playableCombat(st, sd, slot) {
   const r = st.battle.r; const A = sideForce(st, r, st.battle.att), D = sideForce(st, r, st.battle.def);
-  if (sd === FP && r === 'Minas Tirith' && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) return [];
+  if (sd === FP && (r === 'Minas Tirith' || (st.kome?.on && r === st.kome.sov.Denethor.region)) && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) return [];
   if (sd === FP && st.battle.noPLCard1 && st.battle.rounds === 1 && !Object.values(st.comp || {}).some((c) => c.region === r) && !(st.fellowship.members.length && st.fellowship.region === r && !st.fellowship.hidden)) return []; // Los Combatientes Uruk-hai: ronda 1 sin carta de combate PL salvo que un Compañero participe
   const ctx = mkctx(st, r, sd, slot, A, D); const out = [];
   if (sd === FP && hfCanPlay(st, r)) out.push({ card: { d: 'hf', i: 0 }, name: 'Hazaña heroica' });
@@ -222,7 +222,7 @@ export function battleRun(st) {
         const opts = B.noCards?.[sd] ? [] : playableCombat(st, sd, slot);
         if (!opts.length) { B.picks[key] = null; continue; }
         if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'card', slot, options: opts }; return; }
-        const A = sideForce(st, r, att), D = sideForce(st, r, def); const ch = (sd === FP && r === 'Minas Tirith' && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) ? null : chooseCombatCard(st, sd, mkctx(st, r, sd, slot, A, D)); B.picks[key] = ch ? { card: ch, name: ch.nm || combatName(sd, ch) } : null;
+        const A = sideForce(st, r, att), D = sideForce(st, r, def); const ch = (sd === FP && (r === 'Minas Tirith' || (st.kome?.on && r === st.kome.sov.Denethor.region)) && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) ? null : chooseCombatCard(st, sd, mkctx(st, r, sd, slot, A, D)); B.picks[key] = ch ? { card: ch, name: ch.nm || combatName(sd, ch) } : null;
         if (sd === FP && opts.some((o) => o.name === 'Hazaña heroica') && PL.choose(st, sd, 'hf', B.picks[key] ? 'card' : 'none', ['no', 'si'], B.picks[key] ? [0.4, 0.2] : [0.1, 0.9]) === 1) B.picks[key] = { card: { d: 'hf', i: 0 }, name: 'Hazaña heroica' };
       }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk || pk.name !== 'Hazaña heroica' || B.hf) continue; B.hs ||= { sel: [], done: false };

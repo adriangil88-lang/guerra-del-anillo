@@ -67,7 +67,7 @@ export function corrupt(st, name) {
   const s = st.kome.sov[name]; const tiles = s.tiles; let best = -1;
   tiles.forEach((t, i) => { if (t.king) return; const w = (t.v === 'eye' ? 0 : t.v) * 2 + (t.reveal ? 1 : 0); if (best < 0 || w > ((tiles[best].v === 'eye' ? 0 : tiles[best].v) * 2 + (tiles[best].reveal ? 1 : 0))) best = i; });
   tiles.forEach((t, i) => { if (i !== best) st.hunt.pool.push(t); }); // la más alta se descarta (no vuelve); el resto vuelve a la reserva
-  s.tiles = []; s.st = 'corrupt'; s.region = SOV[name].cor; delete st.kome.tokens[name];
+  s.tiles = []; s.st = 'corrupt'; M.threatsOff(st); s.region = SOV[name].cor; delete st.kome.tokens[name];
   if (name === 'Théoden') st.kome.helmShadow = true; // Abismo de Helm = Fortaleza de Isengard (ver kome_rules)
 }
 export function awaken(st, name) {
@@ -81,3 +81,8 @@ export function recruitBlocked(st, n, r, kind) { if (!st.kome?.on || (kind !== '
   if (n === 'N' && c('Brand')) return true; if (n === 'D' && !st.erebor && c('Dáin') && r === 'Erebor') return true; if (n === 'G' && c('Denethor') && r === 'Minas Tirith') return true;
   if (n === 'R' && c('Théoden')) return true; if (n === 'E' && c('Thranduil') && kind === 'e' && r === 'Reino del Bosque') return true; return false; }
 export function eliminate(st, name) { const s = st.kome.sov[name]; if (s.st === 'idle') for (const t of s.tiles) st.hunt.pool.push(t); s.tiles = []; if (s.st !== 'corrupt') { s.st = 'gone'; s.region = null; } }
+// Roba y añade 1 loseta de Corrupción a un Soberano (Corvo; sin retirar Ojos). Ojo/Especial: se revela y se vuelve a robar; Reyes: se añade tal cual.
+export function addRandomTile(st, name) { const back = []; let t = null, g = 0; while (!t && g++ < 80) { const c = drawForCorruption(st); if (!c) break; if (isEyeOrSpecial(c)) back.push(c); else t = c; }
+  for (const b of back) st.hunt.pool.push(b); if (!t) return null; st.kome.sov[name].tiles.push(t); st.kome.attempted[name] = true; afterAdd(st, name); return t; }
+export const tileLabel = (t) => (t.king ? `Loseta de Reyes ${t.v} (cuenta 0)` : `Loseta ${t.v === 'eye' ? 'Ojo' : t.v}${t.reveal ? ' · Revelar' : ''}`);
+export function returnTile(st, name, idx) { const s = st.kome.sov[name]; const [t] = s.tiles.splice(idx, 1); if (t) st.hunt.pool.push(t); return t; }

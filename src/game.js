@@ -21,7 +21,7 @@ import * as KM from './kome.js';
 LE.setF(F); LE.HOOK.ships = WA.shipsCont;
 export function newMatch(opts = {}) {
   if (typeof process !== 'undefined' && process.env?.WOTR_EREBOR) opts = { ...opts, erebor: true }; // solo para las herramientas de auditoría (oráculos con la variante)
-  const st = newGame(opts); C.setEreborText(!!opts.erebor); F.initFellowship(st); C.initDecks(st); if (opts.kome) KM.init(st);
+  const st = newGame(opts); C.setEreborText(!!opts.erebor); F.initFellowship(st); C.initDecks(st); if (opts.kome) KM.init(st); C.setKomeText(!!opts.kome, !!opts.erebor);
   st.lords = !!opts.lords; if (opts.sieges) SG.init(st); if (opts.altEvents) { st.altEvents = true; AC.addAltEvents(st); } if (opts.huntCards) { st.huntCards = true; LD.initHuntCards(st); F.setAdaptHook(LD.adaptCard); } if (opts.wome) { WM.initWome(st); WD.addDual(st); } if (opts.lome) { LM.initLome(st); LM.initSmeagol(st); LE.addEvents(st); if (opts.naryaGuide) LM.setInPlay(st, 'narya', true); } st.quests = {}; st.lordsIn = {}; st.control = {}; st.besieged = {}; st.comp = {}; if (opts.rivendell) RV.initRivendell(st, opts.rivendell); st.diceCount = { FP: 4, SH: 7 }; st.huntBox = { SH: 0, FP: 0 };
   st.rings = { FP: 3, SH: 0 }; st.ringUsed = { FP: false, SH: false }; st.humans = opts.humans || []; st.battle = null; st.turn = 1; st.phase = 'assign'; st.toAct = null; st.passed = { FP: false, SH: false }; st.events = [];
   startTurn(st); return st;
@@ -120,6 +120,8 @@ function komeActs(st, s, mine) { const K = st.kome, out = [];
       const S = KM.SOV[n]; if (!st.pol[S.nation].active || K.blocked?.[n]) continue;
       if (n === 'Thranduil' && !M.atWar(st, 'E')) continue;
       if (K.yourWelcome && !M.atWar(st, S.nation)) continue;
+      if (!d.ruler && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 20)) continue; // Amenazas y Promesas: no se despierta con Alistar
+      if (n === 'Denethor' && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) continue; // La Locura de Denethor
       if (n === 'Brand') { for (const to of reach(S.home, 1, st).filter((r) => ['B', 'C'].includes(REG[r].settlement) && side(REG[r].nation || 'N') === FP && M.settlementOwner(st, r) === FP)) out.push({ t: 'kAwaken', die: d.i, who: n, to }); }
       else if (M.settlementOwner(st, S.home) !== SH) out.push({ t: 'kAwaken', die: d.i, who: n, to: S.home });
     }

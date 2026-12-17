@@ -552,3 +552,73 @@ export function tableForce(st, s, a) {
 CHAIN.tfS = (st, d, id) => { const h = st.cards.SH.hand, k = h.findIndex((c) => `${c.d}${c.i}` === id); if (k >= 0) st.cards.SH.discard.push(h.splice(k, 1)[0]); d.step2 = 1;
   SP(st, SH, 'Elige también una carta de Evento de Personaje de tu mano que descartas', h.filter((c) => c.d === 'char').map((c) => ({ id: `${c.d}${c.i}`, label: CARD_TEXT[cardKey(SH, c.d, c.i)]?.title || 'carta' })), 'tfC', d); };
 CHAIN.tfC = (st, d, id) => { const h = st.cards.SH.hand, k = h.findIndex((c) => `${c.d}${c.i}` === id); if (k >= 0) st.cards.SH.discard.push(h.splice(k, 1)[0]); tableDiscard(st, d.a.cs, d.a.d, d.a.i); };
+
+// ======================================================================
+// Kings of Middle-earth: 11 cartas de reemplazo (activas con st.kome; mismo título y nº que la carta base). Combate: igual que la base salvo indicación.
+// ======================================================================
+import * as KM from './kome.js';
+const kWrap = (key, ke, skipErebor = false) => { const b = EFFECTS[key]; const ok0 = b.ok, opts0 = b.opts, run0 = b.run; const on = (st) => st.kome?.on && !(skipErebor && st.erebor);
+  b.ok = (st, s) => (on(st) ? ke.ok(st, s) : ok0(st, s));
+  b.opts = (st, s) => (on(st) ? (ke.opts ? ke.opts(st, s) : []) : (opts0 ? opts0(st, s) : []));
+  b.run = (st, s, ch) => (on(st) ? ke.run(st, s, ch) : run0(st, s, ch)); };
+const kTiles = (st, who) => { const s = st.kome.sov[who]; return s.st === 'idle' && s.tiles.length > 0; };
+const kTileOpt = (who, nm) => ({ id: 'tile', label: `Descartar al azar una loseta de Corrupción oculta de ${nm || who} (vuelve a la reserva de Caza)` });
+CHAIN.kTileRet = (st, d, id) => { KM.returnTile(st, d.who, +id); };
+function kTilePick(st, who) { const s = st.kome.sov[who]; if (!s.tiles.length) return; SP(st, FP, `Mira las losetas de Corrupción de ${who} y devuelve una a la reserva de Caza`, s.tiles.map((t, i) => ({ id: String(i), label: KM.tileLabel(t) })), 'kTileRet', { who }); }
+// Patrón común de las cartas de Soberano: si el corrupto está en juego, se retira; si no, una de las opciones (reclutar o quitar una loseta oculta al azar); luego roba.
+function kSov(who, nation, recOpts, recRun, draw, skipErebor) { const sov = KM.SOV[who]; // recOpts(st) → [{id,label}], recRun(st, id)
+  return { ok: (st) => st.kome.sov[who].st === 'corrupt' || recOpts(st).length > 0 || kTiles(st, who), opts: (st) => (st.kome.sov[who].st === 'corrupt' ? [] : [...recOpts(st), ...(kTiles(st, who) ? [kTileOpt(who, sov.title)] : [])]),
+    run: (st, s, ch) => { if (st.kome.sov[who].st === 'corrupt') KM.removeCorrupted(st, who); else if (ch === 'tile') KM.removeCorruptionTile(st, who); else { const id = ch || recOpts(st)[0]?.id; if (id) recRun(st, id); }
+      for (let i = 0; i < draw; i++) drawFrom(st, FP, 'strat'); } }; }
+const kKinds = (st, n, ks = ['r', 'e']) => ks.filter((k) => st.reserves[n][k] > 0);
+const kLbl = (k) => (k === 'e' ? 'Élite' : 'Regular');
+// Brand: 2 Regulares del Norte en Valle
+kWrap('eSH7', kSov('Brand', 'N', (st) => (ownedFree(st, 'Valle', FP) && st.reserves.N.r > 0 ? [{ id: 'rec', label: 'Reclutar 2 Regulares del Norte en Valle' }] : []), (st) => place(st, 'N', 'Valle', 'r', 2), 1), true);
+// Dáin: 1 unidad Enana + 1 Líder Enano en Erebor
+kWrap('eSH21', kSov('Dáin', 'D', (st) => (ownedFree(st, 'Erebor', FP) ? kKinds(st, 'D').map((k) => ({ id: 'rec|' + k, label: `Reclutar 1 ${kLbl(k)} y 1 Líder Enanos en Erebor` })) : []), (st, id) => { place(st, 'D', 'Erebor', id.split('|')[1]); place(st, 'D', 'Erebor', 'l'); }, 1), true);
+// Thranduil: 1 unidad Élfica en el Reino del Bosque
+kWrap('eSH1', kSov('Thranduil', 'E', (st) => (ownedFree(st, 'Reino del Bosque', FP) ? kKinds(st, 'E').map((k) => ({ id: 'rec|' + k, label: `Reclutar 1 ${kLbl(k)} Élfico en el Reino del Bosque` })) : []), (st, id) => place(st, 'E', 'Reino del Bosque', id.split('|')[1]), 1));
+// Théoden: 1 unidad de Rohan + 1 Líder en Edoras o región de Rohan con un Compañero
+kWrap('eSH6', kSov('Théoden', 'R', (st) => jinRegs(st).flatMap((r) => kKinds(st, 'R').map((k) => ({ id: `rec|${r}|${k}`, label: `Reclutar 1 ${kLbl(k)} y 1 Líder de Rohan en ${r}` }))), (st, id) => { const [, r, k] = id.split('|'); place(st, 'R', r, k); place(st, 'R', r, 'l'); }, 1));
+// Casa de los Senescales: Boromir en Gondor; 1 unidad de Gondor en su región o quitar loseta de Denethor; roba 2 Estrategia
+kWrap('cSH13', { ok: (st) => !!st.comp?.Boromir && REG[st.comp.Boromir.region].nation === 'G' && ((free(st, st.comp.Boromir.region, FP) && kKinds(st, 'G').length > 0) || kTiles(st, 'Denethor')),
+  opts: (st) => { const r = st.comp.Boromir.region; return [...(free(st, r, FP) ? kKinds(st, 'G').map((k) => ({ id: 'rec|' + k, label: `Reclutar 1 ${kLbl(k)} de Gondor en ${r}` })) : []), ...(kTiles(st, 'Denethor') ? [kTileOpt('Denethor', 'Denethor')] : [])]; },
+  run: (st, s, ch) => { if (ch === 'tile') KM.removeCorruptionTile(st, 'Denethor'); else { const r = st.comp.Boromir.region; const k = ch ? ch.split('|')[1] : best(st, 'G'); place(st, 'G', r, k); } drawFrom(st, FP, 'strat'); drawFrom(st, FP, 'strat'); } });
+// La Sabiduría de Elrond: activar y avanzar una Nación PL, o mirar las losetas de un Soberano no corrupto y devolver una
+kWrap('eSH2', { ok: () => true,
+  opts: (st) => [...['E', 'D', 'N', 'R', 'G'].filter((n) => st.pol[n].step > 0).map((n) => ({ id: 'nat|' + n, label: `Activar y avanzar 1 casilla a ${n}` })), ...KM.idle(st).filter((w) => st.kome.sov[w].tiles.length).map((w) => ({ id: 'look|' + w, label: `Mirar las losetas de Corrupción de ${w} y devolver una` }))],
+  run: (st, s, ch) => { if (ch?.startsWith('look|')) return kTilePick(st, ch.slice(5)); const n = ch ? ch.split('|')[1] : ['E', 'D', 'N', 'R', 'G'].filter((x) => st.pol[x].step > 0).sort((a, b) => st.pol[a].step - st.pol[b].step)[0]; if (n) M.politicalAdvance(st, n, 1, true); } });
+// Retorno a Valinor: también si hay un Soberano PL corrupto; con 2 o más corruptos, impacto con 5+
+const rvOk = EFFECTS.ePL5.ok, rvRun = EFFECTS.ePL5.run;
+kWrap('ePL5', { ok: (st, s) => rvOk(st, s) || KM.corrupted(st).length > 0,
+  run: (st) => { const need = KM.corrupted(st).length >= 2 ? 5 : 6; for (const r of Object.keys(REG)) if (REG[r].nation === 'E' && M.isStronghold(r) && M.settlementOwner(st, r) === FP && !st.besieged[r]) { const n = Math.min(5, (st.units[r]?.E ? st.units[r].E.r + st.units[r].E.e : 0)); const h = hitsOf(st, n, need); if (h) applyHits(st, r, FP, h); } } });
+// La Locura de Denethor (KoME): sobre la mesa si Denethor está en juego y no despierto; no puede despertar y el PL no usa cartas de Combate en Minas Tirith ni en su región
+kWrap('ePL8', { table: true, ok: (st) => !onTblSH(st, 'strat', 8) && ['idle', 'corrupt'].includes(st.kome.sov.Denethor.st), run: () => {} });
+EFFECTS.ePL8.table = true;
+// Amenazas y Promesas (KoME): además, el PL no puede despertar a un Soberano con un resultado de Alistar (ver komeActs); se descarta si un Soberano se corrompe (KM.corrupt)
+// Cuervo (Stormcrow): retrocede 1 paso a una Nación PL; si su Soberano no está despierto roba y añade 1 loseta de Corrupción; el PL elimina 1 unidad de Ejército de esa Nación
+const scNats = (st) => ['E', 'D', 'N', 'R', 'G'].filter((n) => !M.atWar(st, n) && (REG[st.fellowship.region].nation === n || Object.values(st.comp || {}).some((c) => REG[c.region].nation === n)));
+CHAIN.kScU = (st, d, id) => { const [r, k] = id.split('|'); const u = st.units[r]?.[d.n]; if (u && u[k] > 0) { u[k]--; if (k === 'r') st.reserves[d.n].r++; else st.out = (st.out || 0) + 1; if (u.r + u.e === 0) delete st.units[r][d.n]; } };
+kWrap('ePL7', { ok: (st) => scNats(st).length > 0, opts: (st) => (scNats(st).length > 1 ? scNats(st).map((n) => ({ id: n, label: n })) : []),
+  run: (st, s, ch) => { const n = ch || scNats(st)[0]; if (!n) return; st.pol[n].step = Math.min(3, st.pol[n].step + 1);
+    const who = Object.keys(KM.SOV).find((w) => KM.SOV[w].nation === n); if (who && st.kome.sov[who].st === 'idle') KM.addRandomTile(st, who);
+    const o = []; for (const r of Object.keys(st.units)) { const u = st.units[r][n]; if (u) for (const k of ['r', 'e']) if (u[k] > 0) o.push({ id: `${r}|${k}`, label: `${kLbl(k)} de ${n} en ${r}` }); }
+    if (o.length === 1) CHAIN.kScU(st, { n }, o[0].id); else if (o.length) SP(st, FP, 'Cuervo: elimina una unidad de Ejército de esa Nación', o, 'kScU', { n }); } });
+// El Rey es Descubierto: Aragorn o Denethor en juego; +1 Regular de Sauron o Nazgûl por cada Soberano despierto
+CHAIN.kKing = (st, d, id) => { if (id === 'z') recruitNaz(st, 'Minas Morgul', 1); else place(st, 'S', 'Minas Morgul', 'r', 1); d.k--; if (d.k > 0) SP(st, SH, `El Rey es Descubierto: un Regular de Sauron o un Nazgûl más (${d.k})`, [{ id: 'r', label: 'Regular de Sauron' }, { id: 'z', label: 'Nazgûl' }], 'kKing', d); };
+kWrap('ePL21', { ok: (st) => aragornIn(st) || ['idle', 'awake', 'corrupt'].includes(st.kome.sov.Denethor.st),
+  run: (st) => { if (!ownedFree(st, 'Minas Morgul', SH)) return; place(st, 'S', 'Minas Morgul', 'r', 5); recruitNaz(st, 'Minas Morgul', 1); const k = KM.awake(st).length; if (k > 0) SP(st, SH, `El Rey es Descubierto: un Regular de Sauron o un Nazgûl más (${k})`, [{ id: 'r', label: 'Regular de Sauron' }, { id: 'z', label: 'Nazgûl' }], 'kKing', { k }); } });
+const KM_TXT = {
+  cSH13: ['Casa De Los Senescales', 'EVENTO: Juégala si Boromir está en una región de Gondor. O recluta una unidad de Gondor (Reg. o Élite) en la región de Boromir, o descarta al azar una loseta de Corrupción oculta de Denethor devolviéndola a la reserva de Caza. Luego roba dos cartas de Evento de Estrategia. COMBATE "Resistencia valiente": Juégala si algún Compañero participa. La Sombra tira un dado menos por cada Compañero presente (mín uno).'],
+  eSH2: ['La Sabiduría De Elrond', 'EVENTO: O activa una Nación PL a tu elección y avanza esa Nación una casilla en el Marcador Político, o mira las losetas de Corrupción de un Soberano no corrupto y devuelve una de ellas a la reserva de Caza. COMBATE "Confusión": cada dado con resultado de «1» en la tirada de Combate del jugador de la Sombra se considera un impacto contra el Ejército de la Sombra. Los «1» no se pueden volver a tirar durante la Repetición del Líder.'],
+  eSH6: ['Jinetes De Théoden', 'EVENTO: Si Théoden Corrupto está en juego, retíralo del juego. Si no: o recluta una unidad de Rohan (Reg. o Élite) y un Líder en Edoras o en una región de Rohan que contenga un Compañero, o descarta al azar una loseta de Corrupción oculta de Théoden. Luego roba una carta de Evento de Estrategia. COMBATE "Luz del día": el jugador de la Sombra tira como máximo tres dados en su tirada de Combate.'],
+  eSH7: ["Los Hombres Del Rey Brand", 'EVENTO: Si Brand Corrupto está en juego, retíralo del juego. Si no: o recluta dos unidades Regulares del Norte en Valle, o descarta al azar una loseta de Corrupción oculta de Brand. Luego roba una carta de Evento de Estrategia. COMBATE "Muro de escudos".'],
+  eSH21: ['Guardia De Dáin Pie De Hierro', 'EVENTO: Si Dáin Corrupto está en juego, retíralo del juego. Si no: o recluta una unidad Enana (Reg. o Élite) y un Líder Enano en Erebor, o descarta al azar una loseta de Corrupción oculta de Dáin. Luego roba una carta de Evento de Estrategia. COMBATE "Valor".'],
+  eSH1: ['Arqueros De Thranduil', 'EVENTO: Si Thranduil Corrupto está en juego, retíralo del juego. Si no: o recluta una unidad Élfica (Reg. o Élite) en el Reino del Bosque, o descarta al azar una loseta de Corrupción oculta de Thranduil. Luego roba una carta de Evento de Estrategia. COMBATE "Valor": Juégala si alguna unidad de Élite PL participa en la batalla. Añade 1 a todos los dados de tu tirada de Combate.'],
+  ePL5: ['Retorno A Valinor', 'EVENTO: Juégala si controlas al menos un Baluarte Élfico o si hay al menos un Soberano PL Corrupto en juego. Por cada región con un Baluarte Élfico que no esté bajo asedio, tira tantos dados como unidades de Ejército Élfico haya (hasta máx 5) y cada «6» es un impacto contra ese Ejército. Si hay dos o más Soberanos PL Corruptos en juego, cada «5» o «6». COMBATE "Lucha enconada".'],
+  ePL8: ['La Locura De Denethor', 'EVENTO (sobre la mesa): Juégala si Denethor está en juego y no está Despierto. Mientras esté en juego, Denethor no puede despertar y el jugador PL no puede usar cartas de Combate en batallas en Minas Tirith ni en la región de Denethor. El jugador PL puede forzar su descarte con un resultado de Voluntad del Oeste, o con cualquier Dado de Acción si Gandalf, Boromir o Aragorn están en la región de Denethor. COMBATE "Brujería de Orthanc": Juégala si alguna unidad de Isengard participa y el Ejército defensor está en un Baluarte. Añade 1 a todos los dados de tu tirada de Combate.'],
+  ePL20: ['Amenazas Y Promesas', 'EVENTO (sobre la mesa): mientras esté en juego, el jugador PL no puede avanzar una Nación pasiva en el Marcador Político ni despertar a un Soberano usando un resultado de Alistar. Se descarta si un Soberano se corrompe, o si una Nación PL avanza en el Marcador Político por un ataque o por la habilidad especial de un Compañero. COMBATE "Brujería de Orthanc".'],
+  ePL7: ['El Cuervo Que Anuncia Tempestades', 'EVENTO: Juégala si la Comunidad o algún Compañero están dentro de las fronteras de una Nación PL que no esté «En Guerra». Mueve la Ficha Política de esa Nación una casilla hacia atrás. Luego, si el Soberano de esa Nación no está Despierto, roba y añade una loseta de Corrupción a él; el jugador PL debe eliminar una unidad de Ejército (Regular o Élite) de esa Nación. COMBATE "Gran hueste".'],
+  ePL21: ['El Rey Es Descubierto', 'EVENTO: Juégala si Aragorn o Denethor están en juego. Recluta cinco unidades Regulares de Sauron y un Nazgûl en Minas Morgul, más un Regular de Sauron o un Nazgûl por cada Soberano Despierto en juego. COMBATE "Asalto implacable".'] };
+const KM_ORIG = {}; for (const k of Object.keys(KM_TXT)) KM_ORIG[k] = { title: CT[k].title, text: CT[k].text };
+export function setKomeText(on, erebor) { for (const k of Object.keys(KM_TXT)) { if (erebor && (k === 'eSH7' || k === 'eSH21')) { CT[k].kome = false; continue; } CT[k].title = on ? KM_TXT[k][0] : KM_ORIG[k].title; CT[k].text = on ? KM_TXT[k][1] : KM_ORIG[k].text; CT[k].kome = !!on; } }
