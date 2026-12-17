@@ -31,6 +31,7 @@ const tbl=(st,sd,d,i)=>{st.table=st.table||{FP:[],SH:[]};(st.table[sd]=st.table[
 { const st=mk(); st.pol.R.active=false; st.pol.R.step=3; M2.politicalAdvance(st,'R',1,true); T('Wormtongue: no se activa por carta', !st.pol.R.active); st.toi.rohanOk=true; M2.politicalAdvance(st,'R',1,true); st.toi.rohanOk=false; T('Wormtongue: sí en ataque a Edoras', st.pol.R.active); }
 { const st=mk(); st.pol.R.active=true; st.pol.R.step=0; st.control={Edoras:'SH'}; TT.grimaFate(st); T('Promised Price: Gríma a Edoras', st.toi.grimaAt==='Edoras'&&!st.toi.grima.on); }
 { const st=mk(); st.pol.R.active=true; st.pol.R.step=0; TT.grimaFate(st); T('Westu Théoden hál: Éowyn y elección', st.toi.eowyn&&!!st.pick); }
+{ const st=mk(); st.fellowship.region='Fangorn'; st.fellowship.hidden=true; st.units['Fangorn']={I:{r:1,e:0}}; st.hunt.pool=[{v:0,reveal:true}]; st.hunt.used=[]; const c=C.EFFECTS.aSH412; T('Insignias: jugable con unidad Isengard', !!c.ok(st,'SH')); c.run(st,'SH'); T('Insignias: pregunta mover', !!st.pick||!!st.huntPending); }
 import * as M2 from '../src/engine2.js'; import * as TT from '../src/toicards.js'; import * as WM from '../src/wome.js';
 function WMadj(st){ return WM.adjN(st,'Puertos Grises','fell'); }
 console.log(ok+' ok, '+bad+' fallos');

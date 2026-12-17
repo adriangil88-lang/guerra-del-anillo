@@ -36,9 +36,9 @@ export const TOI = [
   { k: 'fool', side: SH, deck: 'char', title: '¡Qué Tuk más tonto!', init: 4, combat: 'Esta es mi hora', impl: true,
     text: 'EVENTO: Juégala si Peregrin está en la Comunidad y ésta está en el paso 1 o más de la Senda de la Comunidad. Roba una loseta de Caza. Si tiene icono «Revelar», revela la Comunidad ignorando cualquier daño de Caza. Si no, descártala sin efecto. COMBATE "Esta es mi hora": Juégala si el Rey Brujo está en la batalla. El jugador PL tira un dado menos en su repetición de Líder (mínimo uno) por cada Nazgûl en la batalla.',
     ok: (st) => (inFel(st, 'Peregrin') || inFel(st, 'Pippin')) && st.fellowship.progress >= 1 && st.fellowship.mordorStep < 0, run: (st) => { const t = drawTile(st); if (t.reveal && st.fellowship.hidden) { st.fellowship.hidden = false; st.fellowship.known = st.fellowship.region; } } },
-  { k: 'badges', side: SH, deck: 'char', title: 'Orcos con extrañas insignias', init: 3, combat: 'Miedo a sus amos', impl: false,
+  { k: 'badges', side: SH, deck: 'char', title: 'Orcos con extrañas insignias', init: 3, combat: 'Miedo a sus amos', impl: true,
     text: 'EVENTO: Juégala si la Comunidad está en una región libre que contiene una unidad de Isengard. Sigue las reglas de una Caza con éxito, salvo que si la loseta muestra el icono «Revelar» (incluida una loseta de Ojo) puedes además mover la Comunidad a una región adyacente tras resolver la Caza. COMBATE "Miedo a sus amos".',
-    ok: (st) => st.fellowship.hidden && st.fellowship.mordorStep < 0 && free(st, feR(st), SH) && isengardUnit(st, feR(st)), run: (st) => { const f = st.fellowship; forceHunt(st, { hits: 1, interactive: true, badges: true }); } },
+    ok: (st) => st.fellowship.hidden && st.fellowship.mordorStep < 0 && free(st, feR(st), SH) && isengardUnit(st, feR(st)), run: (st) => { const n0 = st.hunt.used.length; const r = forceHunt(st, { hits: 1, interactive: true }); const t = st.hunt.used.length > n0 ? st.hunt.used[st.hunt.used.length - 1] : null; if (st.winner || !t || !(t.reveal || t.v === 'eye')) return; st.toi.badgesPend = true; if (r?.pending) return; CHAIN.tBadges(st, {}, 'ask'); } },
 ];
 const elvenStrongholds = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'E' && M.isStronghold(r) && M.settlementOwner(st, r) === SH).length;
 
@@ -65,6 +65,8 @@ const TABLE = [
 ];
 const ARGONATH = ['Bosque de Druadan', 'Osgiliath', 'Pelargir'];
 const minionCount = (st) => Object.keys(st.minions || {}).filter((k) => st.minions[k]).length;
+CHAIN.tBadges = (st, d, id) => { const f = st.fellowship; if (id === 'ask') { st.toi.badgesPend = false; const o = REG[f.region].adj.filter((r) => !(st.fellowship.members.length === 0)).map((r) => ({ id: r, label: `Mover la Comunidad a ${r}` })); o.push({ id: '-', label: 'No mover la Comunidad' }); SP(st, SH, 'Orcos con extrañas insignias: ¿mover la Comunidad a una región adyacente?', o, 'tBadges', {}); return; }
+  if (id !== '-' && REG[f.region].adj.includes(id)) { f.region = id; if (!f.hidden) f.known = id; } };
 CHAIN.tBack = (st, d, id) => { st.pol[id].step = Math.min(3, st.pol[id].step + 1); };
 TOI.push(...TABLE);
 export function upkeep(st, a) { if (!st.toi?.on) return; grimaFate(st);
