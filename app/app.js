@@ -229,7 +229,7 @@ const POLAB = { E: 'El', D: 'En', N: 'No', R: 'Ro', G: 'Go', I: 'Is', S: 'Sa', H
 const MN_NAME = { rey: 'Rey Brujo', jefe: 'Rey Brujo, Jefe de los Espectros', boca: 'Boca de Sauron', bocaN: 'Boca de Sauron, Númenóreo', gothmog: 'Gothmog' };
 const TROLLR = new Set(['Bosque de los Trolls', 'Moria', 'Puerta de los Trasgos', 'Monte Gundabad']); // regiones de las cartas de Trolls (Cave/Hill Trolls, Bosque de los Trolls)
 const ELK = { S: 'SH_S_e', I: 'SH_I_e', H: 'SH_H_r' }, DISC = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
-const keyFile = (k) => `cards/${CARD_TEXT[k]?.fe ? 'fe_' : ''}${k.replace(/(\D+)(\d+)/, (m, a, b) => a + '_' + b.padStart(2, '0'))}.jpg`;
+const keyFile = (k) => `cards/${CARD_TEXT[k]?.fe ? 'fe_' : CARD_TEXT[k]?.kome && !/^a/.test(k) ? 'km_' : ''}${k.replace(/(\D+)(\d+)/, (m, a, b) => a + '_' + b.padStart(2, '0'))}.jpg`;
 const cardFile = (s, d, i) => keyFile(cardKey(s, d, i));
 const hand3 = document.createElement('div'); hand3.id = 'hand3d'; wrap.appendChild(hand3);
 function cardsGL(items) {

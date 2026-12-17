@@ -70,7 +70,7 @@ export function corrupt(st, name) {
   s.tiles = []; s.st = 'corrupt'; M.threatsOff(st); s.region = SOV[name].cor; delete st.kome.tokens[name];
   if (name === 'Théoden') st.kome.helmShadow = true; // Abismo de Helm = Fortaleza de Isengard (ver kome_rules)
 }
-export const ywd = (st) => (st.table?.SH || []).some((c) => c.d === 'char' && c.i === 210);
+export const ywd = (st) => (st.table?.SH || []).some((c) => c.d === 'char' && c.i === 310);
 export function awaken(st, name) {
   const s = st.kome.sov[name]; if (s.st !== 'idle') return false; if (ywd(st) && !M.atWar(st, SOV[name].nation)) return false;
   for (const t of s.tiles) st.hunt.pool.push(t); s.tiles = []; s.st = 'awake'; st.kome.tokens[name] = true; st.kome.fpDieNext = true; return true;

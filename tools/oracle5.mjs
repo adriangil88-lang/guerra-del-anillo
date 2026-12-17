@@ -22,7 +22,7 @@ for (let g = 0; g < N; g++) {
     if (st.phase === 'assign') a = { t: 'assign', n: chooseAssign(st, lvl) };
     else { const la = legalActions(st, who); if (!la.length) { if (st.phase === 'community') a = { t: 'endCommunity' }; else break; }
       else {
-        const clean = st.phase === 'actions' && !st.battle && !st.pick && !st.fmv && !st.forgoil && !st.huntPending && !st.imm && !st.second && !st.rec && !st.nm && !(st.table?.FP?.length) && !(st.table?.SH?.length) && !st.lome?.on && !st.wome?.on && !st.lords && !st.riv?.on;
+        const clean = st.phase === 'actions' && !st.kome?.discarding && !st.kome?.pending && !st.kome?.offers && !st.kome?.power && !st.kome?.extraDraw && !st.battle && !st.pick && !st.fmv && !st.forgoil && !st.huntPending && !st.imm && !st.second && !st.rec && !st.nm && !(st.table?.FP?.length) && !(st.table?.SH?.length) && !st.lome?.on && !st.wome?.on && !st.lords && !st.riv?.on;
         if (clean) { const s = who; const eng = new Set(la.filter((q) => ['move', 'attack', 'siege', 'sally', 'pol', 'recruit'].includes(q.t)).map(key)); const exp = new Set();
           const dice = st.dice[s].map((d, i) => ({ ...d, i })).filter((d) => !d.used && !d.sp);
           for (const d of dice) { const f = d.f; const W = f === 'will'; const msgr = s === 'SH' && f === 'muster' && st.minions?.boca && st.msgrTurn !== st.turn; const asArmy = W || f === 'army' || f === 'muster_army' || msgr, asChar = f === 'char' || W, asMuster = W || f === 'muster' || f === 'muster_army';

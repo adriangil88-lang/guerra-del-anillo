@@ -19,7 +19,7 @@ const owner = (st, r) => { const rg = REG[r]; if (!rg.settlement) return null; r
 const dist = (a, b) => { if (a === b) return 0; const d = { [a]: 0 }; const q = [a]; while (q.length) { const r = q.shift(); for (const x of REG[r].adj) if (d[x] === undefined) { d[x] = d[r] + 1; if (x === b) return d[x]; q.push(x); } } return 99; };
 const recomputeVP = (st) => { const vp = { FP: 0, SH: 0 }; for (const [r, rg] of Object.entries(REG)) { const v = VPV[rg.settlement]; if (!v || !rg.nation || !(rg.nation in st.pol)) continue; const o = sd(rg.nation), c = st.control?.[r]; if (c && c !== o) vp[c] += v; } return vp; };
 // Reglamento 01: qué acciones admite cada cara (la «Voluntad del Oeste» vale cualquiera; playCard depende de la carta → no se restringe)
-const FREE = new Set(['compAdv', 'playCard', 'discard', 'ring', 'vilya', 'pick', 'pass', 'enterFP', 'chooseSpecial', 'huntChoice', 'battleChoice', 'forgoil', 'endMove', 'endNM', 'endRec']);
+const FREE = new Set(['compAdv', 'playCard', 'discard', 'ring', 'vilya', 'pick', 'pass', 'enterFP', 'chooseSpecial', 'huntChoice', 'battleChoice', 'forgoil', 'endMove', 'endNM', 'endRec', 'kdiscard', 'kPick', 'kCorrupt', 'kPower', 'kRec', 'kPowerEnd', 'kDraw', 'kRemoveTile', 'kKeepTiles']);
 const ARMY = ['move', 'attack', 'sally', 'siege'], MUST = ['pol', 'recruit'];
 const FACE = {
   FP: { char: [...ARMY, 'cmove', 'fmove', 'fhide', 'separate'], muster: [...MUST, 'compAdv'], muster_army: [...MUST, 'compAdv', ...ARMY], event: ['drawCard'], will: null },
@@ -55,7 +55,7 @@ for (let g = 0; g < N; g++) {
       const d = P.dice[s]?.[a.die]; const ff = d?.f; hit('dado.cara.' + s);
       if (d && typeof ff === 'string' && !ff.startsWith('faction:') && !FREE.has(a.t) && !(P.rings[s]) && !st.ringUsed?.[s] && !d.sp && !d.tok) {
         const ok = FACE[s][ff]; if (ok === undefined) V('DADO-3 cara desconocida', `${W} ${ff}`);
-        else if (ok !== null && !ok.includes(a.t) && !(s === 'SH' && ff === 'muster' && ARMY.includes(a.t) && (st.minions?.boca || st.minions?.bocaN)) && !(s === 'FP' && a.t === 'fhide' && pf.guide === 'Trancos')) V('DADO-3 acción no permitida por la cara', `${W} cara ${ff} die${a.die} ${JSON.stringify(a)} ringUsed ${JSON.stringify(P.rings)} tok ${JSON.stringify(d)}`);
+        else if (ok !== null && !ok.includes(a.t) && a.t !== 'tblForce' && !(a.t === 'drawCard' && st.kome?.on && ff === 'muster') && !d?.ruler && !(a.t === 'kAwaken' && ['muster', 'muster_army'].includes(ff)) && !(s === 'SH' && ff === 'muster' && ARMY.includes(a.t) && (st.minions?.boca || st.minions?.bocaN)) && !(s === 'FP' && a.t === 'fhide' && pf.guide === 'Trancos')) V('DADO-3 acción no permitida por la cara', `${W} cara ${ff} die${a.die} ${JSON.stringify(a)} ringUsed ${JSON.stringify(P.rings)} tok ${JSON.stringify(d)}`);
       }
       if (d && d.used && !P.mid) V('DADO-4 se usa un dado ya usado', W);
       const used0 = P.dice[s].filter((q) => q.used).length, used1 = st.dice[s].filter((q) => q.used).length;
@@ -64,7 +64,7 @@ for (let g = 0; g < N; g++) {
     }
     if (plain && !P.mid) { const mn = ['saruman', 'rey', 'boca'].filter((k) => st.minions?.[k]).length; hit('dado.reserva-sombra'); if (st.diceCount.SH !== 7 + mn) V('DADO-9 reserva de dados Sombra ≠ 7 + Servidores en juego (el eliminado pierde su dado)', `${W} dados ${st.diceCount.SH} servidores ${mn}`); }
     // ===== Sombra: los Ojos nunca quedan como dado de acción =====
-    if (plain) for (const q of st.dice.SH) if (q.f === 'eye') V('DADO-6 dado Ojo en reserva de acciones (debe ir a la Casilla)', W);
+    if (plain) for (const q of st.dice.SH) if (q.f === 'eye' && !q.kcor && !q.ruler) V('DADO-6 dado Ojo en reserva de acciones (debe ir a la Casilla)', W);
     // ===== Pasar (reglamento 01 fase 5) =====
     if (a.t === 'pass' && P.ph === 'actions') { const un = (S) => P.dice[S].filter((q) => !q.used).length; hit('turno.pasar'); if (un(s) > un(opp(s)) && !P.mid && plain) V('TURNO-1 pasa con más dados sin usar que el rival', `${W} ${un(s)}>${un(opp(s))}`); }
     // ===== Alternancia: tras una acción con dado, actúa el otro salvo que no tenga dados o haya pasado =====
@@ -74,8 +74,8 @@ for (let g = 0; g < N; g++) {
     if (a.t === 'assign' && plain) { hit('turno.asigna'); const maxA = Math.max(1, pf.members.length);
       if (a.n > maxA) V('ASIGNA-1 más dados en la Casilla que Compañeros', `${W} ${a.n}>${maxA}`);
       const dc = st.diceCount; if (dc.FP < 4 || dc.FP > 6 || dc.SH < 7 || dc.SH > 10) V('DADO-8 reserva de dados fuera de rango (PL 4-6, Sombra 7-10)', `${W} ${JSON.stringify(dc)}`); const rolledSH = dc.SH - a.n, rolledFP = dc.FP - P.hb.FP; const eyes = st.huntBox.SH - a.n;
-      if (st.dice.SH.length + eyes !== rolledSH) V('DADO-7 dados Sombra tirados ≠ reserva − Casilla', `${W} ${st.dice.SH.length}+${eyes}≠${rolledSH}`);
-      if (st.dice.FP.length !== rolledFP) V('DADO-7 dados PL tirados ≠ reserva − Casilla', `${W} ${st.dice.FP.length}≠${rolledFP}`);
+      if (st.dice.SH.filter((q) => !q.ruler && !q.kcor).length + eyes !== rolledSH) V('DADO-7 dados Sombra tirados ≠ reserva − Casilla', `${W} ${st.dice.SH.length}+${eyes}≠${rolledSH}`);
+      if (st.dice.FP.filter((q) => !q.ruler).length !== rolledFP) V('DADO-7 dados PL tirados ≠ reserva − Casilla', `${W} ${st.dice.FP.length}≠${rolledFP}`);
       for (const q of st.dice.FP) faceCnt.FP[q.f] = (faceCnt.FP[q.f] || 0) + 1;
       for (const q of st.dice.SH) faceCnt.SH[q.f] = (faceCnt.SH[q.f] || 0) + 1; faceCnt.SH.eye = (faceCnt.SH.eye || 0) + eyes;
       if (P.hb.FP && st.huntBox.FP !== 0 && P.turn === st.turn) { /* los dados PL de la Casilla vuelven al inicio de turno */ }
@@ -138,7 +138,7 @@ for (let g = 0; g < N; g++) {
         for (const [nn, q] of Object.entries(st.units[a.to] || {})) { if (sd(nn) !== s) continue; const was = nU(P.units[a.to]?.[nn]); if (nU(q) > was && P.pol[nn].step > 0 && REG[a.to].nation && REG[a.to].nation !== nn && !P.mid) V('MOV-4 nación no En Guerra entra en otra nación', `${W} ${nn} → ${a.to}(${REG[a.to].nation})`); }
         if (sideCnt(P.units, a.to, opp(s)) > 0 && !P.mid) V('MOV-3 mueve a región con enemigos (debe atacar)', `${W} ${a.to}`);
         if (!REG[a.from].adj.includes(a.to)) V('MOV-1 no adyacente', W); }
-      if (a.t === 'cmove' && !P.mid) { hit('mov.cmove'); const lv = Math.max(0, ...Object.entries(P.comp).filter(([, c]) => c.region === a.from).map(([m]) => CH.companions[m]?.level ?? 0)); const dd = dist(a.from, a.to);
+      if (a.t === 'cmove' && !P.mid) { hit('mov.cmove'); const lv = Math.max(0, ...Object.entries(P.comp).filter(([, c]) => c.region === a.from).map(([m]) => CH.companions[m]?.level ?? ({Brand:1,'Dáin':1,Denethor:1,'Théoden':2,Thranduil:2})[m] ?? 0)); const dd = dist(a.from, a.to);
         if (dd > lv - (MUT === 6 ? 1 : 0)) V('MOV-5 Compañeros se mueven más que su nivel', `${W} ${a.from}->${a.to} dist ${dd} > nivel ${lv}`); }
     }
     ringTurn = false;

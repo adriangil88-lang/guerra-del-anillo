@@ -536,8 +536,8 @@ const forceDice = (mine) => mine.filter((x) => !x.sp && !x.tok && x.f !== 'eye')
 export function tableForceActs(st, s, mine) { const out = []; const dice = forceDice(mine); if (!dice.length) return out;
   const ringOk = st.rings[s] > 0 && !st.ringUsed[s] && st.kome?.tokenTurn !== st.turn;
   if (s === FP) {
-    if (st.kome?.on && KM.ywd(st)) for (const d of dice) if (d.f === 'will' || (d.f === 'char' && KM.idle(st).some((w) => Object.keys(st.comp || {}).some((n) => st.comp[n].region === st.kome.sov[w].region)))) out.push({ t: 'tblForce', die: d.i, d: 'char', i: 210, cs: SH });
-    if (st.kome?.on && onTblSH(st, 'strat', 213)) for (const d of dice) { if (d.f === 'will') out.push({ t: 'tblForce', die: d.i, d: 'strat', i: 213, cs: SH }); else if (ringOk) out.push({ t: 'tblForce', die: d.i, d: 'strat', i: 213, cs: SH, ring: true }); }
+    if (st.kome?.on && KM.ywd(st)) for (const d of dice) if (d.f === 'will' || (d.f === 'char' && KM.idle(st).some((w) => Object.keys(st.comp || {}).some((n) => st.comp[n].region === st.kome.sov[w].region)))) out.push({ t: 'tblForce', die: d.i, d: 'char', i: 310, cs: SH });
+    if (st.kome?.on && onTblSH(st, 'strat', 313)) for (const d of dice) { if (d.f === 'will') out.push({ t: 'tblForce', die: d.i, d: 'strat', i: 313, cs: SH }); else if (ringOk) out.push({ t: 'tblForce', die: d.i, d: 'strat', i: 313, cs: SH, ring: true }); }
     const mt = st.kome?.on ? (st.kome.sov.Denethor.region || 'Minas Tirith') : 'Minas Tirith';
     if (onTblSH(st, 'strat', 8)) for (const d of dice) if (d.f === 'will' || isGandalfOrAragorn(st, mt, st.kome?.on ? ['Boromir'] : [])) out.push({ t: 'tblForce', die: d.i, d: 'strat', i: 8, cs: SH });
     if (onTblSH(st, 'char', 4)) for (const d of dice) { if (d.f === 'will') out.push({ t: 'tblForce', die: d.i, d: 'char', i: 4, cs: SH }); else if (ringOk) out.push({ t: 'tblForce', die: d.i, d: 'char', i: 4, cs: SH, ring: true }); }
@@ -629,7 +629,7 @@ export function setKomeText(on, erebor) { for (const k of Object.keys(KM_TXT)) {
 // Kings of Middle-earth: 10 cartas nuevas (5 PL + 5 Sombra, incl. 2 promo). Se añaden a los mazos con opts.kome. Ids 200+.
 // ======================================================================
 import { ALT_COMBAT_NAME } from './altcombat.js';
-export const KM_ID = { aid: 200, ever: 201, dark: 202, men: 203, seeing: 204, welcome: 210, failed: 211, work: 212, palBD: 213, palMT: 214 };
+export const KM_ID = { aid: 300, ever: 301, dark: 302, men: 303, seeing: 304, welcome: 310, failed: 311, work: 312, palBD: 313, palMT: 314 };
 const ywd = (st) => onTblSH(st, 'char', KM_ID.welcome), pbd = (st) => onTblSH(st, 'strat', KM_ID.palBD);
 const sovRegion = (st, w) => (st.kome.sov[w].st === 'awake' ? st.comp[w]?.region : st.kome.sov[w].region);
 const NATS = ['E', 'D', 'N', 'R', 'G'];
