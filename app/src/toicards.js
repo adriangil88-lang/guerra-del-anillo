@@ -55,3 +55,6 @@ export function addToiCards(st, opts = {}) {
   for (const [s, d, i, k] of REPL) { const c = have(k); if (!c) continue; if (k === 'laidbare' && (st.kome?.on)) continue; const dk = st.cards[s][d]; const x = dk.indexOf(i); if (x >= 0) dk.splice(x, 1); put(c); }
   for (const k of EXTRA) { const c = have(k); if (c) put(c); }
 }
+
+// Many Eyes in His Service: si la Comunidad está en o adyacente a una región con unidad de Isengard, hay que asignar un dado más a la Caza
+export function manyEyes(st) { const r = st.fellowship.region; return [r, ...REG[r].adj].some((x) => isengardUnit(st, x)); }

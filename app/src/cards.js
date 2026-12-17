@@ -532,7 +532,7 @@ export function setEreborText(on) { for (const k of Object.keys(FE_TXT)) { CT[k]
 // Descartes forzados de cartas persistentes (reglas base): «La Locura de Denethor», «El Poder de Tom Bombadil», «Un Poder Demasiado Grande», «La Palantír de Orthanc»
 // ======================================================================
 const isGandalfOrAragorn = (st, r, extra = []) => { const names = ['Gandalf el Gris', 'Gandalf el Blanco', 'Trancos', 'Aragorn', ...extra]; return names.some((n) => st.comp?.[n]?.region === r) || (st.fellowship.region === r && st.fellowship.members.some((m) => names.includes(m))); };
-const forceDice = (mine) => mine.filter((x) => !x.sp && !x.tok && x.f !== 'eye');
+const forceDice = (mine) => mine.filter((x) => !x.sp && !x.tok && !x.orthanc && x.f !== 'eye');
 export function tableForceActs(st, s, mine) { const out = []; const dice = forceDice(mine); if (!dice.length) return out;
   const ringOk = st.rings[s] > 0 && !st.ringUsed[s] && st.kome?.tokenTurn !== st.turn;
   if (s === FP) {

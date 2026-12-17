@@ -12,4 +12,7 @@ const mk=(o={})=>newMatch({seed:7,humans:[],toi:true,...o});
 { const st=mk(); st.fellowship.members=['Legolas']; st.nazgul[st.fellowship.region]=1; T('Disparo certero jugable', C.EFFECTS.aFP406.ok(st,'FP')); }
 { const st=mk(); st.minions={saruman:'Orthanc'}; T('Reunión jugable con Saruman', C.EFFECTS.aSH413.ok(st,'SH')); const st2=mk(); T('no sin Saruman', !C.EFFECTS.aSH413.ok(st2,'SH')); }
 { const st=mk({toi:false}); T('sin opción no jugable', !C.EFFECTS.aFP404.ok(st,'FP')); }
+{ const st=mk(); st.minions={saruman:'Orthanc'}; st.diceCount.SH=8; st.phase='assign'; st.huntBox.SH=0;
+  let seen=0; for (let g=0; g<30; g++) { const c=structuredClone(st); c.seed=g+11; c.rng=undefined; const F="import"; }
+  T('assign no deja asignar el dado Orthanc', legalActions(st,'SH').every(a=>a.n<=7)); st.fellowship.members=['Gandalf el Gris','Aragorn','Legolas','Gimli','Boromir','Merry','Pippin','Sam']; T('assign hasta diceCount-1', Math.max(...legalActions(st,'SH').map(a=>a.n))===7); }
 console.log(ok+' ok, '+bad+' fallos');

@@ -165,6 +165,7 @@ export function declareFellowship(st, region) { // PL declara: mueve figura hast
   const f = st.fellowship; f.region = region; f.known = region; f.progress = 0; f.hidden = true;
 }
 
+export const ORTHANC_FACES = ['eye', 'event', 'char', 'wh', 'wh', 'wh']; // dado Orthanc (TToI): Ojo, Evento, Personaje, 3× Mano Blanca
 // Dados
 export function rollDice(st) {
   const recov = (st.huntBox.FP || 0) > 0; LM.recoverSpecial(st);
@@ -172,10 +173,13 @@ export function rollDice(st) {
   const nFP = st.diceCount?.FP ?? 4, nSH = st.diceCount?.SH ?? 7;
   const inBoxSH = st.huntBox.SH, free = nSH - inBoxSH;
   for (let i = 0; i < nFP - st.huntBox.FP; i++) out.FP.push(DICE_FACES_FP[roll(st) - 1]);
-  for (let i = 0; i < free; i++) { const f = DICE_FACES_SH[roll(st) - 1]; if (f === 'eye') st.huntBox.SH++; else out.SH.push(f); }
+  const orth = !!(st.toi?.on && st.minions?.saruman && free >= 1); let orthFace = null; // TToI: el dado Orthanc sustituye a un dado estándar mientras Saruman está en juego
+  for (let i = 0; i < free - (orth ? 1 : 0); i++) { const f = DICE_FACES_SH[roll(st) - 1]; if (f === 'eye') st.huntBox.SH++; else out.SH.push(f); }
+  if (orth) { const f = ORTHANC_FACES[roll(st) - 1]; if (f === 'eye') st.huntBox.SH++; else orthFace = f; }
   if (altOn(st, SH, "Orthanc's Palantír") && settlementOwner(st, 'Orthanc') !== FP) { const k = out.SH.findIndex((f) => f !== 'eye'); if (k >= 0 && st.huntBox.SH < 5) { out.SH.splice(k, 1); st.huntBox.SH++; } } // Palantír de Orthanc (alt.): un dado pasa a Ojo
   if (st.wome?.on) for (const sd of [FP, SH]) if (st.wome.fdie[sd]) { const fk = WM.rollFactionDie(st, sd); if (sd === SH && fk === 'eye') st.huntBox.SH++; else out[sd].push('faction:' + fk); }
   st.dice = { FP: out.FP.map((f) => ({ f, used: false })), SH: out.SH.map((f) => ({ f, used: false })) }; st.officerBattle = false;
+  if (orthFace) st.dice.SH.push({ f: orthFace, used: false, orthanc: true });
   RV.addTokens(st);
   if (st.lome?.on) LM.rollSpecial(st, recov);
   if (st.kome?.on) { st.kome.fpDie = KM.awake(st).length > 0; st.kome.shDie = KM.chiefsIn(st).length > 0; st.kome.attempted = {}; // KoME: dados de Gobernante (el de la Sombra nunca va a la Caza; un Ojo en él se queda como dado de Gobernante)

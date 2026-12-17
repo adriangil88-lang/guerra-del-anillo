@@ -130,7 +130,7 @@ function rolloutValue(st, s, W, rnd, depth) { // 2 acciones aleatorias heurísti
 }
 
 export function chooseAssign(st, level) { // dados de la Sombra a la Casilla de Búsqueda (decisión aprendida)
-  const m = Math.max(1, st.fellowship.members.length), min = Math.min(m, st.minHunt || 0), p = st.fellowship.progress;
+  const m = Math.min(Math.max(1, st.fellowship.members.length), st.diceCount.SH - (st.toi?.on && st.minions?.saruman ? 1 : 0)), min = Math.min(m, st.minHunt || 0), p = st.fellowship.progress;
   const h = level === 'easy' ? 1 : st.fellowship.mordorStep >= 0 ? Math.min(m, 4) : p >= 5 ? Math.min(m, 3) : p >= 2 ? 2 : 1;
   const labs = []; for (let i = Math.max(1, min); i <= m; i++) labs.push(String(i)); if (!labs.length) return Math.max(min, 1);
   st.aiLv = { ...(st.aiLv || {}), SH: level };
