@@ -189,7 +189,7 @@ export function battleRun(st) {
         const go = B.picks.mg !== undefined ? B.picks.mg : sideForce(st, r, SH).units >= sideForce(st, r, FP).units;
         if (go) { const t = st.table.FP.find((x) => x.i === ALT_ID['Majesty and Glory']); st.table.FP = st.table.FP.filter((x) => x !== t); st.cards.FP.discard.push(t); B.noCards = { [SH]: true }; B.noFaction = { [SH]: true }; B.log.push({ round: 0, majesty: true }); } }
       B.mgDone = true; }
-    if (B.step === 'init') { B.holds = !B.siege && !B.sally && !!(REG[r].settlement && settlementOwner(st, r) === def); B.step = 'pre'; B.rounds++; }
+    if (B.step === 'init') { B.holds = !B.siege && !B.sally && !!(REG[r].settlement && (settlementOwner(st, r) === def || (REG[r].settlement === 'fort' && !REG[r].nation))); B.step = 'pre'; B.rounds++; }
     if (B.step === 'pre') {
       const A = sideForce(st, r, att), D = sideForce(st, r, def);
       if (B.holds && isStronghold(r) && !st.besieged[r] && D.units > 0) {
