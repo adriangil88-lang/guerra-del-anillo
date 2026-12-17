@@ -1,0 +1,73 @@
+// Kings of Middle-earth (oficial Ares, v1.0 2023-08-10). Opción opts.kome. Reglas: data/expansions/src/KoME_rulebook_raw.txt · Cartas: data/expansions/KoME_cards.md
+import { FP, SH, REG } from './engine1.js';
+import * as M from './engine2.js';
+import { rand } from './engine4.js';
+
+// Soberanos: nación, Nivel, Liderazgo, Resistencia a la Sombra, región inicial y de corrupción, condición de despertar
+export const SOV = {
+  Brand: { nation: 'N', lvl: 1, lead: 1, res: 2, home: 'Valle', cor: 'Valle', title: 'Brand, Rey de Valle' },
+  'Dáin': { nation: 'D', lvl: 1, lead: 1, res: 4, home: 'Erebor', cor: 'Erebor', title: 'Dáin Pie de Hierro, Rey bajo la Montaña' },
+  Denethor: { nation: 'G', lvl: 1, lead: 1, res: 3, home: 'Minas Tirith', cor: 'Minas Tirith', title: 'Denethor, Senescal de Gondor' },
+  'Théoden': { nation: 'R', lvl: 2, lead: 1, res: 3, home: 'Edoras', cor: 'Edoras', title: 'Théoden, Rey de la Marca' },
+  Thranduil: { nation: 'E', lvl: 2, lead: 1, res: 4, home: 'Reino del Bosque', cor: 'Reino del Bosque', title: 'Thranduil, Rey del Reino del Bosque' },
+};
+// Dark Chieftains: nación, Nivel, Liderazgo
+export const CHIEF = {
+  'La Serpiente Negra': { nation: 'H', lvl: 2, lead: 2 },
+  'La Sombra de Mirkwood': { nation: 'S', lvl: 3, lead: 1 },
+  'Uglúk': { nation: 'I', lvl: 2, lead: 1 },
+};
+export const KINGS_TILES = [{ v: 1, king: true }, { v: 2, king: true }];
+
+export function init(st) {
+  st.kome = { on: true, sov: {}, fpDie: false, shDie: false, tokens: {}, dismay: 0, chief: {}, attempted: {}, ruler: null };
+  for (const [n, s] of Object.entries(SOV)) st.kome.sov[n] = { st: 'idle', tiles: [], region: s.home }; // idle = ni despierto ni corrupto
+  for (const n of Object.keys(CHIEF)) st.kome.chief[n] = null; // región si está en juego
+  for (const t of KINGS_TILES) st.hunt.pool.push({ ...t });
+}
+export const on = (st) => !!st.kome?.on;
+export const level = (st, n) => st.kome.sov[n].tiles.reduce((a, t) => a + (t.king ? 0 : (t.v === 'eye' ? 0 : t.v)), 0);
+export const awake = (st) => Object.keys(SOV).filter((n) => st.kome.sov[n].st === 'awake');
+export const corrupted = (st) => Object.keys(SOV).filter((n) => st.kome.sov[n].st === 'corrupt');
+export const idle = (st) => Object.keys(SOV).filter((n) => st.kome.sov[n].st === 'idle');
+export const chiefsIn = (st) => Object.keys(CHIEF).filter((n) => st.kome.chief[n]);
+export const sovAt = (st, r) => Object.keys(SOV).filter((n) => st.kome.sov[n].region === r && st.kome.sov[n].st !== 'gone');
+
+// Tras la tirada, un resultado de «tile» de Caza: Ojo estándar o ficha Especial se revela y se vuelve a robar (reglas pág. 12)
+const isEyeOrSpecial = (t) => t.v === 'eye' || t.stop || t.side || t.once || t.smeagol || t.v === 'die';
+function drawForCorruption(st) {
+  const h = st.hunt; const pull = () => { if (!h.pool.length) { h.pool = h.used.map((t) => ({ ...t })); h.used = []; } return h.pool.splice(Math.floor(rand(st) * h.pool.length), 1)[0]; };
+  return pull();
+}
+// Intento de Corrupción (pág. 11-12). Devuelve {drawn, kept} con las losetas robadas para que la Sombra elija una (la IA/humano llama a finishCorruption)
+export function beginCorruption(st, name) {
+  const eyes = st.huntBox.SH; const n = Math.min(3, eyes - 1); const drawn = []; // se retira 1 Ojo; se roba un nº de losetas = Ojos restantes (máx 3)
+  st.huntBox.SH--; const revealed = [];
+  for (let k = 0; k < n; k++) {
+    let t = drawForCorruption(st); let g = 0;
+    while (t && isEyeOrSpecial(t) && g++ < 40) { revealed.push(t); st.hunt.pool.push(t); t = drawForCorruption(st); } // se revela y se devuelve sin efecto
+    if (!t) break;
+    if (t.king) { st.kome.sov[name].tiles.push(t); st.kome.attempted[name] = true; afterAdd(st, name, revealed); for (const d of drawn) st.hunt.pool.push(d); return { king: true, tile: t }; } // Reyes: se añade al instante, no se roba más
+    drawn.push(t);
+  }
+  return { drawn, revealed };
+}
+export function finishCorruption(st, name, drawn, pickIdx) {
+  const keep = drawn[pickIdx]; for (let i = 0; i < drawn.length; i++) if (i !== pickIdx) st.hunt.pool.push(drawn[i]);
+  st.kome.sov[name].tiles.push(keep); st.kome.attempted[name] = true; afterAdd(st, name, []);
+}
+function afterAdd(st, name) { if (level(st, name) >= SOV[name].res) corrupt(st, name); }
+export function corrupt(st, name) {
+  const s = st.kome.sov[name]; const tiles = s.tiles; let best = -1;
+  tiles.forEach((t, i) => { if (t.king) return; const w = (t.v === 'eye' ? 0 : t.v) * 2 + (t.reveal ? 1 : 0); if (best < 0 || w > ((tiles[best].v === 'eye' ? 0 : tiles[best].v) * 2 + (tiles[best].reveal ? 1 : 0))) best = i; });
+  tiles.forEach((t, i) => { if (i !== best) st.hunt.pool.push(t); }); // la más alta se descarta (no vuelve); el resto vuelve a la reserva
+  s.tiles = []; s.st = 'corrupt'; s.region = SOV[name].cor; delete st.kome.tokens[name];
+  if (name === 'Théoden') st.kome.helmShadow = true; // Abismo de Helm = Fortaleza de Isengard (ver kome_rules)
+}
+export function awaken(st, name) {
+  const s = st.kome.sov[name]; if (s.st !== 'idle') return false;
+  for (const t of s.tiles) st.hunt.pool.push(t); s.tiles = []; s.st = 'awake'; st.kome.tokens[name] = true; st.kome.fpDieNext = true; return true;
+}
+export function removeCorruptionTile(st, name, randomly = true) { const s = st.kome.sov[name]; const hid = s.tiles.filter((t) => !t.king); if (!hid.length) return false; const t = hid[Math.floor(rand(st) * hid.length)]; s.tiles.splice(s.tiles.indexOf(t), 1); st.hunt.pool.push(t); return true; }
+export function removeCorrupted(st, name) { const s = st.kome.sov[name]; if (s.st !== 'corrupt') return false; s.st = 'gone'; s.region = null; return true; }
+export function eliminate(st, name) { const s = st.kome.sov[name]; if (s.st === 'idle') for (const t of s.tiles) st.hunt.pool.push(t); s.tiles = []; if (s.st !== 'corrupt') { s.st = 'gone'; s.region = null; } }
