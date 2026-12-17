@@ -23,7 +23,7 @@ const FREE = new Set(['compAdv', 'playCard', 'discard', 'ring', 'vilya', 'pick',
 const ARMY = ['move', 'attack', 'sally', 'siege'], MUST = ['pol', 'recruit'];
 const FACE = {
   FP: { char: [...ARMY, 'cmove', 'fmove', 'fhide', 'separate'], muster: [...MUST, 'compAdv'], muster_army: [...MUST, 'compAdv', ...ARMY], event: ['drawCard'], will: null },
-  SH: { char: [...ARMY, 'nazgul', 'mmove', 'minion', 'balrogUse', 'balrogOff'], army: [...ARMY], muster: [...MUST, 'minion', 'gothRecruit', 'sarVoice'], muster_army: [...MUST, ...ARMY, 'minion', 'gothRecruit', 'sarVoice'], event: ['drawCard'], eye: [] },
+  SH: { char: [...ARMY, 'nazgul', 'mmove', 'minion', 'balrogUse', 'balrogOff'], army: [...ARMY], muster: [...MUST, 'minion', 'gothRecruit', 'sarVoice'], muster_army: [...MUST, ...ARMY, 'minion', 'gothRecruit', 'sarVoice'], event: ['drawCard'], eye: [], wh: [...ARMY, 'sarVoice', 'toiWolves', 'playCard'] },
 };
 const faceCnt = { FP: {}, SH: {} }; let huntExp = 0, huntVar = 0, huntObs = 0, huntN = 0;
 for (let g = 0; g < N; g++) {

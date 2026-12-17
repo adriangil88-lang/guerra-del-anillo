@@ -25,8 +25,8 @@ for (let g = 0; g < N; g++) {
         const clean = st.phase === 'actions' && !st.kome?.discarding && !st.kome?.pending && !st.kome?.offers && !st.kome?.power && !st.kome?.extraDraw && !st.battle && !st.pick && !st.fmv && !st.forgoil && !st.huntPending && !st.imm && !st.second && !st.rec && !st.nm && !(st.table?.FP?.length) && !(st.table?.SH?.length) && !st.lome?.on && !st.wome?.on && !st.lords && !st.riv?.on;
         if (clean) { const s = who; const eng = new Set(la.filter((q) => ['move', 'attack', 'siege', 'sally', 'pol', 'recruit'].includes(q.t)).map(key)); const exp = new Set();
           const dice = st.dice[s].map((d, i) => ({ ...d, i })).filter((d) => !d.used && !d.sp);
-          for (const d of dice) { const f = d.f; const W = f === 'will'; const msgr = s === 'SH' && f === 'muster' && st.minions?.boca && st.msgrTurn !== st.turn; const asArmy = W || f === 'army' || f === 'muster_army' || msgr, asChar = f === 'char' || W, asMuster = W || f === 'muster' || f === 'muster_army';
-            if (asArmy || asChar) for (const r of Object.keys(st.units)) { const c = cnt(st, r, s); if (!c) continue;
+          for (const d of dice) { const f = d.f; const W = f === 'will'; const msgr = s === 'SH' && f === 'muster' && st.minions?.boca && st.msgrTurn !== st.turn; const wh = d.orthanc && f === 'wh'; const asArmy = W || wh || f === 'army' || f === 'muster_army' || msgr, asChar = f === 'char' || W, asMuster = W || f === 'muster' || f === 'muster_army';
+            if (asArmy || asChar) for (const r of Object.keys(st.units)) { const c = cnt(st, r, s); if (!c) continue; if (wh && !((st.units[r]?.I?.r || 0) + (st.units[r]?.I?.e || 0) > 0)) continue;
               const lead = Object.entries(st.leaders[r] || {}).some(([k, q]) => sd(k) === s && q > 0) || (s === 'SH' && ((st.nazgul[r] || 0) > 0 || (st.minions?.saruman && (st.units[r]?.I?.e || 0) > 0)));
               const charOnly = f === 'char'; if (charOnly && !lead) continue; // dado Personaje: solo ejércitos con Caudillo/Nazgûl; Ejército/Voluntad: cualquiera
               const bs = st.besieged[r];
