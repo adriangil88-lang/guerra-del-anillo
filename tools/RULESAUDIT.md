@@ -131,4 +131,5 @@ Activación: `WOTR_TOI=1` / opción `toi:true` (botón #toiBtn). Tests: `tools/t
 **Interpretaciones** (texto ambiguo → filosofía del diseño): Westu Théoden hál: elige el PL entre reclutar 1 Regular + 1 Líder de Rohan en Edoras o que la Sombra descarte 1 carta al azar; Éowyn solo como marcador; Wormtongue: solo ataque/declaración en Edoras o Abismo de Helm activan Rohan (Compañeros apropiados sin cubrir).
 **Hecho también**: Gollum Gangrel (loseta, Stinker, Slinker, Nice master), Slinker and Stinker, We Could Help Ourselfs (descartes por heurística, sin popup; sin retirada permanente con Sméagol de LoME).
 **Hecho también**: Éowyn: Hold of Dunharrow (+1 fuerza y atacante solo con 6 en rondas 1-2 al defender Edoras con unidad de Rohan; sin ficha propia de Éowyn).
-**Pendiente**: Treebeard, Faramir, Éowyn (personajes), I Walked in This Land, A Veiling Shadow, KoME flip de Gríma, aprendizaje de IA para la casilla de Gríma, prueba de mutación TToI.
+**Pendiente**: Treebeard, Faramir, Éowyn (personajes), I Walked in This Land, A Veiling Shadow, KoME flip de Gríma, aprendizaje de IA para la casilla de Gríma, .
+Mutación TToI: desactivar el bloqueo de Meduseld o de Edoras de Gríma → oráculo 5 (`WOTR_TOI=1`) marca LEG-2 (detectado).
