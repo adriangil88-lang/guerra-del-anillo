@@ -697,3 +697,4 @@ const KMN = [
 for (const c of KMN) { const id = KM_ID[c.k], key = `a${c.side}${id}`; EFFECTS[key] = { ...(c.table ? { table: true } : {}), ok: (st, s) => !!st.kome?.on && c.ok(st, s), ...(c.opts ? { opts: c.opts } : {}), run: c.run };
   CARD_TEXT[key] = { title: c.title, meta: `${c.init}, KM`, text: c.text, kome: true }; ALT_COMBAT_NAME[c.title] = c.combat; }
 export function addKomeCards(st) { for (const c of KMN) { const dk = st.cards[c.side][c.deck]; dk.splice(Math.floor(rand(st) * (dk.length + 1)), 0, KM_ID[c.k]); } }
+export { SP, CHAIN, CONT, free, onTblS, onTblSH, recruitNaz };

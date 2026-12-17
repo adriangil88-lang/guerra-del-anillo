@@ -126,7 +126,11 @@ export function moveFellowship(st, ctl = {}) {
   if (h.hits > 0) {
     const tb = st.table?.FP || []; const g17 = tb.find((x) => x.d === 'char' && x.i === 17);
     if (g17 && (f.members.includes('Gandalf el Gris'))) { st.table.FP = tb.filter((x) => x !== g17); st.cards.FP.discard.push(g17); out.cancelled = true; }
-    else { const t = drawTile(st);
+    else { const r = huntDraw(st, h, ctl); if (r.pending) return r; out = r; } }
+  return afterHunt(st, out);
+}
+function huntDraw(st, h, ctl) { const f = st.fellowship; let out = { hunt: h };
+  { const t = drawTile(st);
       if (ctl.interactive && wsgiOk(st)) { st.huntPending = { tile: t, hits: h.hits, opts: ['wsgi'], to: ctl.to, actor: SH, stage: 'wsgi' }; return { pending: true, hunt: h }; }
       const opts = huntOptions(st, t);
       if (ctl.interactive && opts.length && (st.humans || []).includes(FP)) { st.huntPending = { tile: t, hits: h.hits, opts, to: ctl.to }; return { pending: true, hunt: h }; }
@@ -134,9 +138,10 @@ export function moveFellowship(st, ctl = {}) {
       if (!pre && opts.some((o) => o === 'cGuide' || o === 'cRand')) { const dm = t.v === 'eye' ? h.hits : typeof t.v === 'number' ? t.v : 1; const labs = ['ring', ...opts.filter((o) => o === 'cGuide' || o === 'cRand')]; const cor = f.corruption + dm;
         const pr = labs.map((l) => (l === 'ring' ? (cor >= 11 ? -3 : -0.15 * dm) : -0.6 - 0.1 * f.members.length));
         const k = PL.choose(st, FP, 'hcas', `d${Math.min(dm, 3)}c${Math.min(3, Math.floor(f.corruption / 3))}m${Math.min(f.members.length, 5)}`, labs, pr); if (labs[k] !== 'ring') pre = labs[k]; }
-      out = finishHunt(st, t, h, ctl, pre); } }
-  return afterHunt(st, out);
-}
+      out = finishHunt(st, t, h, ctl, pre); }
+  return out; }
+// Caza forzada por carta/habilidad: se roba una loseta como en una Caza con éxito (impactos = hits)
+export function forceHunt(st, ctl = {}) { const h = { hits: ctl.hits || 1, dice: [], level: Math.min(5, st.huntBox.SH) }; const r = huntDraw(st, h, ctl); if (r.pending) return r; return afterHunt(st, r); }
 function afterHunt(st, out) { const f = st.fellowship;
   if (!f.hidden && out.res?.revealed) for (const [t, rs, d] of ROUTE) if (altOn(st, SH, t) && rs.includes(f.region)) { f.corruption += d; if (f.corruption >= 12) st.winner = { side: SH, how: 'corruption' }; } // persistentes alt. de ruta
   return out; }

@@ -10,6 +10,7 @@ import * as M from './engine2.js';
 import { applyHits, fieldBattle, sideForce, siegeRound, sally, cleanupSieges, stashGarrison, battleStart, battleApplyChoice } from './engine3.js';
 import * as F from './engine4.js';
 import * as C from './cards.js';
+import * as TT from './toicards.js';
 import CH from './characters.js';
 import * as RV from './rivendell.js';
 import * as LE from './lome_events.js';
@@ -22,7 +23,8 @@ LE.setF(F); LE.HOOK.ships = WA.shipsCont;
 export function newMatch(opts = {}) {
   if (typeof process !== 'undefined' && process.env?.WOTR_EREBOR) opts = { ...opts, erebor: true }; // solo para las herramientas de auditoría (oráculos con la variante)
   if (typeof process !== 'undefined' && process.env?.WOTR_KOME) opts = { ...opts, kome: true };
-  const st = newGame(opts); C.setEreborText(!!opts.erebor); F.initFellowship(st); C.initDecks(st); if (opts.kome) { KM.init(st); C.addKomeCards(st); } C.setKomeText(!!opts.kome, !!opts.erebor);
+  if (typeof process !== 'undefined' && process.env?.WOTR_TOI) opts = { ...opts, toi: true };
+  const st = newGame(opts); C.setEreborText(!!opts.erebor); F.initFellowship(st); C.initDecks(st); if (opts.kome) { KM.init(st); C.addKomeCards(st); } C.setKomeText(!!opts.kome, !!opts.erebor); if (opts.toi) { st.toi = { on: true }; TT.addToiCards(st, opts); }
   st.lords = !!opts.lords; if (opts.sieges) SG.init(st); if (opts.altEvents) { st.altEvents = true; AC.addAltEvents(st); } if (opts.huntCards) { st.huntCards = true; LD.initHuntCards(st); F.setAdaptHook(LD.adaptCard); } if (opts.wome) { WM.initWome(st); WD.addDual(st); } if (opts.lome) { LM.initLome(st); LM.initSmeagol(st); LE.addEvents(st); if (opts.naryaGuide) LM.setInPlay(st, 'narya', true); } st.quests = {}; st.lordsIn = {}; st.control = {}; st.besieged = {}; st.comp = {}; if (opts.rivendell) RV.initRivendell(st, opts.rivendell); st.diceCount = { FP: 4, SH: 7 }; st.huntBox = { SH: 0, FP: 0 };
   st.rings = { FP: 3, SH: 0 }; st.ringUsed = { FP: false, SH: false }; st.humans = opts.humans || []; st.battle = null; st.turn = 1; st.phase = 'assign'; st.toAct = null; st.passed = { FP: false, SH: false }; st.events = [];
   startTurn(st); return st;

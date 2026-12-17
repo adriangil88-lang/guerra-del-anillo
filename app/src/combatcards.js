@@ -55,6 +55,11 @@ COMBAT['Hay esperanza de victoria'] = { req: (c) => c.sovNonCorrupt > 0, fx: () 
 COMBAT['Como un dios de antaño'] = { req: (c) => c.sovAwake.length > 0, fx: (c) => ({ godOld: c.sovAwakeLead }) };
 COMBAT['Su poder crece'] = { req: (c) => c.sovAll > 0, fx: (c) => (c.sovCorrupt > 0 ? own(c, 1) : { modA: 1, modD: 1 }) };
 COMBAT['La batalla es vana'] = { req: (c) => c.nazLead2 >= 1, fx: (c) => ({ vain: Math.min(5, c.nazLead2) }) };
+// The Treason of Isengard: 4 cartas de combate propias (el resto reutilizan cartas base: Muerte heroica, Retirada ordenada, Muro de escudos, Golpe mortal, Ataque poderoso, Hedor repelente, Son terribles, Miedo a sus amos, Gran hueste, Lucha enconada, Uno para el Señor Oscuro)
+COMBAT['Desenvainad juntos'] = { req: (c) => c.nonHobbitComp > 0, fx: () => ({ lessDiceSelf: 1, leadMod: 2 }) };
+COMBAT['La hora de los Hobbits'] = { req: (c) => c.hobbitAny, fx: () => ({ leadMod: 1 }) };
+COMBAT['Esta es mi hora'] = { req: (c) => c.witchKing, fx: (c) => ({ leadLossEnemy: Math.min(c.nazCount, Math.max(0, c.enemyLead - 1)) }) };
+COMBAT['Nuestra hora ha llegado'] = { req: (c) => c.siegeAtt && c.mine.nations.includes('I') && c.mine.elite > 0, fx: () => ({ ourTime: 1 }) };
 const own = (c, v) => ({ [c.mySlot === 'A' ? 'modA' : 'modD']: v });
 const limit = (c, n) => ({ [c.mySlot === 'A' ? 'maxD' : 'maxA']: n });
 export const combatName = (s, card) => card.i >= 100 ? ALT_COMBAT_NAME[CT[cardKey(s, card.d, card.i)]?.title] : (CT[cardKey(s, card.d, card.i)]?.text.match(/COMBATE "([^"]+)"/) || [])[1];

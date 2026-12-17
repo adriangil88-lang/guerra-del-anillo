@@ -694,6 +694,7 @@ const KMN = [
     text: 'EVENTO: Juégala si controlas Minas Tirith o si Denethor Corrupto está en juego. Mira las cartas de Evento de la mano de un jugador PL y elige una: colócala en su mazo y baraja, o descártala si «La Palantír de Barad-dûr» está sobre la mesa. Luego, si «La Palantír de Orthanc» está sobre la mesa, roba una carta de Evento de uno de tus mazos. COMBATE "La batalla es vana": Juégala si el Liderazgo total de Nazgûl es 1 o más. Renuncia hasta 5 puntos de Liderazgo de Nazgûl para reducir el Liderazgo PL en la misma cantidad.',
     ok: (st) => (M.settlementOwner(st, 'Minas Tirith') === SH || st.kome.sov.Denethor.st === 'corrupt') && st.cards.FP.hand.length > 0, opts: (st) => st.cards.FP.hand.map((c) => ({ id: `${c.d}${c.i}`, label: CARD_TEXT[cardKey(FP, c.d, c.i)]?.title || 'carta' })), run: (st, s, ch) => CHAIN.kPMT(st, {}, ch || `${st.cards.FP.hand[0].d}${st.cards.FP.hand[0].i}`) },
 ];
-for (const c of KMN) { const id = KM_ID[c.k], key = `a${c.side}${id}`; EFFECTS[key] = { ...(c.table ? { table: true } : {}), ok: c.ok, ...(c.opts ? { opts: c.opts } : {}), run: c.run };
+for (const c of KMN) { const id = KM_ID[c.k], key = `a${c.side}${id}`; EFFECTS[key] = { ...(c.table ? { table: true } : {}), ok: (st, s) => !!st.kome?.on && c.ok(st, s), ...(c.opts ? { opts: c.opts } : {}), run: c.run };
   CARD_TEXT[key] = { title: c.title, meta: `${c.init}, KM`, text: c.text, kome: true }; ALT_COMBAT_NAME[c.title] = c.combat; }
 export function addKomeCards(st) { for (const c of KMN) { const dk = st.cards[c.side][c.deck]; dk.splice(Math.floor(rand(st) * (dk.length + 1)), 0, KM_ID[c.k]); } }
+export { SP, CHAIN, CONT, free, onTblS, onTblSH, recruitNaz };
