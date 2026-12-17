@@ -220,7 +220,7 @@ export function legalActions(st, s = st.toAct) {
       for (const n of Object.keys(NATIONS)) {
         if (side(n) !== s) continue;
         if (!M.atWar(st, n)) { if (n === 'R' && s === FP && C.tableHas(st, SH, 'char', 0)) continue; if (s === SH || (st.pol[n].active || (st.pol[n].step > 1 && !((st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 20))))) acts.push({ t: 'pol', die: d.i, nation: n }); continue; }
-        for (const r of Object.values(REG)) if (r.nation === n && M.canRecruitIn(st, n, r.name)) {
+        for (const r of Object.values(REG)) if ((r.nation === n || (n === 'I' && KM.helmShadow(st, r.name))) && M.canRecruitIn(st, n, r.name)) {
           const rs = st.reserves[n];
           if (rs.r > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'r' });
           if (rs.e > 0 && !KM.recruitBlocked(st, n, r.name, 'e')) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'e' });

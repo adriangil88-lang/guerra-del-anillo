@@ -91,3 +91,6 @@ export function inRegion(st, r) { const out = { awake: [], idle: [], corrupt: []
 export function awakenHere(st, n, r) { if (st.kome.sov[n].st !== 'idle') return false; awaken(st, n); st.comp[n] = { region: r }; return true; }
 export const tileLabel = (t) => (t.king ? `Loseta de Reyes ${t.v} (cuenta 0)` : `Loseta ${t.v === 'eye' ? 'Ojo' : t.v}${t.reveal ? ' · Revelar' : ''}`);
 export function returnTile(st, name, idx) { if (ywd(st)) return null; const s = st.kome.sov[name]; const [t] = s.tiles.splice(idx, 1); if (t) st.hunt.pool.push(t); return t; }
+
+// «Marca de la Mano Blanca»: con Théoden corrupto y el Abismo de Helm controlado por la Sombra, cuenta como Fortaleza de Isengard (sigue siendo de Rohan para la victoria)
+export const helmShadow = (st, r) => !!st.kome?.on && r === 'Abismo de Helm' && st.kome.sov['Théoden'].st === 'corrupt' && st.control?.[r] === 'SH';

@@ -102,7 +102,7 @@ export function politicalAdvance(st, n, k = 1, forced = false) {
   p.active = true; p.step = Math.max(0, p.step - k); KM.offerRemoval(st, n); return true;
 }
 export function canRecruitIn(st, n, r) {
-  const reg = REG[r]; if (!reg.settlement || reg.settlement === 'fort' || reg.nation !== n) return false; // Fortificación no es asentamiento: no se recluta
+  const reg = REG[r]; if (!reg.settlement || reg.settlement === 'fort' || (reg.nation !== n && !(n === 'I' && KM.helmShadow(st, r)))) return false; // Fortificación no es asentamiento: no se recluta
   if (!atWar(st, n)) return false;
   if (settlementOwner(st, r) !== side(n)) return false; // capturado por el enemigo
   if (r === 'Lórien' && st.lome?.on && st.lome.inPlay?.galadriel) return true; // Valor del Pueblo Élfico: Galadriel permite reclutar en Lórien aun asediada
