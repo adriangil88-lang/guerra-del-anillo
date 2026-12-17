@@ -30,7 +30,13 @@ export const level = (st, n) => st.kome.sov[n].tiles.reduce((a, t) => a + (t.kin
 export const awake = (st) => Object.keys(SOV).filter((n) => st.kome.sov[n].st === 'awake');
 export const corrupted = (st) => Object.keys(SOV).filter((n) => st.kome.sov[n].st === 'corrupt');
 export const idle = (st) => Object.keys(SOV).filter((n) => st.kome.sov[n].st === 'idle');
-export const chiefsIn = (st) => Object.keys(CHIEF).filter((n) => st.kome.chief[n]);
+export const chiefsIn = (st) => ['serp', 'mirk', 'ugl'].filter((k) => st.minions?.[k]);
+const COMP_NATION = { Legolas: 'E', Gimli: 'D', Boromir: 'G', Brand: 'N', 'Dáin': 'D', Denethor: 'G', 'Théoden': 'R', Thranduil: 'E' };
+// Compañero apropiado: icono de esa Nación o icono de Pueblos Libres (Gandalf, Aragorn, Hobbits…)
+export const appropriate = (name, nation) => name !== 'Gollum' && (COMP_NATION[name] ? COMP_NATION[name] === nation : true);
+export function appropriateAt(st, region, nation) { return Object.keys(st.comp || {}).some((n) => st.comp[n].region === region && !st.comp[n].hf && appropriate(n, nation)); }
+// Al activar una Nación o avanzar en el track político: el PL puede descartar al azar una loseta oculta del Soberano (reposo) si hay Compañero apropiado
+export function offerRemoval(st, nation) { if (!st.kome?.on) return; for (const [n, S] of Object.entries(SOV)) { const s = st.kome.sov[n]; if (S.nation === nation && s.st === 'idle' && s.tiles.length && appropriateAt(st, s.region, nation) && !st.kome.yourWelcome) (st.kome.offers ||= []).push(n); } }
 export const sovAt = (st, r) => Object.keys(SOV).filter((n) => st.kome.sov[n].region === r && st.kome.sov[n].st !== 'gone');
 
 // Tras la tirada, un resultado de «tile» de Caza: Ojo estándar o ficha Especial se revela y se vuelve a robar (reglas pág. 12)

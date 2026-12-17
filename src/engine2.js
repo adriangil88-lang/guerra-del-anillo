@@ -1,4 +1,5 @@
 // Parte 2: consultas del mapa, control, movimiento, reclutamiento, política
+import * as KM from './kome.js';
 import { REG, NATIONS, side, FP, SH, altOn } from './engine1.js';
 
 export const other = (s) => (s === FP ? SH : FP);
@@ -59,8 +60,8 @@ export function moveForces(st, from, to, mv) {
   { const dn = REG[to].nation; if (dn && st.pol[dn] && side(dn) === FP && Object.entries(mv.units || {}).some(([n, x]) => side(n) === SH && (x.r || x.e))) st.pol[dn].active = true; } // activación: ejército enemigo entra en la región de la nación
   if (mv.nazgul) { st.nazgul[from] -= mv.nazgul; if (st.nazgul[from] <= 0) delete st.nazgul[from]; st.nazgul[to] = (st.nazgul[to] || 0) + mv.nazgul; }
   // Siervos: acompañan al ejército si su Liderazgo (en fichas de Líder de su nación) ya no queda en la región de origen
-  if (st.minions && mv.leaders && Object.keys(mv.leaders).length) { const MIN = { saruman: ['I', 1], rey: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2], boca: ['S', 2] }; const stay = {};
-    for (const k of ['saruman', 'boca', 'bocaN', 'rey', 'jefe']) if (st.minions[k] === from && MIN[k]) { const [n, ld] = MIN[k]; const left = (st.leaders[from]?.[n] || 0) - (stay[n] || 0); if (k === 'saruman' || left >= ld) stay[n] = (stay[n] || 0) + ld; else st.minions[k] = to; } }
+  if (st.minions && mv.leaders && Object.keys(mv.leaders).length) { const MIN = { saruman: ['I', 1], rey: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2], boca: ['S', 2], serp: ['H', 2], mirk: ['S', 1], ugl: ['I', 1] }; const stay = {};
+    for (const k of ['saruman', 'boca', 'bocaN', 'rey', 'jefe', 'serp', 'mirk', 'ugl']) if (st.minions[k] === from && MIN[k]) { const [n, ld] = MIN[k]; const left = (st.leaders[from]?.[n] || 0) - (stay[n] || 0); if (k === 'saruman' || left >= ld) stay[n] = (stay[n] || 0) + ld; else st.minions[k] = to; } }
   // los líderes nunca se quedan sin unidades de combate
   if (Object.entries(mv.units || {}).some(([n, x]) => side(n) === FP && (x.r || x.e)) && sideUnits(st, from, FP) === 0) { // si la región se vacía, los Caudillos PL que quedaban siguen al ejército
     const lf = st.leaders[from]; if (lf) for (const n of Object.keys(lf)) if (side(n) === FP && lf[n] > 0) { const t = leadersAt(st, to); t[n] = (t[n] || 0) + lf[n]; delete lf[n]; } }
@@ -91,14 +92,14 @@ export function enforceStacking(st, r, s) { // el recorte lo decide el jugador (
 }
 
 // Política
-export function activate(st, n) { st.pol[n].active = true; }
+export function activate(st, n) { const was = st.pol[n].active; st.pol[n].active = true; if (!was) KM.offerRemoval(st, n); }
 export function threatsOff(st) { const k = (st.table?.SH || []).find((c) => c.i === 20 && c.d === 'strat'); if (k) { st.table.SH = st.table.SH.filter((c) => c !== k); st.cards.SH.discard.push(k); } } // «Amenazas y promesas»: se descarta cuando una Nación PL avanza por ataque o por habilidad de Compañero
 export function politicalAdvance(st, n, k = 1, forced = false) {
   const p = st.pol[n];
   if (side(n) === FP && !p.active) { // Pasiva: avanza (dado/cartas) pero nunca a la última casilla (En Guerra); los disparadores (forced) la activan antes
     if (!forced) { if (p.step <= 1) return false; p.step = Math.max(1, p.step - k); return true; }
     p.active = true; }
-  p.active = true; p.step = Math.max(0, p.step - k); return true;
+  p.active = true; p.step = Math.max(0, p.step - k); KM.offerRemoval(st, n); return true;
 }
 export function canRecruitIn(st, n, r) {
   const reg = REG[r]; if (!reg.settlement || reg.settlement === 'fort' || reg.nation !== n) return false; // Fortificación no es asentamiento: no se recluta
