@@ -66,6 +66,10 @@ const TABLE = [
   { k: 'misty', side: SH, deck: 'char', title: 'Los pasos se cierran en la niebla', init: 4, combat: 'Son terribles', impl: true, table: true,
     text: 'EVENTO (sobre la mesa): Sustituye a Bandadas de Crebain. Si la Comunidad entra, sale o atraviesa Paso Alto al declararse o revelarse, puedes descartar esta carta para robar una loseta de Caza extra. Si muestra Ojo, elimina un Compañero al azar e ignora «Revelar»; si no, sigue las reglas de una Caza con éxito. Si cae un Hobbit, +1 Corrupción. COMBATE "Son terribles".',
     ok: (st) => !onSH(st, TI.misty), run: () => {} },
+  { k: 'horses', side: FP, deck: 'char', title: 'Caballos de la Marca', init: 6, combat: 'Golpe mortal', impl: true,
+    text: 'EVENTO: Juégala si la Comunidad (oculta) está en un Asentamiento de Rohan. Mueve la Comunidad una región como en un movimiento normal; si Rohan está Activa no se hace tirada de Caza. COMBATE "Golpe mortal". (Variante «separar Compañeros +2 regiones»: no implementada.)',
+    ok: (st) => st.fellowship.hidden && st.fellowship.mordorStep < 0 && REG[feR(st)].nation === 'R' && !!REG[feR(st)].settlement && REG[feR(st)].settlement !== 'fort' && st.fellowship.members.length > 0,
+    run: (st) => { const f = st.fellowship; const o = REG[f.region].adj.filter((r) => !(M.settlementOwner(st, r) === SH && REG[r].settlement && M.sideUnits(st, r, SH) > 0)).map((r) => ({ id: r, label: `Mover la Comunidad a ${r}` })); if (o.length) SP(st, FP, 'Caballos de la Marca: ¿adónde se mueve la Comunidad?', o, 'tHorses', {}); } },
 ];
 const ARGONATH = ['Bosque de Druadan', 'Osgiliath', 'Pelargir'];
 const minionCount = (st) => Object.keys(st.minions || {}).filter((k) => st.minions[k]).length;
@@ -123,6 +127,7 @@ export function afterDeclare(st, from, to) { if (!st.toi?.on || !from) return;
   if (onSH(st, TI.misty) && pathRegions(st, from, to).includes('Paso Alto')) SP(st, SH, 'Los pasos se cierran en la niebla: ¿descartar la carta para robar una loseta de Caza extra?', [{ id: 'si', label: 'Sí, robar loseta' }, { id: 'no', label: 'No' }], 'tMisty', {});
   if (onTblS(st, 'char', TI.ships)) { const path = pathRegions(st, from, to), gh = 'Puertos Grises';
     if ((path.slice(0, -1).includes(gh)) && (M.settlementOwner(st, gh) === SH || (st.besieged?.[gh] && M.sideUnits(st, gh, SH) > 0))) forceHunt(st, { hits: 1, interactive: true }); } }
+CHAIN.tHorses = (st, d, id) => { if (!REG[st.fellowship.region].adj.includes(id)) return; E4.moveFellowship(st, { to: id, noHunt: !!st.pol.R.active, interactive: true }); };
 CHAIN.tMisty = (st, d, id) => { if (id !== 'si') return; const T = st.table?.SH || []; const k = T.findIndex((x) => x.d === 'char' && x.i === TI.misty); if (k < 0) return; st.cards.SH.discard.push(T.splice(k, 1)[0]);
   const t = drawTile(st), f = st.fellowship;
   if (t.v === 'eye') { if (f.members.length) { const m = f.members[Math.floor(rand(st) * f.members.length)]; f.members = f.members.filter((x) => x !== m); if (st.comp?.[m]) delete st.comp[m]; if (f.guide === m) f.guide = f.members[0] || null; if (['Frodo', 'Sam', 'Samwise', 'Merry', 'Meriadoc', 'Pippin', 'Peregrin'].some((h) => m.startsWith(h))) f.corruption += 1; if (f.corruption >= 12) st.winner = { side: SH, how: 'corruption' }; } }
