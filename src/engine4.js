@@ -45,7 +45,7 @@ export function bestGuideCandidates(st) { LM.syncSmeagol(st);
 
 // Búsqueda tras mover la Comunidad. Devuelve {tile, hits}
 export function huntRoll(st, ctx = {}) {
-  const f = st.fellowship; const lvl = Math.min(5, st.huntBox.SH); let bonus = st.huntBox.FP || 0;
+  const f = st.fellowship; const lvl = Math.max(1, Math.min(5, st.huntBox.SH) - (st.kome?.farHunt ? 1 : 0)); let bonus = st.huntBox.FP || 0;
   { const c15 = (st.table?.SH || []).find((x) => x.d === 'char' && x.i === 15); if (c15 && lvl >= 2) { bonus++; st.table.SH = st.table.SH.filter((x) => x !== c15); st.cards.SH.discard.push(c15); } }
   if (altOn(st, FP, 'The Western Way') && f.progress <= 1 && (f.region === 'Puertos Grises' || f.region === 'Camino del Oeste')) return { hits: 0, dice: [], level: lvl, atSea: true };
   const reg = f.hidden ? f.known : f.region; // posición real de la comunidad = f.region
@@ -54,7 +54,10 @@ export function huntRoll(st, ctx = {}) {
   const ok = (d) => d !== 1 && (d === 6 || d + bonus >= 6);
   const dice = Array.from({ length: lvl }, () => roll(st));
   let hits = dice.filter(ok).length; let fails = dice.length - hits;
-  for (let i = 0; i < Math.min(rerolls, fails); i++) if (ok(roll(st))) hits++;
+  // KoME: Uglúk «Marchamos día y noche»: +1 a todos los dados de la repetición si está en la región de la Comunidad o adyacente
+  const ug = st.kome?.on && st.minions?.ugl && (st.minions.ugl === real || REG[real].adj.includes(st.minions.ugl)) ? 1 : 0;
+  const ok2 = (d) => d !== 1 && (d === 6 || d + bonus + ug >= 6);
+  for (let i = 0; i < Math.min(rerolls, fails); i++) if (ok2(roll(st))) hits++;
   return { hits, dice, level: lvl };
 }
 export function isShadowStronghold(st, r) { return isStronghold(r) && settlementOwner(st, r) === SH; }

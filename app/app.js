@@ -421,6 +421,7 @@ function renderDock() {
   if (mine.some((a) => a.t === 'nazgul' || a.t === 'mmove')) addMode(act, 'nz', '👁 Mover Nazgûl y Siervos');
   for (const a of mine.filter((x) => x.t === 'endNM')) add(act, '✔ Terminar el movimiento de Nazgûl y Siervos', () => step(a));
   if (mine.some((a) => a.t === 'fmove' && a.to)) addMode(act, 'fm', '🧝 Mover la Comunidad');
+  if (mine.some((a) => a.t === 'fmove' && a.far)) add(act, sel.far ? '🔭 Far-sighted: SÍ (−1 dado de Caza)' : '🔭 Far-sighted: no', () => { sel.far = !sel.far; render(); });
 }
 function openRules(focus) { modal('📖 Libro de reglas', '<p class="fine">Cargando…</p>'); Rb.mount($('#modalB'), focus).catch(() => { $('#modalB').innerHTML = '<p>No se pudo cargar el libro de reglas (¿sin conexión y sin descargar?).</p>'; }); }
 function rulesB() { const B = G.battle; if (!B) return; openRules(rbFocus(B)); }
@@ -471,7 +472,7 @@ function onRegion(r) {
       if (ns.length > 1) { modal('Mover a ' + r, '<div class="seg" style="flex-direction:column">' + ns.map((a, i) => `<button data-i="${i}">${a.t === 'nazgul' ? (a.n || 1) + ' Nazgûl desde ' + a.from : (MN_NAME[a.minion] || a.minion) + ' (desde ' + a.from + ')'}</button>`).join('') + '</div>'); document.querySelectorAll('#modalB [data-i]').forEach((b) => (b.onclick = () => { closeModal(); step(ns[+b.dataset.i]); })); return; }
       if (ns.length === 1) return step(ns[0]);
     }
-    if (sel.mode === 'fm') { const n = la.find((a) => a.t === 'fmove' && a.to === r); if (n) return step(n); }
+    if (sel.mode === 'fm') { const n = la.find((a) => a.t === 'fmove' && a.to === r && !!a.far === !!sel.far); if (n) return step(n); }
   } else {
     const a = la.find((x) => (x.t === 'move' || x.t === 'attack' || x.t === 'cmove') && x.from === sel.from && x.to === r); if (a) return (a.t === 'cmove' ? step(a) : armyPick(a));
     const from0 = sel.from; sel.from = null; render(); hint(`${r} no es un destino legal desde ${from0} con este dado (debe ser una región adyacente que permita el apilamiento y el movimiento del ejército).`);
@@ -571,7 +572,7 @@ function describeAct(a) {
     case 'sally': return `Salida desde ${a.region}`;
     case 'nazgul': return `Mover ${a.n > 1 || (G.nazgul[a.from] || 0) > 1 ? a.n + ' Nazgûl' : 'Nazgûl'} ${a.from} → ${a.to}`;
     case 'mmove': return `Mover ${MN_NAME[a.minion] || a.minion} ${a.from} → ${a.to}`;
-    case 'separate': return `Separar a ${a.name} → ${a.to}`;
+    case 'separate': return `Separar a ${a.name} → ${a.to}${a.far ? ' (Far-sighted)' : ''}`;
     case 'recruit': return `Reclutar ${a.kind === 'e' ? 'una Élite' : a.kind === 'l' ? 'un Caudillo' : 'un Regular'} de ${nm(a.nation)} en ${a.region}`;
     case 'pol': return `Avanzar ${nm(a.nation)} en el marcador político`;
     case 'pass': return 'Pasar el turno';

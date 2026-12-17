@@ -247,15 +247,21 @@ export function legalActions(st, s = st.toAct) {
       for (const h of st.cards[s].hand) if (C.playable(st, s, h)) { acts.push({ t: 'playCard', die: d.i, card: h }); if (s === SH && altOn(st, SH, 'Under the Cover of Shadow') && C.EFFECTS[C.cardKey(s, h.d, h.i)]?.table) acts.push({ t: 'playCard', die: d.i, card: h, fd: true }); } }
     { const sy = (st.cards[s].hand || []).length && !asEvent ? (f === 'char' ? 'C' : f === 'army' ? 'A' : f === 'muster' ? 'M' : f === 'muster_army' ? 'AM' : null) : null;
       if (sy) for (const h of st.cards[s].hand) { const cs = C.cardSym(s, h.d, h.i); if (cs && sy.includes(cs) && (() => { const dd = st.dice[s][d.i]; const u = dd.used; dd.used = true; try { return C.playable(st, s, h); } finally { dd.used = u; } })()) acts.push({ t: 'playCard', die: d.i, card: h }); } }
+    const far = s === FP && asChar && !!d.ruler && st.kome?.on && st.kome.sov.Thranduil.st === 'awake' && (st.comp.Thranduil || st.fellowship.members.includes('Thranduil'));
     if (s === FP && asChar) {
       const f0 = st.fellowship;
       if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level; for (const to of reach(f0.region, f0.progress + lv, st)) acts.push({ t: 'separate', die: d.i, name, to }); }
       const groups = {}; for (const [nm, c] of Object.entries(st.comp)) (groups[c.region] = groups[c.region] || []).push(nm);
       for (const [rg, names] of Object.entries(groups)) { const lv = Math.max(...names.map((n) => CH.companions[n].level)); for (const to of reach(rg, lv, st)) if (to !== rg) acts.push({ t: 'cmove', die: d.i, from: rg, to }); }
+      if (far) { // KoME Thranduil «Far-sighted»: mueve o separa Compañeros una región extra
+        if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level + 1; const base = new Set(reach(f0.region, f0.progress + lv - 1, st)); for (const to of reach(f0.region, f0.progress + lv, st)) if (!base.has(to)) acts.push({ t: 'separate', die: d.i, name, to, far: true }); }
+        for (const [rg, names] of Object.entries(groups)) { const lv = Math.max(...names.map((n) => CH.companions[n].level)); const base = new Set(reach(rg, lv, st)); for (const to of reach(rg, lv + 1, st)) if (to !== rg && !base.has(to)) acts.push({ t: 'cmove', die: d.i, from: rg, to, far: true }); }
+      }
     }
     if (s === FP && asChar) {
       const f = st.fellowship;
       if (f.hidden) { if (f.mordorStep >= 0) acts.push({ t: 'fmove', die: d.i, to: null }); else for (const to of WM.adjN(st, f.region, 'fell')) acts.push({ t: 'fmove', die: d.i, to }); }
+      if (f.hidden && far && f.mordorStep < 0) for (const to of WM.adjN(st, f.region, 'fell')) acts.push({ t: 'fmove', die: d.i, to, far: true });
       else acts.push({ t: 'fhide', die: d.i });
     }
     if (s === FP && !asChar && st.fellowship.guide === 'Trancos' && !st.fellowship.hidden && f !== 'eye' && !d.sp) acts.push({ t: 'fhide', die: d.i }); // Guía Trancos: cualquier resultado de dado oculta la Comunidad revelada
@@ -399,7 +405,7 @@ function apply0(st, a) {
       if (s === FP && st.fellowship.guide === 'Gandalf el Gris' && st.dice.FP[a.die]?.f === 'event' && st.cards.FP[a.card.d]?.length) { C.drawFrom(st, FP, a.card.d); C.trimHand(st, FP); ev(st, FP, 'Gandalf Guía: roba una carta del mismo tipo', { kind: 'card' }); } // Guía: Gandalf el Gris
       else if (s === SH && st.lome?.on && st.lome.inPlay.wkChief && st.minions?.jefe === st.fellowship.region && a.card.d === 'char' && st.cards.SH.char.length) { C.drawFrom(st, SH, 'char'); ev(st, SH, 'Lanza del Terror: el Jefe de los Espectros está con la Comunidad: roba otra carta de Evento de personaje', { kind: 'card' }); } ev(st, s, `Juega: ${C.CARD_TEXT[k]?.title || k}`, { kind: 'card', card: k }); if (st.cardBattle) { st.cardBattle = false; if (st.battle) return; finalizeBattle(st, null, s); } break; }
     case 'huntChoice': { F.resolveHuntChoice(st, a.v); break; }
-    case 'fmove': { if (st.fellowship.mordorStep >= 0) st.mordorActed = true; useDie(a.die); const o = F.moveFellowship(st, { to: a.to, interactive: true }); if (!C.tableHas(st, FP, 'strat', 11) && !(st.riv?.on && st.riv.strider === 'dunadan' && st.fellowship.guide === 'Trancos' && st.fellowship.progress >= 1 && st.riv.dunTurn !== st.turn && (st.riv.dunTurn = st.turn))) st.huntBox.FP++; ev(st, FP, 'Mueve la Comunidad (oculta)', { kind: 'fellowship', hidden: true }); if (o?.tile) ev(st, SH, 'Búsqueda: loseta robada', { kind: 'hunt', secret: true }); break; }
+    case 'fmove': { if (st.fellowship.mordorStep >= 0) st.mordorActed = true; useDie(a.die); if (a.far) st.kome.farHunt = true; const o = F.moveFellowship(st, { to: a.to, interactive: true }); if (st.kome) st.kome.farHunt = false; if (!C.tableHas(st, FP, 'strat', 11) && !(st.riv?.on && st.riv.strider === 'dunadan' && st.fellowship.guide === 'Trancos' && st.fellowship.progress >= 1 && st.riv.dunTurn !== st.turn && (st.riv.dunTurn = st.turn))) st.huntBox.FP++; ev(st, FP, 'Mueve la Comunidad (oculta)', { kind: 'fellowship', hidden: true }); if (o?.tile) ev(st, SH, 'Búsqueda: loseta robada', { kind: 'hunt', secret: true }); break; }
     case 'fhide': { if (st.fellowship.mordorStep >= 0) st.mordorActed = true; useDie(a.die); st.fellowship.hidden = true; ev(st, FP, 'Oculta la Comunidad'); break; }
     case 'balrogUse': { useDie(a.die); const L = st.lome; if (a.what === 'activate') { L.balrogActive = true; ev(st, SH, 'El Balrog se activa (nivel 2, puede salir de Moria)', { kind: 'card' }); } else { L.pos = L.pos || {}; L.pos.balrog = a.to; ev(st, SH, `El Balrog se mueve a ${a.to}`, { kind: 'move', to: a.to }); } break; }
     case 'balrogOff': { useDie(a.die); const L = st.lome; L.balrogActive = false; if ((L.pos.balrog || 'Moria') !== 'Moria') { L.inPlay.balrog = false; L.eliminated = L.eliminated || {}; L.eliminated.balrog = true; ev(st, FP, 'El Balrog se vuelve inactivo fuera de Moria: eliminado'); } else ev(st, FP, 'El Balrog vuelve a ser inactivo (nivel 0)'); break; }
