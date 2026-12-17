@@ -293,7 +293,7 @@ patch('ePL18', (st) => ['Monte Gram', 'Moria'].filter((r) => free(st, r, SH)).ma
 const brunasSrc = (st) => Object.keys(REG).filter((r) => r.startsWith('Tierras Brunas'));
 patch('ePL3', (st) => brunas(st).flatMap((r) => [{ id: `${r}||0`, label: `${r} · solo reclutar` }, ...(brunasSrc(st).some((b) => st.units[b]?.I && st.units[b].I.r + st.units[b].I.e > 0) ? [{ id: `${r}||1`, label: `${r} · reclutar y mover hasta 4 unidades desde Tierras Brunas` }] : [])]),
   (st, s, ch) => { const { r, m } = ch ? pk(ch) : { r: brunas(st).sort((a, b) => M.sideUnits(st, b, SH) - M.sideUnits(st, a, SH))[0], m: '0' }; place(st, 'I', r, 'r', 2);
-    if (m === '1') { let left = 4; for (const b of brunasSrc(st)) { if (!REG[b].adj.includes(r)) continue; const u = st.units[b]?.I; while (u && left > 0 && u.e > 0) { u.e--; M.unitsAt(st, r).I = M.unitsAt(st, r).I || { r: 0, e: 0 }; M.unitsAt(st, r).I.e++; left--; } while (u && left > 0 && u.r > 0) { u.r--; M.unitsAt(st, r).I = M.unitsAt(st, r).I || { r: 0, e: 0 }; M.unitsAt(st, r).I.r++; left--; } } M.enforceStacking(st, r, SH); } });
+    if (m === '1') { let left = 4; for (const b of brunasSrc(st)) { if (!REG[b].adj.includes(r)) continue; const u = st.units[b]?.I; while (u && left > 0 && u.e > 0) { u.e--; M.unitsAt(st, r).I = M.unitsAt(st, r).I || { r: 0, e: 0 }; M.unitsAt(st, r).I.e++; left--; } while (u && left > 0 && u.r > 0) { u.r--; M.unitsAt(st, r).I = M.unitsAt(st, r).I || { r: 0, e: 0 }; M.unitsAt(st, r).I.r++; left--; } } M.enforceStacking(st, r, SH); } M.captureIfEnemy(st, r, SH); });
 
 // Fosos de Mordor: el jugador elige 3 Baluartes de Sauron (cada elección = un Baluarte; se repite hasta 3)
 const SAURON_SH = ['Barad-Dûr', 'Minas Morgul', 'Morannon', 'Dol Guldur', 'Moria', 'Monte Gundabad', 'Angmar'];
@@ -484,3 +484,46 @@ patch('cSH1', (st) => { const f = st.fellowship; if (f.guide !== 'Gollum') retur
     if (!f.hidden) o.push({ id: 'hide', label: 'Curar y ocultar la Comunidad' }); else if (f.mordorStep < 0) for (const to of WM.adjN(st, f.region, 'fell')) o.push({ id: 'mv|' + to, label: `Curar y mover la Comunidad a ${to}` }); return o; },
   (st, s, ch) => { heal(st, 1); const f = st.fellowship; if (ch === 'hide' && !f.hidden) { f.hidden = true; st.events?.push?.({ turn: st.turn, side: FP, text: 'Hay otro camino: oculta la Comunidad' }); }
     else if (String(ch).startsWith('mv|') && f.hidden) { F.moveFellowship(st, { to: String(ch).slice(3), interactive: true }); } });
+
+// ======================================================================
+// The Fate of Erebor (variante oficial; activa con st.erebor). Sustituye 6 eventos (solo cambia el EVENTO; el COMBATE es el mismo).
+// ======================================================================
+const feWrap = (key, fe) => { const b = EFFECTS[key]; const ok0 = b.ok, opts0 = b.opts, run0 = b.run;
+  b.ok = (st, s) => (st.erebor ? fe.ok(st, s) : ok0(st, s));
+  b.opts = (st, s) => (st.erebor ? (fe.opts ? fe.opts(st, s) : []) : (opts0 ? opts0(st, s) : []));
+  b.run = (st, s, ch) => (st.erebor ? fe.run(st, s, ch) : run0(st, s, ch)); };
+const feKinds = (st, n) => ['r', 'e'].filter((k) => st.reserves[n][k] > 0);
+const feAdj = (st) => REG['Valle'].adj.concat(M.sideUnits(st, 'Valle', FP) > 0 ? ['Valle'] : []).filter((r) => free(st, r, FP));
+// Los Bardings / Enanos de las Colinas de Hierro: 1 unidad (Reg. o Élite) + 1 Líder en región adyacente a Valle (o en Valle si hay Ejército PL)
+const feRecruit = (n) => ({ ok: (st) => feAdj(st).length > 0 && (feKinds(st, n).length > 0 || st.reserves[n].l > 0),
+  opts: (st) => feAdj(st).flatMap((r) => feKinds(st, n).map((k) => ({ id: `${r}|${k}`, label: `${r}: ${k === 'e' ? 'Élite' : 'Regular'}` }))),
+  run: (st, s, ch) => { let [r, k] = (ch || '').split('|'); if (!r) { r = feAdj(st)[0]; k = best(st, n); } if (r) { if (feKinds(st, n).includes(k)) place(st, n, r, k); place(st, n, r, 'l'); } drawFrom(st, FP, 'strat'); } });
+feWrap('eSH7', feRecruit('N')); feWrap('eSH21', feRecruit('D'));
+// Libro de Mazarbul: tras mover, si hay Compañero en Colinas de Hierro o Ered Luin: Enanos directo a «En Guerra» y recluta 1 Enano (Reg. o Élite) en esa región
+const feMazRegs = (st) => ['Colinas de Hierro', 'Ered Luin'].filter((r) => Object.values(st.comp || {}).some((c) => c.region === r));
+CHAIN.feMaz = (st, d, id) => { const [r, k] = id.split('|'); if (feKinds(st, 'D').includes(k)) place(st, 'D', r, k); };
+const feMazDone = (st) => { const rs = feMazRegs(st); if (!rs.length) return; st.pol.D.active = true; st.pol.D.step = 0;
+  const o = rs.flatMap((r) => (free(st, r, FP) || st.besieged[r] ? feKinds(st, 'D').map((k) => ({ id: `${r}|${k}`, label: `${r}: ${k === 'e' ? 'Élite' : 'Regular'}` })) : []));
+  if (o.length === 1) return CHAIN.feMaz(st, {}, o[0].id); if (o.length) SP(st, FP, 'Libro de Mazarbul: recluta una unidad Enana', o, 'feMaz', {}); };
+const CONT_e9 = CONT.e9; CONT.e9 = (st) => (st.erebor ? feMazDone(st) : CONT_e9(st));
+const CONT_sh16 = CONT.sh16; CONT.sh16 = (st, d) => { if (!st.erebor) return CONT_sh16(st, d);
+  if (d.mem.some((m) => ['Gimli', 'Legolas'].includes(m)) && ['Carroca', 'Colinas de Hierro', 'Reino del Bosque'].includes(d.dest)) { st.pol.N.active = true; for (const n of ['D', 'E', 'N']) M.politicalAdvance(st, n, 1, true); } };
+// El Despertar de los Monstruos (dos opciones) y Los Orcos Se Multiplican De Nuevo (Gundabad o Erebor)
+const feMA = ['Angmar', 'Landas de Etten', 'Colinas del Viento'], feMB = ['Bosque Negro Occidental', 'Bosque Negro Septentrional', 'Brezal Marchito'];
+feWrap('ePL6', { ok: () => true,
+  opts: (st) => [{ id: 'A', label: 'Angmar, Landas de Etten y Colinas del Viento: 1 Regular c/u; Bosque de los Trolls: 1 Élite' }, ...feMB.filter((r) => free(st, r, SH)).map((r) => ({ id: `B|${r}`, label: `Bosque Negro Occ./Sept. y Brezal Marchito: 1 Regular c/u; 1 Élite en ${r}` }))],
+  run: (st, s, ch) => { if (!ch || ch === 'A') { for (const r of feMA) if (free(st, r, SH)) place(st, 'S', r, 'r'); if (free(st, 'Bosque de los Trolls', SH)) place(st, 'S', 'Bosque de los Trolls', 'e'); return; }
+    const er = ch.split('|')[1]; for (const r of feMB) if (free(st, r, SH)) place(st, 'S', r, 'r'); if (free(st, er, SH)) place(st, 'S', er, 'e'); } });
+const feOrc = (st) => ['Monte Gundabad', 'Erebor'].filter((r) => ownedFree(st, r, SH));
+feWrap('ePL14', { ok: (st) => ownedFree(st, 'Dol Guldur', SH) || feOrc(st).length > 0,
+  opts: (st) => (feOrc(st).length > 1 ? feOrc(st).map((r) => ({ id: r, label: r })) : []),
+  run: (st, s, ch) => { if (ownedFree(st, 'Dol Guldur', SH)) place(st, 'S', 'Dol Guldur', 'r', 3); const r = ch || feOrc(st)[0]; if (r && feOrc(st).includes(r)) place(st, 'S', r, 'r', 3); } });
+const FE_TXT = {
+  eSH7: ['Los Bardings', 'EVENTO: Recluta una unidad del Norte (Reg. o Élite) y un Líder del Norte en una región adyacente a Valle (o en Valle, si hay allí un Ejército PL). Luego roba una carta de Evento de Estrategia. COMBATE "Muro de escudos".'],
+  eSH9: ['Libro De Mazarbul', 'EVENTO: Mueve algunos o todos los Compañeros que no estén con la Comunidad. Luego, si un Compañero está en Colinas de Hierro o Ered Luin, mueve la Nación Enana directamente a «En Guerra» y recluta una unidad Enana (Reg. o Élite) en esa región. COMBATE "Posición ventajosa".'],
+  eSH21: ['Enanos De Las Colinas De Hierro', 'EVENTO: Recluta una unidad Enana (Reg. o Élite) y un Líder Enano en una región adyacente a Valle (o en Valle, si hay allí un Ejército PL). Luego roba una carta de Evento de Estrategia. COMBATE "Valor".'],
+  cSH16: ['Historia De Una Ida Y De Una Vuelta', 'EVENTO: Separa de la Comunidad un Compañero o grupo. Puedes moverlos una región adicional. Si Gimli o Legolas están en Carroca, Colinas de Hierro o el Reino del Bosque, activa la Nación del Norte y avanza las Naciones Enana, Élfica y del Norte una casilla cada una. COMBATE "Resistencia valiente".'],
+  ePL6: ['El Despertar De Los Monstruos', 'EVENTO: Recluta una unidad Regular de Sauron en cada una de Angmar, Landas de Etten y Colinas del Viento, y una Élite de Sauron en el Bosque de los Trolls; o una Regular de Sauron en cada una de Bosque Negro Occidental, Bosque Negro Septentrional y Brezal Marchito, y una Élite de Sauron en una de ellas. COMBATE "Batalla desesperada".'],
+  ePL14: ['Los Orcos Se Multiplican De Nuevo', 'EVENTO: Recluta tres unidades Regulares de Sauron en Dol Guldur y tres unidades Regulares de Sauron en Monte Gundabad o en Erebor. COMBATE "Embestida".'] };
+const FE_ORIG = {}; for (const k of Object.keys(FE_TXT)) FE_ORIG[k] = { title: CT[k].title, text: CT[k].text };
+export function setEreborText(on) { for (const k of Object.keys(FE_TXT)) { CT[k].title = on ? FE_TXT[k][0] : FE_ORIG[k].title; CT[k].text = on ? FE_TXT[k][1] : FE_ORIG[k].text; CT[k].fe = !!on; } }

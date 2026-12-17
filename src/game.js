@@ -19,7 +19,8 @@ import * as GL from './gollum.js';
 
 LE.setF(F); LE.HOOK.ships = WA.shipsCont;
 export function newMatch(opts = {}) {
-  const st = newGame(opts); F.initFellowship(st); C.initDecks(st);
+  if (typeof process !== 'undefined' && process.env?.WOTR_EREBOR) opts = { ...opts, erebor: true }; // solo para las herramientas de auditoría (oráculos con la variante)
+  const st = newGame(opts); C.setEreborText(!!opts.erebor); F.initFellowship(st); C.initDecks(st);
   st.lords = !!opts.lords; if (opts.sieges) SG.init(st); if (opts.altEvents) { st.altEvents = true; AC.addAltEvents(st); } if (opts.huntCards) { st.huntCards = true; LD.initHuntCards(st); F.setAdaptHook(LD.adaptCard); } if (opts.wome) { WM.initWome(st); WD.addDual(st); } if (opts.lome) { LM.initLome(st); LM.initSmeagol(st); LE.addEvents(st); if (opts.naryaGuide) LM.setInPlay(st, 'narya', true); } st.quests = {}; st.lordsIn = {}; st.control = {}; st.besieged = {}; st.comp = {}; if (opts.rivendell) RV.initRivendell(st, opts.rivendell); st.diceCount = { FP: 4, SH: 7 }; st.huntBox = { SH: 0, FP: 0 };
   st.rings = { FP: 3, SH: 0 }; st.ringUsed = { FP: false, SH: false }; st.humans = opts.humans || []; st.battle = null; st.turn = 1; st.phase = 'assign'; st.toAct = null; st.passed = { FP: false, SH: false }; st.events = [];
   startTurn(st); return st;
@@ -135,7 +136,7 @@ export function legalActions(st, s = st.toAct) {
   if (st.lome?.on && s === FP && st.lome.inPlay.balrog && st.lome.balrogActive) { const L = st.lome, br = L.pos?.balrog || 'Moria';
     for (const d of mine) { if (d.f === 'will' || (d.f === 'char' && ((st.comp['Gandalf el Gris'] || st.comp['Gandalf el Blanco'])?.region === br || (st.fellowship.region === br && st.fellowship.members.some((m) => m.startsWith('Gandalf')))))) acts.push({ t: 'balrogOff', die: d.i }); } }
   if (s === FP) for (const [nm, n, ok] of [['Boromir', 'G', (r) => REG[r].nation === 'G' && (M.isCity(r) || M.isStronghold(r)) && M.settlementOwner(st, r) === FP],   // Alto Guardián de la Torre Blanca
-      ['Gimli', 'D', (r) => r === 'Erebor' && M.settlementOwner(st, r) === FP],                                                                                              // Enano de Erebor
+      ['Gimli', 'D', (r) => (st.erebor ? ['Colinas de Hierro', 'Ered Luin'].includes(r) : r === 'Erebor') && M.settlementOwner(st, r) === FP],                                                                                              // Enano de Erebor
       ['Legolas', 'E', (r) => REG[r].nation === 'E' && M.isStronghold(r) && M.settlementOwner(st, r) === FP],
       ...(st.riv?.on ? RV.MSG.filter(([nm]) => RV.isAlt(st, nm)).map(([nm, n, f]) => [nm, n, (r) => f(st, r) && M.settlementOwner(st, r) === FP]) : [])])                                                             // Príncipe de Mirkwood
     { const c = st.comp?.[nm]; if (c && ok(c.region) && st.pol[n].active && !M.atWar(st, n)) for (const d of mine.filter((x) => x.f !== 'eye' && !x.sp)) acts.push({ t: 'compAdv', die: d.i, who: nm, nation: n }); }

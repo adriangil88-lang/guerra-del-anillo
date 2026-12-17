@@ -25,8 +25,25 @@ for (const r of DATA.regions) REG[r.name] = r;
 // Casilla de carta «El Camino del Oeste» (WoME): región virtual, sólo conecta mientras la carta está en mesa
 REG['Camino del Oeste'] = { id: DATA.regions.length, name: 'Camino del Oeste', nation: null, settlement: null, port: false, anchor: [620, 960], anchors: [[620, 960]], adj: [], init: null, pseudo: true };
 export const side = (n) => NATIONS[n][1];
+// ---- The Fate of Erebor (variante oficial, opts.erebor): cambios de tablero (se reaplican en cada partida) ----
+const FE_REGS = ['Erebor', 'Colinas de Hierro', 'Valle', 'Carroca', 'Ered Luin'];
+const FE_BASE = {}; for (const n of FE_REGS) FE_BASE[n] = JSON.parse(JSON.stringify({ nation: REG[n].nation, settlement: REG[n].settlement, init: REG[n].init }));
+const FE_REINF = JSON.parse(JSON.stringify({ D: DATA.reinforcements.D, N: DATA.reinforcements.N, S: DATA.reinforcements.S }));
+export function setErebor(on) {
+  for (const n of FE_REGS) Object.assign(REG[n], JSON.parse(JSON.stringify(FE_BASE[n])));
+  Object.assign(DATA.reinforcements, JSON.parse(JSON.stringify(FE_REINF)));
+  if (!on) return;
+  Object.assign(REG['Erebor'], { nation: 'S', settlement: 'B', init: { nation: 'S', r: 2, e: 0, l: 0, n: 0 } });       // Fortaleza de Sauron; sin Enanos
+  Object.assign(REG['Colinas de Hierro'], { settlement: 'C', init: { nation: 'D', r: 2, e: 0, l: 1, n: 0 } });          // Ciudad enana (sigue en la Nación Enana)
+  Object.assign(REG['Valle'], { nation: null, settlement: 'fort', init: null });                                         // Fortificación, sin Nación
+  Object.assign(REG['Carroca'], { init: { nation: 'N', r: 2, e: 0, l: 1, n: 0 } });
+  Object.assign(REG['Ered Luin'], { init: { nation: 'D', r: 2, e: 0, l: 0, n: 0 } });
+  DATA.reinforcements.D = [1, 5, 3, 0]; DATA.reinforcements.S = [6, 4, 0, 4];                                              // reservas tras el despliegue (Reglas FE + mod)
+}
+
 
 export function newGame(opts = {}) {
+  setErebor(!!opts.erebor);
   const seed = opts.seed ?? (Math.random() * 2 ** 32) >>> 0;
   const st = {
     seed, rngState: seed, turn: 1, phase: 'recover', active: null,
@@ -44,6 +61,7 @@ export function newGame(opts = {}) {
     vp: { FP: 0, SH: 0 },
     winner: null,
   };
+  if (opts.erebor) st.erebor = true;
   for (const r of DATA.regions) {
     if (r.init) {
       const i = r.init; const n = i.nation;
@@ -53,7 +71,7 @@ export function newGame(opts = {}) {
     }
   }
   for (const n of Object.keys(NATIONS)) {
-    st.pol[n] = { step: POL_START[n], active: side(n) === SH || n === 'E' };
+    st.pol[n] = { step: POL_START[n], active: side(n) === SH || n === 'E' || !!(opts.erebor && n === 'D') };
     const rf = DATA.reinforcements[n];
     // se restan las ya desplegadas
     let r = rf[0], e = rf[1], l = rf[2], z = rf[3];
