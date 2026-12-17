@@ -236,6 +236,10 @@ export function legalActions(st, s = st.toAct) {
         }
       }
     }
+    if (s === FP && st.toi?.on && st.toi.henneth && st.comp.Faramir && ['Ithilien del Norte', 'Ithilien del Sur'].includes(st.comp.Faramir.region) && st.fellowship.region === st.comp.Faramir.region && st.fellowship.corruption > 0 && !acts.some((x) => x.t === 'toiHenneth')) acts.push({ t: 'toiHenneth' });
+    if (s === FP && st.toi?.on && asMuster && !d.sp) { // TToI: Faramir y Treebeard entran con un dado de Alistar
+      if (!st.comp.Faramir && !st.fellowship.members.includes('Faramir') && !st.toi.dead?.Faramir && (M.atWar(st, 'G') || M.atWar(st, 'S'))) for (const r of ['Ithilien del Norte', 'Ithilien del Sur']) acts.push({ t: 'toiEnter', die: d.i, who: 'Faramir', region: r });
+      if (!st.comp.Treebeard && !st.toi.dead?.Treebeard && (st.comp['Gandalf el Blanco'] || st.fellowship.members.includes('Gandalf el Blanco')) && Object.values(st.comp).some((c) => c.region === 'Fangorn')) acts.push({ t: 'toiEnter', die: d.i, who: 'Treebeard', region: 'Fangorn' }); }
     if (s === FP && st.lords) acts.push(...LD.lordsEntries(st, d));
     if (s === FP && W) { // Voluntad del Oeste: Gandalf el Blanco y Aragorn (Heredero de Isildur) — reglamento EN, rules/07
       const gone = (n) => !st.fellowship.members.includes(n);
@@ -329,6 +333,8 @@ function apply0(st, a) {
     case 'skipImm': { st.dice[st.imm.side][st.imm.idx].used = true; delete st.imm; break; }
     case 'kAwaken': useDie(a.die); KM.awaken(st, a.who); st.comp[a.who] = { region: a.to }; K0(st, a.who); break;
     case 'kCorrupt': { st.huntBox.SH--; st.dice.SH.push({ f: 'eye', used: true, ruler: false, kcor: true }); const r = KM.beginCorruption(st, a.who); if (!r.king && r.drawn.length) { st.kome.pending = { who: a.who, drawn: r.drawn }; if (r.drawn.length === 1) apply0(st, { t: 'kPick', i: 0 }); } else if (!r.king) st.kome.attempted[a.who] = true; break; }
+    case 'toiEnter': { useDie(a.die); st.comp[a.who] = { region: a.region }; ev(st, FP, `${a.who} entra en juego en ${a.region}`, { kind: 'toi' }); if (a.who === 'Faramir') st.toi.henneth = true; break; }
+    case 'toiHenneth': { st.toi.henneth = false; st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1); ev(st, FP, 'Henneth Annûn: la Comunidad cura 1 de Corrupción', { kind: 'toi' }); break; }
     case 'toiGrima': { st.toi.grima.loc = a.loc; st.toi.grimaChoose = false; ev(st, SH, `Gríma susurra desde ${a.loc}`, { kind: 'toi' }); st.toAct = st.kome?.discarding || FP; return; }
     case 'kPick': { const P = st.kome.pending; st.kome.pending = null; KM.finishCorruption(st, P.who, P.drawn, a.i); if (st.kome.sov[P.who].st === 'corrupt') K1(st, P.who); st.toAct = SH; break; }
     case 'kElven': { useDie(a.die); const u = st.units['Reino del Bosque'].E; u.r--; u.e++; st.reserves.E.e--; st.reserves.E.r++; ev(st, FP, 'Thranduil: Rey Elfo, un Regular élfico pasa a Élite', { region: 'Reino del Bosque', kind: 'recruit' }); break; }

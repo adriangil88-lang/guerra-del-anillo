@@ -15,6 +15,8 @@ export default {
   "Denethor": {"level":1,"lead":1,"sov":true,"nation":"G"},
   "Théoden": {"level":2,"lead":1,"sov":true,"nation":"R"},
   "Thranduil": {"level":2,"lead":1,"sov":true,"nation":"E"},
+  "Faramir": {"level":1,"lead":2,"toi":true,"guide":"Puede usar dados de Evento para ocultar la Comunidad"},
+  "Treebeard": {"level":0,"lead":0,"toi":true},
   "Gandalf el Blanco": {"level":3,"lead":1,"nation":"any FP","note":"nivel 4 si se mueve solo o con Hobbit; puede renunciar al liderazgo para anular el de los Nazgûl"}
  },
  "servants": {

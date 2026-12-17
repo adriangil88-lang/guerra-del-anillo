@@ -402,6 +402,8 @@ function renderDock() {
   for (const a of mine.filter((x) => x.t === 'tblForce')) add(act, `Forzar el descarte de «${(CARD_TEXT[(a.cs === 'FP' ? (a.d === 'strat' ? 'eSH' : 'cSH') : (a.d === 'strat' ? 'ePL' : 'cPL')) + a.i] || {}).title || 'carta persistente'}»${a.ring ? ' (gastando un Anillo Élfico)' : ''}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'kAwaken')) add(act, `👑 Despertar a ${a.who} en ${a.to}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'kCorrupt')) add(act, `🕯 Intentar corromper a ${a.who} (retira un Ojo de la Caza)`, () => step(a));
+  for (const a of mine.filter((x) => x.t === 'toiEnter')) add(act, '🛡️ ' + a.who + ' entra en ' + a.region, () => step(a));
+  for (const a of mine.filter((x) => x.t === 'toiHenneth')) add(act, '🏕️ Henneth Annûn: curar 1 de Corrupción', () => step(a));
   for (const a of mine.filter((x) => x.t === 'toiGrima')) add(act, '🐍 Gríma susurra desde ' + a.loc, () => step(a));
   for (const a of mine.filter((x) => x.t === 'toiWolves')) add(act, '🐺 Grandes Lobos: Regular → Élite en ' + a.region, () => step(a));
   for (const a of mine.filter((x) => x.t === 'kElven')) add(act, '👑 Thranduil, Rey Elfo: Regular → Élite en el Reino del Bosque', () => step(a));
@@ -575,6 +577,8 @@ function describeAct(a) {
     case 'sally': return `Salida desde ${a.region}`;
     case 'nazgul': return `Mover ${a.n > 1 || (G.nazgul[a.from] || 0) > 1 ? a.n + ' Nazgûl' : 'Nazgûl'} ${a.from} → ${a.to}`;
     case 'mmove': return `Mover ${MN_NAME[a.minion] || a.minion} ${a.from} → ${a.to}`;
+    case 'toiEnter': return a.who + ' entra en ' + a.region;
+    case 'toiHenneth': return 'Henneth Annûn: curar 1 de Corrupción';
     case 'toiGrima': return 'Gríma susurra desde ' + a.loc;
     case 'toiWolves': return 'Grandes Lobos en ' + a.region;
     case 'kElven': return 'Thranduil: Regular élfico → Élite';

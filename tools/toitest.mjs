@@ -41,6 +41,8 @@ const tbl=(st,sd,d,i)=>{st.table=st.table||{FP:[],SH:[]};(st.table[sd]=st.table[
   st.fellowship.guide='Gollum'; TT.upkeep(st,{}); T('Nice master: se retira con Gollum de Guía', !st.toi.gangrel&&st.hunt.pool.some(t=>t.gangrel)); }
 { const st=mk(); st.fellowship.progress=2; const n0=st.hunt.pool.length+st.hunt.used.length; C.EFFECTS.aSH418.run(st,'SH'); let g=0; while(st.pick&&g++<20){ C.CHAIN.tHelp(st,st.pick.d||{q:[]},'keep'); st.pick=null; } T('We Could Help: ejecuta', true); }
 { const st=mk(); st.fellowship.region='Moria'; st.toi.gangrel={region:'Moria',tile:{gangrel:true}}; st.huntBox.SH=3; const r=E4.huntRoll(st,{}); T('Stinker: huntRoll no falla', r.level===3); }
+{ const st=mk(); st.pol.G.active=true; st.pol.G.step=0; st.dice.FP=[{f:'muster',used:false}]; st.phase='actions'; st.toAct='FP'; const la=legalActions(st,'FP').filter(a=>a.t==='toiEnter'); T('Faramir entra con dado Muster (Gondor En Guerra)', la.some(a=>a.who==='Faramir'&&a.region==='Ithilien del Norte')); apply(st, la[0]); T('Faramir en juego + Henneth', !!st.comp.Faramir&&st.toi.henneth); }
+{ const st=mk(); st.comp['Gandalf el Blanco']={region:'Fangorn'}; st.comp.Aragorn={region:'Fangorn'}; st.dice.FP=[{f:'muster',used:false}]; st.phase='actions'; st.toAct='FP'; T('Treebeard entra con Gandalf Blanco y Compañero en Fangorn', legalActions(st,'FP').some(a=>a.t==='toiEnter'&&a.who==='Treebeard')); }
 import * as M2 from '../src/engine2.js'; import * as TT from '../src/toicards.js'; import * as WM from '../src/wome.js';
 function WMadj(st){ return WM.adjN(st,'Puertos Grises','fell'); }
 console.log(ok+' ok, '+bad+' fallos');
