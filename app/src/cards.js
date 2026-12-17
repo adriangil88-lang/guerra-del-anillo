@@ -543,6 +543,7 @@ export function tableForceActs(st, s, mine) { const out = []; const dice = force
     if (onTblSH(st, 'char', 4)) for (const d of dice) { if (d.f === 'will') out.push({ t: 'tblForce', die: d.i, d: 'char', i: 4, cs: SH }); else if (ringOk) out.push({ t: 'tblForce', die: d.i, d: 'char', i: 4, cs: SH, ring: true }); }
   } else {
     const h = st.cards.SH.hand; if (h.some((c) => c.d === 'strat') && h.some((c) => c.d === 'char')) for (const i of [15, 20]) if (onTblS(st, 'strat', i)) for (const d of dice) out.push({ t: 'tblForce', die: d.i, d: 'strat', i, cs: FP });
+    if (st.toi?.on && h.some((c) => c.d === 'strat') && onTblS(st, 'strat', 403)) for (const d of dice) out.push({ t: 'tblForce', die: d.i, d: 'strat', i: 403, cs: FP }); // TToI: Del Argonath al mar
   }
   return out; }
 export function tableForce(st, s, a) {
@@ -551,7 +552,7 @@ export function tableForce(st, s, a) {
   if (s === FP) return tableDiscard(st, a.cs, a.d, a.i);
   const h = st.cards.SH.hand, o = (dk) => h.filter((c) => c.d === dk).map((c) => ({ id: `${c.d}${c.i}`, label: CARD_TEXT[cardKey(SH, c.d, c.i)]?.title || 'carta' }));
   SP(st, SH, 'Para forzar el descarte: elige una carta de Evento de Ejército (Estrategia) de tu mano que descartas', o('strat'), 'tfS', { a }); }
-CHAIN.tfS = (st, d, id) => { const h = st.cards.SH.hand, k = h.findIndex((c) => `${c.d}${c.i}` === id); if (k >= 0) st.cards.SH.discard.push(h.splice(k, 1)[0]); d.step2 = 1;
+CHAIN.tfS = (st, d, id) => { const h = st.cards.SH.hand, k = h.findIndex((c) => `${c.d}${c.i}` === id); if (k >= 0) st.cards.SH.discard.push(h.splice(k, 1)[0]); if (d.a.i === 403) { tableDiscard(st, d.a.cs, d.a.d, d.a.i); return; } d.step2 = 1;
   SP(st, SH, 'Elige también una carta de Evento de Personaje de tu mano que descartas', h.filter((c) => c.d === 'char').map((c) => ({ id: `${c.d}${c.i}`, label: CARD_TEXT[cardKey(SH, c.d, c.i)]?.title || 'carta' })), 'tfC', d); };
 CHAIN.tfC = (st, d, id) => { const h = st.cards.SH.hand, k = h.findIndex((c) => `${c.d}${c.i}` === id); if (k >= 0) st.cards.SH.discard.push(h.splice(k, 1)[0]); tableDiscard(st, d.a.cs, d.a.d, d.a.i); };
 

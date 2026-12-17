@@ -42,6 +42,42 @@ export const TOI = [
 ];
 const elvenStrongholds = (st) => Object.keys(REG).filter((r) => REG[r].nation === 'E' && M.isStronghold(r) && M.settlementOwner(st, r) === SH).length;
 
+const onFP = (st, i) => onTblS(st, 'char', i), onSH = (st, i) => onTblSH(st, 'char', i);
+const TABLE = [
+  { k: 'baruk', side: FP, deck: 'char', title: '¡Baruk Khazâd!', init: 4, combat: 'Ataque poderoso', impl: true, table: true,
+    text: 'EVENTO (sobre la mesa): Juégala si Gimli está en la Comunidad. Tras robar la Sombra una loseta de Caza, puedes descartar «¡Baruk Khazâd!» para reducir en 1 el daño de la Caza (mínimo 0). El daño restante se afronta con normalidad, salvo que puedes tomar a Gimli como baja en vez de un Compañero al azar. Descártala si Gimli deja la Comunidad. (Sustituye a «Hacha y Arco».) COMBATE "Ataque poderoso".',
+    ok: (st) => inFel(st, 'Gimli') && !onFP(st, TI.baruk), run: () => {} },
+  { k: 'samwise', side: FP, deck: 'char', title: 'Samwise el Valeroso', init: 4, combat: 'La hora de los Hobbits', impl: true, table: true,
+    text: 'EVENTO (sobre la mesa): Juégala si Gollum es el Guía. Tras robar la Sombra una loseta de Caza con icono «Alto», puedes descartar «Samwise el Valeroso» para ignorar los efectos del icono «Alto». COMBATE "La hora de los Hobbits": Juégala si hay un Hobbit en la batalla. Suma 1 a todos los dados de tu repetición de Líder.',
+    ok: (st) => st.fellowship.guide === 'Gollum' && !onFP(st, TI.samwise), run: () => {} },
+  { k: 'ambition', side: FP, deck: 'char', title: 'La ambición de Saruman', init: 6, combat: 'Muerte heroica', impl: true, table: true,
+    text: 'EVENTO (sobre la mesa): Juégala si Saruman está en juego. En la Asignación de Caza, si la Comunidad está en o adyacente a una región con una unidad de Isengard, los dados que la Sombra coloque en la Casilla de Caza deben incluir el dado Orthanc. Además, tras robar la Sombra una loseta de Caza, puedes descartar esta carta para ignorar el icono «Revelar» de una loseta numerada estándar si la Comunidad está en una región con una unidad de Isengard. (Sustituye a «Espejo de Galadriel».) COMBATE "Muerte heroica".',
+    ok: (st) => sarumanIn(st) && !onFP(st, TI.ambition), run: () => {} },
+  { k: 'argonath', side: FP, deck: 'strat', title: 'Del Argonath al mar', init: 6, combat: 'Muro de escudos', impl: true, table: true,
+    text: 'EVENTO (sobre la mesa): Juégala si Minas Tirith no está conquistada ni asediada. Recluta una unidad Regular de Gondor en el Bosque de Druadan, Osgiliath y Pelargir. Mientras esté en juego, la Sombra no puede mover un Ejército a esas regiones ni atacarlas salvo que contenga un Sirviente. La Sombra puede forzar su descarte con cualquier resultado de dado y descartando una carta de Evento de Estrategia de su mano. (Sustituye a «Montaraces de Faramir».) COMBATE "Muro de escudos".',
+    ok: (st) => M.settlementOwner(st, 'Minas Tirith') === FP && !st.besieged['Minas Tirith'] && !onTblS(st, 'strat', TI.argonath), run: (st) => { for (const r of ARGONATH) place(st, 'G', r, 'r'); } },
+  { k: 'illnews', side: SH, deck: 'char', title: 'Malas noticias son mal huésped', init: 3, combat: 'Hedor repelente', impl: true, table: true,
+    text: 'EVENTO (sobre la mesa): Juégala si Isengard y Sauron están «En Guerra». Los Compañeros no pueden terminar su movimiento en una Ciudad o Fortaleza sin conquistar de una Nación PL que no esté «En Guerra», salvo que se muevan con una carta de Evento o con un Ejército. Retrocede un paso a una Nación pasiva en el Marcador Político. Debes descartarla si la Comunidad se declara en una Fortaleza PL sin conquistar o si un Sirviente o Gríma es eliminado. (Sustituye a «Lengua de Serpiente».) COMBATE "Hedor repelente".',
+    ok: (st) => M.atWar(st, 'I') && M.atWar(st, 'S') && !onSH(st, TI.illnews), run: (st) => { const o = ['E', 'D', 'N', 'R', 'G'].filter((n) => !st.pol[n].active && st.pol[n].step < 3 && !M.atWar(st, n)); st.toi.minCount = minionCount(st); if (o.length === 1) CHAIN.tBack(st, {}, o[0]); else if (o.length) SP(st, SH, 'Malas noticias: elige una Nación pasiva que retroceda un paso', o.map((n) => ({ id: n, label: n })), 'tBack', {}); } },
+  { k: 'ships', side: FP, deck: 'char', title: 'Donde yacen las naves grises', init: 4, combat: 'Desenvainad juntos', impl: true, table: true,
+    text: 'EVENTO (sobre la mesa): Trata a Dol Amroth y Lamedon como regiones adyacentes a Puertos Grises para el movimiento de la Comunidad. Si Puertos Grises está conquistado o asediado por un Ejército de la Sombra cuando la Comunidad sale o pasa por allí al declararse o revelarse, la Sombra roba una loseta de Caza y sigue las reglas de una Caza con éxito. La Sombra no puede descartar esta carta de ninguna forma. COMBATE "Desenvainad juntos".',
+    ok: (st) => !onFP(st, TI.ships) && !st.wome?.on, run: () => {} },
+];
+const ARGONATH = ['Bosque de Druadan', 'Osgiliath', 'Pelargir'];
+const minionCount = (st) => Object.keys(st.minions || {}).filter((k) => st.minions[k]).length;
+CHAIN.tBack = (st, d, id) => { st.pol[id].step = Math.min(3, st.pol[id].step + 1); };
+TOI.push(...TABLE);
+export function upkeep(st, a) { if (!st.toi?.on) return;
+  const T = st.table; if (!T) return; const drop = (s, d, i) => { const k = (T[s] || []).findIndex((x) => x.d === d && x.i === i); if (k >= 0) st.cards[s].discard.push(T[s].splice(k, 1)[0]); };
+  if (!inFel(st, 'Gimli')) drop(FP, 'char', TI.baruk);
+  if (st.fellowship.guide !== 'Gollum' && (T.FP || []).some((x) => x.d === 'char' && x.i === TI.samwise)) { /* Samwise sigue en mesa; solo se usa con Gollum de Guía */ }
+  if (onSH(st, TI.illnews)) { const f = st.fellowship, rg = REG[f.region]; const mc = minionCount(st); if (mc < (st.toi.minCount ?? mc)) drop(SH, 'char', TI.illnews); else st.toi.minCount = mc;
+    if (a?.t === 'declare' && rg.nation && ['B'].includes(rg.settlement) && M.settlementOwner(st, f.region) === FP && ['E', 'D', 'N', 'R', 'G'].includes(rg.nation)) drop(SH, 'char', TI.illnews); }
+}
+// Un Sirviente eliminado por la Sombra reduce st.toi.minCount (ver upkeep); Ill News se comprueba también al eliminarse
+export const argonathBlocks = (st, r, to) => onTblS(st, 'strat', TI.argonath) && ARGONATH.includes(to) && !Object.keys(st.minions || {}).some((k) => st.minions[k] === r);
+export const illNewsBlocks = (st, to) => { if (!onSH(st, TI.illnews)) return false; const rg = REG[to]; const n = rg.nation; return !!(n && ['E', 'D', 'N', 'R', 'G'].includes(n) && ['C', 'B'].includes(rg.settlement) && !M.atWar(st, n) && M.settlementOwner(st, to) === FP); };
+
 for (const c of TOI) { const id = TI[c.k], key = `a${c.side}${id}`;
   EFFECTS[key] = { ...(c.table ? { table: true } : {}), ok: (st, s) => !!st.toi?.on && c.ok(st, s), ...(c.opts ? { opts: c.opts } : {}), run: c.run };
   CARD_TEXT[key] = { title: c.title, meta: `${c.init}, TT`, text: c.text, toi: true }; ALT_COMBAT_NAME[c.title] = c.combat; }
@@ -58,3 +94,10 @@ export function addToiCards(st, opts = {}) {
 
 // Many Eyes in His Service: si la Comunidad está en o adyacente a una región con unidad de Isengard, hay que asignar un dado más a la Caza
 export function manyEyes(st) { const r = st.fellowship.region; return [r, ...REG[r].adj].some((x) => isengardUnit(st, x)); }
+
+// Tras declarar la Comunidad: efectos de «Donde yacen las naves grises» y comprobación de «Malas noticias»
+const pathRegions = (st, from, to, max) => { if (from === to) return [from]; const prev = { [from]: null }; const q = [from]; while (q.length) { const x = q.shift(); if (x === to) break; for (const y of REG[x].adj) if (!(y in prev)) { prev[y] = x; q.push(y); } } const out = []; for (let x = to; x != null; x = prev[x]) out.unshift(x); return out; };
+export function afterDeclare(st, from, to) { if (!st.toi?.on || !from) return;
+  if (onTblS(st, 'char', TI.ships)) { const path = pathRegions(st, from, to), gh = 'Puertos Grises';
+    if ((path.slice(0, -1).includes(gh)) && (M.settlementOwner(st, gh) === SH || (st.besieged?.[gh] && M.sideUnits(st, gh, SH) > 0))) forceHunt(st, { hits: 1, interactive: true }); } }
+export const ambitionForces = (st) => !!st.toi?.on && onTblS(st, 'char', TI.ambition) && manyEyes(st);

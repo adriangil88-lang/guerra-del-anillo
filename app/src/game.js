@@ -160,7 +160,7 @@ export function legalActions(st, s = st.toAct) {
     if (s === FP && st.fellowship.mordorStep < 0 && ['Morannon', 'Minas Morgul'].includes(st.fellowship.region) && st.fellowship.hidden && !(st.fellowship.region === 'Morannon' && altOn(st, SH, 'Black Gate Heavily Guarded'))) a.push({ t: 'enterMordor' });
     return s === FP ? a : [];
   }
-  if (st.phase === 'assign') { const m = Math.max(1, st.fellowship.members.length); return Array.from({ length: Math.min(m, 7) + 1 }, (_, k) => ({ t: 'assign', n: k })).filter((x) => x.n >= Math.min(st.minHunt || 0, st.diceCount.SH - (st.toi?.on && st.minions?.saruman ? 1 : 0)) && x.n <= st.diceCount.SH - (st.toi?.on && st.minions?.saruman ? 1 : 0)); }
+  if (st.phase === 'assign') { const m = Math.max(1, st.fellowship.members.length); return Array.from({ length: Math.min(m, 7) + 1 }, (_, k) => ({ t: 'assign', n: k })).filter((x) => x.n >= Math.min(st.minHunt || 0, Math.min(m, 7), st.diceCount.SH - (st.toi?.on && st.minions?.saruman && !TT.ambitionForces(st) ? 1 : 0)) && x.n <= st.diceCount.SH - (st.toi?.on && st.minions?.saruman && !TT.ambitionForces(st) ? 1 : 0)); }
   if (st.phase !== 'actions') return [];
   const acts = []; const mine = unused(st, s), theirs = unused(st, M.other(s)); const nReal = realUnused(st, s).length, nTh = realUnused(st, M.other(s)).length;
   if (nReal < nTh || nReal === 0) { if (nReal <= nTh) acts.push({ t: 'pass' }); }
@@ -215,7 +215,7 @@ export function legalActions(st, s = st.toAct) {
         const nations = Object.keys(uu).filter((n) => side(n) === s && uu[n].r + uu[n].e > 0);
         for (const to of REG[r].adj) {
           if (!M.canEnter(st, r, to, nations)) continue;
-          if (s === SH && (st.table?.FP || []).some((c) => blockedByTable(c, to))) continue;
+          if (s === SH && ((st.table?.FP || []).some((c) => blockedByTable(c, to)) || TT.argonathBlocks(st, r, to))) continue;
           if (M.enemyArmyPresent(st, to, s)) { if (nations.some((n) => M.atWar(st, n))) acts.push({ t: 'attack', die: d.i, from: r, to }); }
           else acts.push({ t: 'move', die: d.i, from: r, to });
         }
@@ -256,12 +256,12 @@ export function legalActions(st, s = st.toAct) {
     const far = s === FP && asChar && !!d.ruler && st.kome?.on && st.kome.sov.Thranduil.st === 'awake' && (st.comp.Thranduil || st.fellowship.members.includes('Thranduil'));
     if (s === FP && asChar) {
       const f0 = st.fellowship;
-      if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level; for (const to of reach(f0.region, f0.progress + lv, st)) acts.push({ t: 'separate', die: d.i, name, to }); }
+      if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level; for (const to of reach(f0.region, f0.progress + lv, st)) if (!TT.illNewsBlocks(st, to)) acts.push({ t: 'separate', die: d.i, name, to }); }
       const groups = {}; for (const [nm, c] of Object.entries(st.comp)) (groups[c.region] = groups[c.region] || []).push(nm);
-      for (const [rg, names] of Object.entries(groups)) { const lv = Math.max(...names.map((n) => CH.companions[n].level)); for (const to of reach(rg, lv, st)) if (to !== rg) acts.push({ t: 'cmove', die: d.i, from: rg, to }); }
+      for (const [rg, names] of Object.entries(groups)) { const lv = Math.max(...names.map((n) => CH.companions[n].level)); for (const to of reach(rg, lv, st)) if (to !== rg && !TT.illNewsBlocks(st, to)) acts.push({ t: 'cmove', die: d.i, from: rg, to }); }
       if (far) { // KoME Thranduil «Far-sighted»: mueve o separa Compañeros una región extra
-        if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level + 1; const base = new Set(reach(f0.region, f0.progress + lv - 1, st)); for (const to of reach(f0.region, f0.progress + lv, st)) if (!base.has(to)) acts.push({ t: 'separate', die: d.i, name, to, far: true }); }
-        for (const [rg, names] of Object.entries(groups)) { const lv = Math.max(...names.map((n) => CH.companions[n].level)); const base = new Set(reach(rg, lv, st)); for (const to of reach(rg, lv + 1, st)) if (to !== rg && !base.has(to)) acts.push({ t: 'cmove', die: d.i, from: rg, to, far: true }); }
+        if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level + 1; const base = new Set(reach(f0.region, f0.progress + lv - 1, st)); for (const to of reach(f0.region, f0.progress + lv, st)) if (!base.has(to) && !TT.illNewsBlocks(st, to)) acts.push({ t: 'separate', die: d.i, name, to, far: true }); }
+        for (const [rg, names] of Object.entries(groups)) { const lv = Math.max(...names.map((n) => CH.companions[n].level)); const base = new Set(reach(rg, lv, st)); for (const to of reach(rg, lv + 1, st)) if (to !== rg && !base.has(to) && !TT.illNewsBlocks(st, to)) acts.push({ t: 'cmove', die: d.i, from: rg, to, far: true }); }
       }
     }
     if (s === FP && asChar) {
@@ -316,7 +316,7 @@ function apply0(st, a) {
   if (a.die !== undefined && s === SH && st.dice[s][a.die]?.f === 'muster' && !st.dice[s][a.die].sp && ['move', 'attack', 'siege', 'sally'].includes(a.t)) { if (st.minions?.boca && st.msgrTurn !== st.turn) st.msgrTurn = st.turn; else st.gsTurn = st.turn; }
   switch (a.t) {
     case 'endCommunity': endCommunity(st); return;
-    case 'declare': { const r = st.fellowship.region; F.declareFellowship(st, r); ev(st, FP, `Declara la Comunidad en ${r}`, { region: r, kind: 'declare' }); const rg = REG[r]; if (rg.nation && NATIONS[rg.nation] && side(rg.nation) === FP && ['C', 'B'].includes(rg.settlement)) { M.politicalAdvance(st, rg.nation, 0, true); if (['C', 'B'].includes(rg.settlement) && M.settlementOwner(st, r) === FP) st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1); } return; }
+    case 'declare': { const r = st.fellowship.region; const from0 = st.fellowship.known; F.declareFellowship(st, r); TT.afterDeclare(st, from0, r); ev(st, FP, `Declara la Comunidad en ${r}`, { region: r, kind: 'declare' }); const rg = REG[r]; if (rg.nation && NATIONS[rg.nation] && side(rg.nation) === FP && ['C', 'B'].includes(rg.settlement)) { M.politicalAdvance(st, rg.nation, 0, true); if (['C', 'B'].includes(rg.settlement) && M.settlementOwner(st, r) === FP) st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1); } return; }
     case 'enterMordor': { const f = st.fellowship; f.known = f.region; f.progress = 0; f.mordorStep = 0; { const h = st.hunt; const eyes = h.used.filter((t) => t.v === 'eye'); h.pool = [...h.pool, ...eyes, ...h.special.map((nm) => ({ ...F.SPECIAL[nm], name: nm }))]; h.used = []; h.special = []; } ev(st, FP, 'La Comunidad entra en Mordor', { kind: 'mordor' }); return; }
     case 'assign': assignHunt(st, a.n); if (st.lome?.choose?.length) st.loreDefer = true; else LE.afterRoll(st); return;
     case 'pick': LE.pickDone(st, a.v); return;
@@ -502,7 +502,7 @@ function trimSweep(st) {
   if (!st.pick && !st.battle) for (const sd of [FP, SH]) if (st.cards[sd].hand.length > C.handLim(st, sd)) { LE.startPick(st, sd, `Mano máxima: descarta ${st.cards[sd].hand.length - C.handLim(st, sd)} carta(s)`, st.cards[sd].hand.map((x, i) => ({ id: i, label: LE.cardTitle(sd, x) })), 'trim', { side: sd }); break; }
 }
 LE.HOOK.armyDests = (st, s, r) => { const uu = st.units[r] || {}; const nations = Object.keys(uu).filter((n) => side(n) === s && uu[n].r + uu[n].e > 0); const out = [];
-  for (const to of REG[r].adj) { if (!M.canEnter(st, r, to, nations)) continue; if (s === SH && (st.table?.FP || []).some((c) => blockedByTable(c, to))) continue;
+  for (const to of REG[r].adj) { if (!M.canEnter(st, r, to, nations)) continue; if (s === SH && ((st.table?.FP || []).some((c) => blockedByTable(c, to)) || TT.argonathBlocks(st, r, to))) continue;
     if (M.enemyArmyPresent(st, to, s)) { if (nations.some((n) => M.atWar(st, n))) out.push({ to, att: true }); } else out.push({ to, att: false }); } return out; };
 LE.HOOK.armyGo = (st, s, from, to, att, bopts) => { const mv = mkMv(st, from, s, {}, att); if (att) stashGarrison(st, to, s); M.moveForces(st, from, to, mv);
   for (const c of Object.values(st.comp || {})) if (s === FP && c.region === from) c.region = to;
@@ -513,7 +513,7 @@ export function apply(st, a) {
   const bf = LE.beforeApply(st, a, s0); const hadImm = !!st.imm; if (hadImm && !['pick'].includes(a.t) && !st.battle) st.toAct = st.imm.side;
   const glc = GL.on(st) && s0 === SH && a.die !== undefined && st.dice.SH?.[a.die]?.f === 'char' && !['gPlace'].includes(a.t);
   const sgc = SG.on(st) && !st.lome?.on && s0 === FP && a.die !== undefined && st.dice.FP?.[a.die]?.f === 'char', sge = SG.on(st) && !st.lome?.on && s0 === FP && a.t === 'playCard' && a.die !== undefined && st.dice.FP?.[a.die]?.f === 'event';
-  apply0(st, a);
+  apply0(st, a); TT.upkeep(st, a);
   if (st.kome?.on && s0 === SH && a.die !== undefined && ['drawCard', 'playCard'].includes(a.t) && ['muster', 'muster_army'].includes(st.dice.SH[a.die]?.f) && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 313)) st.kome.pbTurn = st.turn; // Palantír de Barad-dûr: una vez por turno
   if (st.kome?.on && s0 === FP && a.die !== undefined && ['drawCard', 'playCard'].includes(a.t) && st.dice.FP[a.die]?.ruler && ['event', 'will'].includes(st.dice.FP[a.die].f) && st.comp?.Denethor?.region === 'Minas Tirith' && st.kome.sov.Denethor.st === 'awake' && !st.winner) st.kome.extraDraw = true; // Palantír de Anárion
   if (GL.on(st)) { st.gol.wand = glc && !!st.gol.pos && !st.battle && !st.pick; const k = GL.smeagolDice(st); if (k >= 0 && !st.pick) C.smeagolDiscard(st, k); }

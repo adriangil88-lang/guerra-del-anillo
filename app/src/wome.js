@@ -60,5 +60,6 @@ export function adjN(st, r, who) {
   const base = REG[r].adj; let ex = [];
   if ((who === 'comp' || who === 'dead') && st?.wome?.on && onTable(st, FP, 'The Dark Door')) { if (r === 'Erech') ex.push(...DOOR_X); else if (DOOR_X.includes(r)) ex.push('Erech'); }
   if ((who === 'comp' || who === 'fell') && altOn(st, FP, 'The Western Way')) { if (r === 'Camino del Oeste') ex.push(...WAY_X); else if (WAY_X.includes(r)) ex.push('Camino del Oeste'); }
+  if (who === 'fell' && st?.toi?.on && (st.table?.FP || []).some((c) => c.d === 'char' && c.i === 408)) { if (r === 'Puertos Grises') ex.push('Dol Amroth', 'Lamedon'); else if (r === 'Dol Amroth' || r === 'Lamedon') ex.push('Puertos Grises'); } // TToI: Donde yacen las naves grises
   return ex.length ? [...base, ...ex.filter((x) => !base.includes(x))] : base;
 }

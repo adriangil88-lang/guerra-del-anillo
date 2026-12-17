@@ -5,7 +5,7 @@ const mk=(o={})=>newMatch({seed:7,humans:[],toi:true,...o});
 { const st=mk(); const all=[...st.cards.FP.strat,...st.cards.FP.char,...st.cards.SH.strat,...st.cards.SH.char];
   const inAny=(s,d,i)=>st.cards[s][d].includes(i)||st.cards[s].hand.some(h=>h.d===d&&h.i===i);
   T('Sombra strat: Reunión(413) y Al descubierto(414) en lugar de Nuevo Poder(17) y Valinor(5)', inAny('SH','strat',413)&&inAny('SH','strat',414)&&!inAny('SH','strat',17)&&!inAny('SH','strat',5));
-  T('PL char conserva Espejo/Hacha mientras sus sustitutas no estén implementadas', inAny('FP','char',2)&&inAny('FP','char',12));
+  T('PL: Espejo(2)/Hacha(12)/Rangers(23) sustituidos por Ambición/Baruk/Argonath', !inAny('FP','char',2)&&!inAny('FP','char',12)&&!inAny('FP','strat',23)&&inAny('FP','char',400)&&inAny('FP','char',407)&&inAny('FP','strat',403));
   T('Longbottom (404) y Disparo (406) en el mazo PL', inAny('FP','char',404)&&inAny('FP','char',406)); }
 { const st=mk(); st.fellowship.members=['Gandalf el Gris','Meriadoc','Peregrin','Legolas']; st.fellowship.corruption=3; const c0=st.fellowship.corruption;
   const e=C.EFFECTS.aFP404; T('Hoja de Longbottom juega', e.ok(st,'FP')); const h0=st.cards.FP.hand.length; e.run(st,'FP'); T('cura 1', st.fellowship.corruption===c0-1); T('dado a la Casilla', st.huntBox.FP>=1); }
@@ -15,4 +15,14 @@ const mk=(o={})=>newMatch({seed:7,humans:[],toi:true,...o});
 { const st=mk(); st.minions={saruman:'Orthanc'}; st.diceCount.SH=8; st.phase='assign'; st.huntBox.SH=0;
   let seen=0; for (let g=0; g<30; g++) { const c=structuredClone(st); c.seed=g+11; c.rng=undefined; const F="import"; }
   T('assign no deja asignar el dado Orthanc', legalActions(st,'SH').every(a=>a.n<=7)); st.fellowship.members=['Gandalf el Gris','Aragorn','Legolas','Gimli','Boromir','Merry','Pippin','Sam']; T('assign hasta diceCount-1', Math.max(...legalActions(st,'SH').map(a=>a.n))===7); }
+import * as E4 from '../src/engine4.js';
+const tbl=(st,sd,d,i)=>{st.table=st.table||{FP:[],SH:[]};(st.table[sd]=st.table[sd]||[]).push({d,i});};
+{ const st=mk(); st.fellowship.members=['Gandalf el Gris','Gimli','Aragorn']; st.fellowship.hidden=true; tbl(st,'FP','char',407); const c0=st.fellowship.corruption;
+  const r=E4.resolveTile(st,{v:2},0,{casualty:()=>'gimli'}); T('Baruk: reduce 1 y Gimli baja', !st.table.FP.some(x=>x.i===407)&&r.casualties.includes('Gimli')); }
+{ const st=mk(); tbl(st,'FP','strat',403); st.units['Osgiliath']={}; T('Argonath bloquea sin Sirviente', TT.argonathBlocks(st,'Minas Morgul','Osgiliath')); st.minions={rey:'Minas Morgul'}; T('Argonath permite con Sirviente', !TT.argonathBlocks(st,'Minas Morgul','Osgiliath')); }
+{ const st=mk(); st.pol.I.step=0; st.pol.S.step=0; tbl(st,'SH','char',410); T('Malas noticias bloquea Compañeros en Fortaleza PL sin guerra', TT.illNewsBlocks(st,'Minas Tirith')); st.pol.G.step=0; T('no si está En Guerra', !TT.illNewsBlocks(st,'Minas Tirith')); }
+{ const st=mk(); tbl(st,'FP','char',408); T('Naves grises: adyacencia', WMadj(st).includes('Dol Amroth')); }
+{ const st=mk(); st.fellowship.members=['Gimli']; tbl(st,'FP','char',407); st.fellowship.members=[]; TT.upkeep(st,{t:'x'}); T('Baruk se descarta sin Gimli', !st.table.FP.some(x=>x.i===407)); }
+import * as TT from '../src/toicards.js'; import * as WM from '../src/wome.js';
+function WMadj(st){ return WM.adjN(st,'Puertos Grises','fell'); }
 console.log(ok+' ok, '+bad+' fallos');
