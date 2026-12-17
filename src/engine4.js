@@ -45,7 +45,7 @@ export function bestGuideCandidates(st) { LM.syncSmeagol(st);
 
 // Búsqueda tras mover la Comunidad. Devuelve {tile, hits}
 export function huntRoll(st, ctx = {}) {
-  const f = st.fellowship; const lvl = Math.max(1, Math.min(5, st.huntBox.SH) - (st.kome?.farHunt ? 1 : 0)); let bonus = st.huntBox.FP || 0;
+  const f = st.fellowship; const lvl0 = Math.min(5, st.huntBox.SH); const lvl = st.kome?.farHunt ? Math.min(lvl0, Math.max(1, lvl0 - 1)) : lvl0; let bonus = st.huntBox.FP || 0;
   { const c15 = (st.table?.SH || []).find((x) => x.d === 'char' && x.i === 15); if (c15 && lvl >= 2) { bonus++; st.table.SH = st.table.SH.filter((x) => x !== c15); st.cards.SH.discard.push(c15); } }
   if (altOn(st, FP, 'The Western Way') && f.progress <= 1 && (f.region === 'Puertos Grises' || f.region === 'Camino del Oeste')) return { hits: 0, dice: [], level: lvl, atSea: true };
   const reg = f.hidden ? f.known : f.region; // posición real de la comunidad = f.region
