@@ -402,6 +402,7 @@ function renderDock() {
   for (const a of mine.filter((x) => x.t === 'tblForce')) add(act, `Forzar el descarte de «${(CARD_TEXT[(a.cs === 'FP' ? (a.d === 'strat' ? 'eSH' : 'cSH') : (a.d === 'strat' ? 'ePL' : 'cPL')) + a.i] || {}).title || 'carta persistente'}»${a.ring ? ' (gastando un Anillo Élfico)' : ''}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'kAwaken')) add(act, `👑 Despertar a ${a.who} en ${a.to}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'kCorrupt')) add(act, `🕯 Intentar corromper a ${a.who} (retira un Ojo de la Caza)`, () => step(a));
+  for (const a of mine.filter((x) => x.t === 'kElven')) add(act, '👑 Thranduil, Rey Elfo: Regular → Élite en el Reino del Bosque', () => step(a));
   for (const a of mine.filter((x) => x.t === 'kRemoveCorrupted')) add(act, `✖ Retirar del juego a ${a.who} corrupto (dado de Personaje)`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'kPower')) add(act, `👑 Habilidad de ${a.who} con el dado de Gobernante${a.token ? ' (gastando su ficha Ruler)' : ''}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'kRec')) add(act, `Reclutar ${a.kind === 'e' ? 'una Élite' : a.kind === 'l' ? 'un Líder' : 'un Regular'} en ${a.region}`, () => step(a));
@@ -572,6 +573,7 @@ function describeAct(a) {
     case 'sally': return `Salida desde ${a.region}`;
     case 'nazgul': return `Mover ${a.n > 1 || (G.nazgul[a.from] || 0) > 1 ? a.n + ' Nazgûl' : 'Nazgûl'} ${a.from} → ${a.to}`;
     case 'mmove': return `Mover ${MN_NAME[a.minion] || a.minion} ${a.from} → ${a.to}`;
+    case 'kElven': return 'Thranduil: Regular élfico → Élite';
     case 'separate': return `Separar a ${a.name} → ${a.to}${a.far ? ' (Far-sighted)' : ''}`;
     case 'recruit': return `Reclutar ${a.kind === 'e' ? 'una Élite' : a.kind === 'l' ? 'un Caudillo' : 'un Regular'} de ${nm(a.nation)} en ${a.region}`;
     case 'pol': return `Avanzar ${nm(a.nation)} en el marcador político`;

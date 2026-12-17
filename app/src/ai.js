@@ -44,7 +44,10 @@ export function features(st, s) {
 }
 export function evaluate(st, s, W = DEFAULT_W) {
   if (st.winner) return st.winner.side === s ? 1e6 : -1e6;
-  const f = features(st, s); let v = 0; for (const k in f) v += (W[k] || 0) * f[k]; return v;
+  const f = features(st, s); let v = 0; for (const k in f) v += (W[k] || 0) * f[k];
+  if (st.kome?.on) { const sv = Object.values(st.kome.sov); const aw = sv.filter((x) => x.st === 'awake').length, co = sv.filter((x) => x.st === 'corrupt').length, tl = sv.reduce((a, x) => a + (x.st === 'idle' ? x.tiles.length : 0), 0), dg = sv.filter((x) => x.st === 'gone').length; // KoME: Soberanos despiertos (PL) / corruptos y losetas de Reyes (Sombra)
+    v += (s === 'FP' ? 1 : -1) * (0.9 * aw - 1.1 * co - 0.25 * tl - 0.4 * dg); }
+  return v;
 }
 
 // distancia BFS a las puertas de Mordor
@@ -65,7 +68,7 @@ export function chooseCommunity(st, s) {
 function pick(arr, rnd) { return arr[Math.floor(rnd() * arr.length)]; }
 
 // Heurística de prioridad por tipo de acción (nivel medio)
-const PRIOR = { gPlace: 2.6, gWander: 1.1, gWanderPass: 0.2, gEye: 3, engine: 3.2, catapult: 3.5, catapult2: 3.5, endCat: 0.1, flipFD: 6, fmv: 2, fmvEnd: 0.3, forgoil: 5, mmove: 1.2, endNM: 0.2, wEnter: 4, wRecruit: 2.5, wPlay: 3, wDraw: 1, ring: 0.1, attack: 4, recruit: 3, minion: 6, enterFP: 6, lordEnter: 5, pol: 2, fmove: 3, move: 1.5, nazgul: 1, drawCard: 0.8, fhide: 2, discard: 0.1, pass: 0.05, declare: 1, lEnter: 5, gothRecruit: 3, sarVoice: 3, balrogUse: 2.5, balrogOff: 4, pick: 3, gatesUse: 4, forceDiscard: 2, skipImm: 0.3, narya: 1.5, vilya: 0.5 };
+const PRIOR = { gPlace: 2.6, gWander: 1.1, gWanderPass: 0.2, gEye: 3, engine: 3.2, catapult: 3.5, catapult2: 3.5, endCat: 0.1, flipFD: 6, fmv: 2, fmvEnd: 0.3, forgoil: 5, mmove: 1.2, endNM: 0.2, wEnter: 4, wRecruit: 2.5, wPlay: 3, wDraw: 1, ring: 0.1, attack: 4, recruit: 3, minion: 6, enterFP: 6, lordEnter: 5, pol: 2, fmove: 3, move: 1.5, nazgul: 1, drawCard: 0.8, fhide: 2, discard: 0.1, pass: 0.05, declare: 1, lEnter: 5, gothRecruit: 3, sarVoice: 3, balrogUse: 2.5, balrogOff: 4, pick: 3, gatesUse: 4, forceDiscard: 2, skipImm: 0.3, narya: 1.5, vilya: 0.5, kAwaken: 2.5, kCorrupt: 1.5, kPower: 2, kRec: 1.5, kElven: 1.5, kRemoveCorrupted: 1.5, kRemoveTile: 1.5, kKeepTiles: 0.3, kPick: 0.5, kDraw: 0.5, tblForce: 1, kdiscard: 0.1 };
 
 // Variantes de ejército dividido: mitad de cada nación (con la mitad de los líderes) / sólo Élites; el resto queda atrás (retaguardia en Salidas)
 function splitVariants(st, s, acts) {

@@ -113,6 +113,8 @@ function komePowerActs(st) { const P = st.kome.power, S = POWER[P.who], n = S.na
   return out; }
 function komeActs(st, s, mine) { const K = st.kome, out = [];
   if (s === FP) {
+    // Thranduil «Rey Elfo»: un Alistar sustituye 1 Regular Elfo del Ejército de Thranduil por 1 Élite (incluso asediado)
+    if (K.sov.Thranduil.st === 'awake' && st.comp.Thranduil?.region === 'Reino del Bosque' && M.atWar(st, 'E') && st.reserves.E.e > 0 && (st.units['Reino del Bosque']?.E?.r || 0) > 0) for (const d of mine.filter((x) => !x.sp && !x.tok && (x.f === 'muster' || x.f === 'muster_army' || (x.ruler && x.f !== 'eye' && false)))) out.push({ t: 'kElven', die: d.i });
     for (const d of mine.filter((x) => x.ruler && !x.sp && !x.tok)) for (const n of KM.awake(st)) { const S = POWER[n]; if (!S || !M.atWar(st, S.nation) || !st.comp[n]) continue; const natural = d.f === 'will' || d.f === S.f || (S.f === 'muster' && d.f === 'muster_army');
       if (natural) out.push({ t: 'kPower', die: d.i, who: n }); else if (K.tokens[n] && !st.ringUsed.FP && K.tokenTurn !== -1) out.push({ t: 'kPower', die: d.i, who: n, token: true }); }
     for (const d of mine.filter((x) => x.ruler && !x.sp && !x.tok && K.sov.Denethor.st === 'awake' && st.comp.Denethor?.region === 'Minas Tirith' && (x.f === 'event' || x.f === 'will'))) { /* Palantír de Anárion: se resuelve tras robar/jugar con este dado */ }
@@ -322,6 +324,7 @@ function apply0(st, a) {
     case 'kAwaken': useDie(a.die); KM.awaken(st, a.who); st.comp[a.who] = { region: a.to }; K0(st, a.who); break;
     case 'kCorrupt': { st.huntBox.SH--; st.dice.SH.push({ f: 'eye', used: true, ruler: false, kcor: true }); const r = KM.beginCorruption(st, a.who); if (!r.king && r.drawn.length) { st.kome.pending = { who: a.who, drawn: r.drawn }; if (r.drawn.length === 1) apply0(st, { t: 'kPick', i: 0 }); } else if (!r.king) st.kome.attempted[a.who] = true; break; }
     case 'kPick': { const P = st.kome.pending; st.kome.pending = null; KM.finishCorruption(st, P.who, P.drawn, a.i); if (st.kome.sov[P.who].st === 'corrupt') K1(st, P.who); st.toAct = SH; break; }
+    case 'kElven': { useDie(a.die); const u = st.units['Reino del Bosque'].E; u.r--; u.e++; st.reserves.E.e--; st.reserves.E.r++; ev(st, FP, 'Thranduil: Rey Elfo, un Regular élfico pasa a Élite', { region: 'Reino del Bosque', kind: 'recruit' }); break; }
     case 'kPower': { useDie(a.die); const K = st.kome; if (a.token) { K.tokens[a.who] = false; K.tokenTurn = st.turn; } K.power = { who: a.who, i: 0, used: [], n: 0 }; break; }
     case 'kRec': { const P = st.kome.power, S = POWER[P.who]; M.recruit(st, S.nation, a.region, a.kind); ev(st, s, `Recluta en ${a.region}`, { region: a.region, kind: 'recruit' }); P.used.push(a.region); P.i++; if (P.i >= S.steps.length) st.kome.power = null; break; }
     case 'kPowerEnd': st.kome.power = null; break;
