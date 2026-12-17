@@ -1,4 +1,5 @@
 // Parte 4: Comunidad, Caza, Mordor, fases de turno, victoria
+import * as KM from './kome.js';
 import * as LM from './lome.js';
 import * as WM from './wome.js';
 import { REG, NATIONS, side, roll, FP, SH, DICE_FACES_FP, DICE_FACES_SH, ALT_ID, altOn } from './engine1.js';
@@ -169,6 +170,11 @@ export function rollDice(st) {
   st.dice = { FP: out.FP.map((f) => ({ f, used: false })), SH: out.SH.map((f) => ({ f, used: false })) }; st.officerBattle = false;
   RV.addTokens(st);
   if (st.lome?.on) LM.rollSpecial(st, recov);
+  if (st.kome?.on) { st.kome.fpDie = KM.awake(st).length > 0; st.kome.shDie = KM.chiefsIn(st).length > 0; st.kome.attempted = {}; // KoME: dados de Gobernante (el de la Sombra nunca va a la Caza; un Ojo en él se queda como dado de Gobernante)
+    if (st.kome.fpDie) st.dice.FP.push({ f: DICE_FACES_FP[roll(st) - 1], used: false, ruler: true });
+    if (st.kome.shDie) st.dice.SH.push({ f: DICE_FACES_SH[roll(st) - 1], used: false, ruler: true });
+    st.kome.discarding = (st.kome.fpDie || st.kome.shDie) ? (st.kome.shDie ? SH : FP) : null; // cada jugador con dado de Gobernante descarta un dado (primero la Sombra)
+  }
 }
 
 // Victoria militar
