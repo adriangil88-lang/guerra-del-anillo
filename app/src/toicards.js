@@ -85,6 +85,7 @@ CHAIN.tBadges = (st, d, id) => { const f = st.fellowship; if (id === 'ask') { st
 CHAIN.tBack = (st, d, id) => { st.pol[id].step = Math.min(3, st.pol[id].step + 1); };
 TOI.push(...TABLE);
 export function upkeep(st, a) { if (!st.toi?.on) return; grimaFate(st); gangrelUpkeep(st);
+  { const t = st.toi, sh = M.settlementOwner(st, 'Edoras') === SH; if (t.eowyn && sh) { t.eowyn = false; t.eowynLost = true; } else if (t.eowynLost && !sh && M.sideUnits(st, 'Edoras', FP) > 0) { t.eowyn = true; t.eowynLost = false; } } // Éowyn cae con Edoras y vuelve al recuperarla
   const T = st.table; if (!T) return; const drop = (s, d, i) => { const k = (T[s] || []).findIndex((x) => x.d === d && x.i === i); if (k >= 0) st.cards[s].discard.push(T[s].splice(k, 1)[0]); };
   if (!inFel(st, 'Gimli')) drop(FP, 'char', TI.baruk);
   if (st.fellowship.guide !== 'Gollum' && (T.FP || []).some((x) => x.d === 'char' && x.i === TI.samwise)) { /* Samwise sigue en mesa; solo se usa con Gollum de Guía */ }
