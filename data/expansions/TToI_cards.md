@@ -46,3 +46,9 @@ Fuente: data/expansions/src/TreasonOfIsengard_rafamir.txt + imágenes data/expan
 - **We Could Help Ourselfs** (Personaje) — Comunidad en paso 1+: tira 3 dados (+1 cada uno si Gollum es Guía o está en juego); roba una loseta por cada 6; puedes descartar las que no sean Ojo; por cada 1 sin modificar, el PL puede robar loseta y hacer lo mismo; las no descartadas vuelven a la reserva. / **This Is My Hour** (ver arriba).
 
 NOTA: emparejamiento evento↔combate por imagen: Saruman's Ambition+Heroic Death; Horses+Fateful Strike; I Walked+Orderly Withdrawal; From Argonath+Shield-wall; Longbottom+Heroic Death; Samwise+Hour of the Shire-folk; Mighty Shot+Draw Swords Together; Baruk Khazâd+Mighty Attack; Grey Ships+Draw Swords Together; Ill News+Foul Stench; Misty Passes+They Are Terrible; Orcs Badges+Fear of Their Masters; Gathering+Great Host; Laid Bare+Deadly Strife; Slinker+One for the Dark Lord; Veiling Shadow+Our Time Is at Hand; Fool of a Took+This Is My Hour; We Could Help+This Is My Hour. Las cartas de combate comparten nombre en duplicados (Heroic Death ×2, Draw Swords Together ×2, This Is My Hour ×2).
+
+## Estadísticas de las fichas de personaje (leídas de las imágenes TToI__*.jpg)
+Convención del cromo: espada = Liderazgo, escudo = Nivel.
+- **Faramir, Capitán de Gondor**: Liderazgo 2, Nivel 1. Guía. «Rangers of Ithilien». Fuera de la Comunidad cuenta como Compañero sólo para efectos de cartas de Combate.
+- **Treebeard**: Liderazgo 0, Nivel 0 (Nivel 2 tras usar «The Ents Awake» — evento o combate — una vez en juego). Se juega con dado Muster en Fangorn si Gandalf el Blanco está en juego y hay un Compañero en Fangorn.
+- **Éowyn, Doncella-escudo de Rohan**: Liderazgo 0, Nivel 1. Compañera de nivel 1 sólo para efectos de cartas de Combate.
