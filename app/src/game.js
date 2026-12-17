@@ -268,6 +268,7 @@ export function legalActions(st, s = st.toAct) {
   if (s === SH && SG.on(st) && !st.cat) { const rs = SG.catapultTargets(st); if (rs.length) for (const d of mine.filter((x) => !x.sp && ['army', 'muster', 'muster_army', 'char', 'event', 'will'].includes(x.f))) for (const r of rs) acts.push({ t: 'catapult', die: d.i, region: r }); }
   if (st.cat?.side === s) return SG.canRepeat(st, st.cat.region) ? [{ t: 'catapult2', region: st.cat.region }, { t: 'endCat' }] : [{ t: 'endCat' }];
   if (s === FP) acts.push(...LE.forceActs(st, mine));
+  acts.push(...C.tableForceActs(st, s, mine));
   if (st.wome?.on) acts.push(...WA.forceActs(st, s, mine));
   if (st.nm?.side === s) return [...acts.filter((x) => (x.t === 'nazgul' || x.t === 'mmove') && x.die === st.nm.die && (x.t === 'nazgul' || !st.nm.done.includes(x.key))), { t: 'endNM', die: st.nm.die }];
   if (st.rec?.side === s) return [...acts.filter((x) => (x.t === 'engine' ? true : x.t === 'recruit' && x.kind !== 'e' && (!st.rec.eng || x.kind === 'r') && !st.rec.regions.includes(x.region)) && x.die === st.rec.die), { t: 'endRec', die: st.rec.die }];
@@ -305,6 +306,7 @@ function apply0(st, a) {
     case 'assign': assignHunt(st, a.n); if (st.lome?.choose?.length) st.loreDefer = true; else LE.afterRoll(st); return;
     case 'pick': LE.pickDone(st, a.v); return;
     case 'gatesUse': LE.gatesUse(st); return;
+    case 'tblForce': useDie(a.die); C.tableForce(st, s, a); break;
     case 'forceDiscard': useDie(a.die); LE.forceApply(st, a); break;
     case 'wForce': useDie(a.die); WA.forceApply(st, s, a); break;
     case 'skipImm': { st.dice[st.imm.side][st.imm.idx].used = true; delete st.imm; break; }

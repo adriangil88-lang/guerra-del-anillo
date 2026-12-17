@@ -399,6 +399,7 @@ function renderDock() {
   for (const a of mine.filter((x) => x.t === 'fmvEnd')) add(act, '✔ Terminar el movimiento de Facción', () => step(a));
   for (const a of mine.filter((x) => x.t === 'wDraw')) add(act, '⚑ Robar carta de facción', () => step(a));
   for (const a of mine.filter((x) => x.t === 'wPlay')) add(act, '⚑ Jugar: ' + WM.card(who, G.wome.hand[who][a.idx]).title, () => step(a));
+  for (const a of mine.filter((x) => x.t === 'tblForce')) add(act, `Forzar el descarte de «${(CARD_TEXT[(a.cs === 'FP' ? (a.d === 'strat' ? 'eSH' : 'cSH') : (a.d === 'strat' ? 'ePL' : 'cPL')) + a.i] || {}).title || 'carta persistente'}»${a.ring ? ' (gastando un Anillo Élfico)' : ''}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'kAwaken')) add(act, `👑 Despertar a ${a.who} en ${a.to}`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'kCorrupt')) add(act, `🕯 Intentar corromper a ${a.who} (retira un Ojo de la Caza)`, () => step(a));
   for (const a of mine.filter((x) => x.t === 'kRemoveCorrupted')) add(act, `✖ Retirar del juego a ${a.who} corrupto (dado de Personaje)`, () => step(a));

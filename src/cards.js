@@ -527,3 +527,28 @@ const FE_TXT = {
   ePL14: ['Los Orcos Se Multiplican De Nuevo', 'EVENTO: Recluta tres unidades Regulares de Sauron en Dol Guldur y tres unidades Regulares de Sauron en Monte Gundabad o en Erebor. COMBATE "Embestida".'] };
 const FE_ORIG = {}; for (const k of Object.keys(FE_TXT)) FE_ORIG[k] = { title: CT[k].title, text: CT[k].text };
 export function setEreborText(on) { for (const k of Object.keys(FE_TXT)) { CT[k].title = on ? FE_TXT[k][0] : FE_ORIG[k].title; CT[k].text = on ? FE_TXT[k][1] : FE_ORIG[k].text; CT[k].fe = !!on; } }
+
+// ======================================================================
+// Descartes forzados de cartas persistentes (reglas base): «La Locura de Denethor», «El Poder de Tom Bombadil», «Un Poder Demasiado Grande», «La Palantír de Orthanc»
+// ======================================================================
+const isGandalfOrAragorn = (st, r, extra = []) => { const names = ['Gandalf el Gris', 'Gandalf el Blanco', 'Trancos', 'Aragorn', ...extra]; return names.some((n) => st.comp?.[n]?.region === r) || (st.fellowship.region === r && st.fellowship.members.some((m) => names.includes(m))); };
+const forceDice = (mine) => mine.filter((x) => !x.sp && !x.tok && x.f !== 'eye');
+export function tableForceActs(st, s, mine) { const out = []; const dice = forceDice(mine); if (!dice.length) return out;
+  const ringOk = st.rings[s] > 0 && !st.ringUsed[s] && st.kome?.tokenTurn !== st.turn;
+  if (s === FP) {
+    const mt = st.kome?.on ? (st.kome.sov.Denethor.region || 'Minas Tirith') : 'Minas Tirith';
+    if (onTblSH(st, 'strat', 8)) for (const d of dice) if (d.f === 'will' || isGandalfOrAragorn(st, mt, st.kome?.on ? ['Boromir'] : [])) out.push({ t: 'tblForce', die: d.i, d: 'strat', i: 8, cs: SH });
+    if (onTblSH(st, 'char', 4)) for (const d of dice) { if (d.f === 'will') out.push({ t: 'tblForce', die: d.i, d: 'char', i: 4, cs: SH }); else if (ringOk) out.push({ t: 'tblForce', die: d.i, d: 'char', i: 4, cs: SH, ring: true }); }
+  } else {
+    const h = st.cards.SH.hand; if (h.some((c) => c.d === 'strat') && h.some((c) => c.d === 'char')) for (const i of [15, 20]) if (onTblS(st, 'strat', i)) for (const d of dice) out.push({ t: 'tblForce', die: d.i, d: 'strat', i, cs: FP });
+  }
+  return out; }
+export function tableForce(st, s, a) {
+  if (a.ring) { st.rings.FP--; st.rings.SH++; st.ringUsed.FP = true; if (st.lome?.rings) { const rg = Object.keys(st.lome.rings).find((k) => st.lome.rings[k] === FP); if (rg) st.lome.rings[rg] = SH; } }
+  st.events?.push?.({ turn: st.turn, side: s, text: `Fuerza el descarte de «${CARD_TEXT[cardKey(a.cs, a.d, a.i)]?.title || 'carta persistente'}»` });
+  if (s === FP) return tableDiscard(st, a.cs, a.d, a.i);
+  const h = st.cards.SH.hand, o = (dk) => h.filter((c) => c.d === dk).map((c) => ({ id: `${c.d}${c.i}`, label: CARD_TEXT[cardKey(SH, c.d, c.i)]?.title || 'carta' }));
+  SP(st, SH, 'Para forzar el descarte: elige una carta de Evento de Ejército (Estrategia) de tu mano que descartas', o('strat'), 'tfS', { a }); }
+CHAIN.tfS = (st, d, id) => { const h = st.cards.SH.hand, k = h.findIndex((c) => `${c.d}${c.i}` === id); if (k >= 0) st.cards.SH.discard.push(h.splice(k, 1)[0]); d.step2 = 1;
+  SP(st, SH, 'Elige también una carta de Evento de Personaje de tu mano que descartas', h.filter((c) => c.d === 'char').map((c) => ({ id: `${c.d}${c.i}`, label: CARD_TEXT[cardKey(SH, c.d, c.i)]?.title || 'carta' })), 'tfC', d); };
+CHAIN.tfC = (st, d, id) => { const h = st.cards.SH.hand, k = h.findIndex((c) => `${c.d}${c.i}` === id); if (k >= 0) st.cards.SH.discard.push(h.splice(k, 1)[0]); tableDiscard(st, d.a.cs, d.a.d, d.a.i); };
