@@ -237,6 +237,7 @@ export function legalActions(st, s = st.toAct) {
       }
     }
     if (s === FP && st.toi?.on && st.toi.henneth && st.comp.Faramir && ['Ithilien del Norte', 'Ithilien del Sur'].includes(st.comp.Faramir.region) && st.fellowship.region === st.comp.Faramir.region && st.fellowship.corruption > 0 && !acts.some((x) => x.t === 'toiHenneth')) acts.push({ t: 'toiHenneth' });
+    if (s === FP && st.toi?.on && st.toi.henneth && st.comp.Faramir && st.fellowship.region === st.comp.Faramir.region && ['Ithilien del Norte', 'Ithilien del Sur'].includes(st.fellowship.region) && st.fellowship.members.length > 0 && st.fellowship.members.every((m) => m === 'Merry' || m === 'Pippin') && !acts.some((x) => x.t === 'toiHennethJoin')) acts.push({ t: 'toiHennethJoin' });
     if (s === FP && st.toi?.on && asMuster && !d.sp) { // TToI: Faramir y Treebeard entran con un dado de Alistar
       if (!st.comp.Faramir && !st.fellowship.members.includes('Faramir') && !st.toi.dead?.Faramir && (M.atWar(st, 'G') || M.atWar(st, 'S'))) for (const r of ['Ithilien del Norte', 'Ithilien del Sur']) acts.push({ t: 'toiEnter', die: d.i, who: 'Faramir', region: r });
       if (!st.comp.Treebeard && !st.toi.dead?.Treebeard && (st.comp['Gandalf el Blanco'] || st.fellowship.members.includes('Gandalf el Blanco')) && Object.values(st.comp).some((c) => c.region === 'Fangorn')) acts.push({ t: 'toiEnter', die: d.i, who: 'Treebeard', region: 'Fangorn' }); }
@@ -276,6 +277,7 @@ export function legalActions(st, s = st.toAct) {
       if (f.hidden && far && f.mordorStep < 0) for (const to of WM.adjN(st, f.region, 'fell')) acts.push({ t: 'fmove', die: d.i, to, far: true });
       else acts.push({ t: 'fhide', die: d.i });
     }
+    if (s === FP && st.toi?.on && f === 'event' && st.fellowship.guide === 'Faramir' && !st.fellowship.hidden && !d.sp && !acts.some((x) => x.t === 'fhide' && x.die === d.i)) acts.push({ t: 'fhide', die: d.i }); // Guía Faramir: los dados de Evento ocultan la Comunidad
     if (s === FP && !asChar && st.fellowship.guide === 'Trancos' && !st.fellowship.hidden && f !== 'eye' && !d.sp) acts.push({ t: 'fhide', die: d.i }); // Guía Trancos: cualquier resultado de dado oculta la Comunidad revelada
     if (s === SH && asChar) acts.push(...nmActions(st, d.i));
   }
@@ -335,6 +337,7 @@ function apply0(st, a) {
     case 'kCorrupt': { st.huntBox.SH--; st.dice.SH.push({ f: 'eye', used: true, ruler: false, kcor: true }); const r = KM.beginCorruption(st, a.who); if (!r.king && r.drawn.length) { st.kome.pending = { who: a.who, drawn: r.drawn }; if (r.drawn.length === 1) apply0(st, { t: 'kPick', i: 0 }); } else if (!r.king) st.kome.attempted[a.who] = true; break; }
     case 'toiEnter': { useDie(a.die); st.comp[a.who] = { region: a.region }; ev(st, FP, `${a.who} entra en juego en ${a.region}`, { kind: 'toi' }); if (a.who === 'Faramir') st.toi.henneth = true; break; }
     case 'toiHenneth': { st.toi.henneth = false; st.fellowship.corruption = Math.max(0, st.fellowship.corruption - 1); ev(st, FP, 'Henneth Annûn: la Comunidad cura 1 de Corrupción', { kind: 'toi' }); break; }
+    case 'toiHennethJoin': { st.toi.henneth = false; delete st.comp.Faramir; const f = st.fellowship; f.members.push('Faramir'); if ((CH.companions.Faramir.level) >= (CH.companions[f.guide]?.level ?? 0)) f.guide = 'Faramir'; ev(st, FP, 'Henneth Annûn: Faramir se une a la Comunidad', { kind: 'toi' }); break; }
     case 'toiGrima': { st.toi.grima.loc = a.loc; st.toi.grimaChoose = false; ev(st, SH, `Gríma susurra desde ${a.loc}`, { kind: 'toi' }); st.toAct = st.kome?.discarding || FP; return; }
     case 'kPick': { const P = st.kome.pending; st.kome.pending = null; KM.finishCorruption(st, P.who, P.drawn, a.i); if (st.kome.sov[P.who].st === 'corrupt') K1(st, P.who); st.toAct = SH; break; }
     case 'kElven': { useDie(a.die); const u = st.units['Reino del Bosque'].E; u.r--; u.e++; st.reserves.E.e--; st.reserves.E.r++; ev(st, FP, 'Thranduil: Rey Elfo, un Regular élfico pasa a Élite', { region: 'Reino del Bosque', kind: 'recruit' }); break; }
