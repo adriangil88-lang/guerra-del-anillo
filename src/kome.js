@@ -76,4 +76,8 @@ export function awaken(st, name) {
 }
 export function removeCorruptionTile(st, name, randomly = true) { const s = st.kome.sov[name]; const hid = s.tiles.filter((t) => !t.king); if (!hid.length) return false; const t = hid[Math.floor(rand(st) * hid.length)]; s.tiles.splice(s.tiles.indexOf(t), 1); st.hunt.pool.push(t); return true; }
 export function removeCorrupted(st, name) { const s = st.kome.sov[name]; if (s.st !== 'corrupt') return false; s.st = 'gone'; s.region = null; return true; }
+// Debilidades de los Soberanos corruptos: el PL no puede reclutar Líderes ni Élites (por dado/ficha; los Eventos sí pueden)
+export function recruitBlocked(st, n, r, kind) { if (!st.kome?.on || (kind !== 'l' && kind !== 'e')) return false; const c = (w) => st.kome.sov[w].st === 'corrupt';
+  if (n === 'N' && c('Brand')) return true; if (n === 'D' && !st.erebor && c('Dáin') && r === 'Erebor') return true; if (n === 'G' && c('Denethor') && r === 'Minas Tirith') return true;
+  if (n === 'R' && c('Théoden')) return true; if (n === 'E' && c('Thranduil') && kind === 'e' && r === 'Reino del Bosque') return true; return false; }
 export function eliminate(st, name) { const s = st.kome.sov[name]; if (s.st === 'idle') for (const t of s.tiles) st.hunt.pool.push(t); s.tiles = []; if (s.st !== 'corrupt') { s.st = 'gone'; s.region = null; } }

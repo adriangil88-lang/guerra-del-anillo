@@ -84,7 +84,7 @@ export function minionRegions(st, k) {
 const realUnused = (st, s) => unused(st, s).filter((d) => !d.tok);
 const unused = (st, s) => st.dice[s].map((d, i) => ({ ...d, i })).filter((d) => !d.used);
 
-export const actorOf = (st) => (st.kome?.pending ? SH : st.kome?.offers?.length && !st.battle && !st.pick ? FP : st.fmv && !st.battle ? st.fmv.side : st.forgoil && !st.battle ? SH : st.huntPending ? (st.huntPending.actor || FP) : st.lome?.choose?.length ? st.lome.choose[0].side : st.pick ? st.pick.side : st.battle?.wait ? st.battle.wait.side : st.imm && !st.battle ? st.imm.side : st.phase === 'assign' ? SH : st.toAct);
+export const actorOf = (st) => (st.kome?.pending ? SH : (st.kome?.offers?.length || st.kome?.power || st.kome?.extraDraw) && !st.battle && !st.pick ? FP : st.fmv && !st.battle ? st.fmv.side : st.forgoil && !st.battle ? SH : st.huntPending ? (st.huntPending.actor || FP) : st.lome?.choose?.length ? st.lome.choose[0].side : st.pick ? st.pick.side : st.battle?.wait ? st.battle.wait.side : st.imm && !st.battle ? st.imm.side : st.phase === 'assign' ? SH : st.toAct);
 // «Mover Nazgûl y Siervos»: uno, varios o todos con un solo dado. Nazgûl y Rey Brujo (vuelan): a cualquier región salvo baluarte PL no sitiado por la Sombra.
 // Siervos sin vuelo (Boca de Sauron, Gothmog; Nivel 3): hasta su Nivel en regiones, ignorando ejércitos enemigos; no salen ni entran en baluarte propio sitiado.
 const FLY = ['rey', 'jefe'], WALK = { boca: 3, bocaN: 3, gothmog: 3, serp: 2, mirk: 3, ugl: 2 };
@@ -100,8 +100,21 @@ function nmActions(st, die) { const out = [];
   for (const k of FLY) { const from = st.minions?.[k]; if (from) for (const r of Object.keys(REG)) if (r !== from && !REG[r].pseudo && okDest(r)) out.push({ t: 'mmove', die, minion: k, from, to: r, key: 'M:' + k }); }
   for (const [k, lv] of Object.entries(WALK)) { const from = minionPos(st, k); if (from && (k !== 'gothmog' || st.lome?.inPlay?.gothmog)) for (const r of walkDests(st, from, lv)) if (okDest(r)) out.push({ t: 'mmove', die, minion: k, from, to: r, key: 'M:' + k }); }
   return out; }
+const POWER = { Brand: { f: 'muster', nation: 'N', steps: [{ k: 'two' }, { k: 'two' }, { k: 'same' }] }, 'Théoden': { f: 'muster', nation: 'R', steps: [{ k: 'two' }, { k: 'two' }, { k: 'same' }] }, 'Dáin': { f: 'muster', nation: 'D', steps: [{ k: 'sameU' }, { k: 'otherRL' }] } };
+const freeSett = (st, n, r, besiegedOk) => { const g = REG[r]; if (!g.settlement || g.settlement === 'fort' || g.nation !== n || M.settlementOwner(st, r) !== side(n)) return false; if (M.sideUnits(st, r, M.other(side(n))) > 0 && !besiegedOk) return false; if (st.besieged?.[r] && !besiegedOk) return false; return true; };
+function komePowerActs(st) { const P = st.kome.power, S = POWER[P.who], n = S.nation, stp = S.steps[P.i], out = [{ t: 'kPowerEnd' }]; const rs = st.reserves[n]; if (!stp) return out;
+  const sovR = st.comp[P.who]?.region; const add = (r, kind) => { if (rs[kind] > 0) out.push({ t: 'kRec', region: r, kind }); };
+  for (const g of Object.values(REG)) { const r = g.name;
+    if (stp.k === 'two' && !P.used.includes(r) && freeSett(st, n, r) && M.atWar(st, n)) { add(r, 'r'); if (Object.entries(st.units[r] || {}).some(([un, q]) => side(un) === FP && q.r + q.e > 0)) add(r, 'l'); }
+    if (stp.k === 'same' && r === sovR && freeSett(st, n, r) && M.atWar(st, n)) { add(r, 'r'); if (Object.entries(st.units[r] || {}).some(([un, q]) => side(un) === FP && q.r + q.e > 0)) add(r, 'l'); }
+    if (stp.k === 'sameU' && r === sovR && freeSett(st, n, r, true) && M.atWar(st, n)) { add(r, 'r'); add(r, 'e'); }
+    if (stp.k === 'otherRL' && r !== sovR && freeSett(st, n, r) && M.atWar(st, n)) { add(r, 'r'); if (Object.entries(st.units[r] || {}).some(([un, q]) => side(un) === FP && q.r + q.e > 0)) add(r, 'l'); } }
+  return out; }
 function komeActs(st, s, mine) { const K = st.kome, out = [];
   if (s === FP) {
+    for (const d of mine.filter((x) => x.ruler && !x.sp && !x.tok)) for (const n of KM.awake(st)) { const S = POWER[n]; if (!S || !M.atWar(st, S.nation) || !st.comp[n]) continue; const natural = d.f === 'will' || d.f === S.f || (S.f === 'muster' && d.f === 'muster_army');
+      if (natural) out.push({ t: 'kPower', die: d.i, who: n }); else if (K.tokens[n] && !st.ringUsed.FP && K.tokenTurn !== -1) out.push({ t: 'kPower', die: d.i, who: n, token: true }); }
+    for (const d of mine.filter((x) => x.ruler && !x.sp && !x.tok && K.sov.Denethor.st === 'awake' && st.comp.Denethor?.region === 'Minas Tirith' && (x.f === 'event' || x.f === 'will'))) { /* Palantír de Anárion: se resuelve tras robar/jugar con este dado */ }
     for (const d of mine.filter((x) => !x.sp && !x.tok && (x.f === 'char' || x.f === 'will'))) for (const n of KM.corrupted(st)) { const S = KM.SOV[n]; if (KM.appropriateAt(st, K.sov[n].region, S.nation)) out.push({ t: 'kRemoveCorrupted', die: d.i, who: n }); }
     for (const d of mine.filter((x) => !x.sp && !x.tok && (x.ruler || x.f === 'muster' || x.f === 'muster_army'))) for (const n of KM.idle(st)) {
       const S = KM.SOV[n]; if (!st.pol[S.nation].active || K.blocked?.[n]) continue;
@@ -117,6 +130,8 @@ function komeActs(st, s, mine) { const K = st.kome, out = [];
   return out; }
 export function legalActions(st, s = st.toAct) {
   if (st.winner) return [];
+  if (st.kome?.power && !st.battle && !st.pick) return s === FP ? komePowerActs(st) : [];
+  if (st.kome?.extraDraw && !st.battle && !st.pick) return s === FP ? [...['strat', 'char'].filter((dk) => st.cards.FP[dk].length).map((deck) => ({ t: 'kDraw', deck })), { t: 'kDraw', deck: null }] : [];
   if (st.kome?.offers?.length && !st.battle && !st.pick) return s === FP ? [{ t: 'kRemoveTile', who: st.kome.offers[0] }, { t: 'kKeepTiles', who: st.kome.offers[0] }] : [];
   if (st.kome?.pending && !st.battle) return s === SH ? st.kome.pending.drawn.map((t, i) => ({ t: 'kPick', i, v: t.v, king: !!t.king })) : []; // KoME: la Sombra elige la loseta de Corrupción
   if (st.kome?.discarding && !st.battle && !st.pick) { const d = st.kome.discarding; if (s !== d) return []; // KoME: descarte de un dado al final de la tirada
@@ -171,7 +186,7 @@ export function legalActions(st, s = st.toAct) {
       ['Legolas', 'E', (r) => REG[r].nation === 'E' && M.isStronghold(r) && M.settlementOwner(st, r) === FP],
       ...(st.riv?.on ? RV.MSG.filter(([nm]) => RV.isAlt(st, nm)).map(([nm, n, f]) => [nm, n, (r) => f(st, r) && M.settlementOwner(st, r) === FP]) : [])])                                                             // Príncipe de Mirkwood
     { const c = st.comp?.[nm]; if (c && ok(c.region) && st.pol[n].active && !M.atWar(st, n)) for (const d of mine.filter((x) => x.f !== 'eye' && !x.sp)) acts.push({ t: 'compAdv', die: d.i, who: nm, nation: n }); }
-  if (st.rings[s] > 0 && !st.ringUsed[s]) for (const d of mine.filter((x) => !x.sp)) { const owned = st.lome?.rings ? Object.keys(st.lome.rings).filter((k) => st.lome.rings[k] === s) : [null]; if (s === FP) { if (d.f !== 'will') for (const to of ['char', 'muster_army', 'event']) if (to !== d.f) for (const rg of owned) acts.push(rg ? { t: 'ring', die: d.i, to, ring: rg } : { t: 'ring', die: d.i, to }); } else if (d.f !== 'eye') for (const to of ['char', 'army', 'muster', 'muster_army', 'event', 'eye']) if (to !== d.f) acts.push({ t: 'ring', die: d.i, to, ...(owned[0] ? { ring: owned[0] } : {}) }); }
+  if (st.rings[s] > 0 && !st.ringUsed[s] && st.kome?.tokenTurn !== st.turn) for (const d of mine.filter((x) => !x.sp)) { const owned = st.lome?.rings ? Object.keys(st.lome.rings).filter((k) => st.lome.rings[k] === s) : [null]; if (s === FP) { if (d.f !== 'will') for (const to of ['char', 'muster_army', 'event']) if (to !== d.f) for (const rg of owned) acts.push(rg ? { t: 'ring', die: d.i, to, ring: rg } : { t: 'ring', die: d.i, to }); } else if (d.f !== 'eye') for (const to of ['char', 'army', 'muster', 'muster_army', 'event', 'eye']) if (to !== d.f) acts.push({ t: 'ring', die: d.i, to, ...(owned[0] ? { ring: owned[0] } : {}) }); }
   for (const d of mine) {
     const f = d.f; acts.push({ t: 'discard', die: d.i });
     const nat = f === 'will' || f === 'army' || f === 'muster_army' || f === 'char'; const mus = !nat && f === 'muster' && s === SH && !d.sp; const msgr = mus && st.minions?.boca && st.msgrTurn !== st.turn; const gs = mus && st.minions?.bocaN && st.gsTurn !== st.turn;
@@ -205,8 +220,8 @@ export function legalActions(st, s = st.toAct) {
         for (const r of Object.values(REG)) if (r.nation === n && M.canRecruitIn(st, n, r.name)) {
           const rs = st.reserves[n];
           if (rs.r > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'r' });
-          if (rs.e > 0) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'e' });
-          if (rs.l > 0 && Object.entries(st.units[r.name] || {}).some(([un, q]) => side(un) === s && q.r + q.e > 0)) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'l' });
+          if (rs.e > 0 && !KM.recruitBlocked(st, n, r.name, 'e')) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'e' });
+          if (rs.l > 0 && !KM.recruitBlocked(st, n, r.name, 'l') && Object.entries(st.units[r.name] || {}).some(([un, q]) => side(un) === s && q.r + q.e > 0)) acts.push({ t: 'recruit', die: d.i, nation: n, region: r.name, kind: 'l' });
         }
       }
     }
@@ -296,6 +311,10 @@ function apply0(st, a) {
     case 'kAwaken': useDie(a.die); KM.awaken(st, a.who); st.comp[a.who] = { region: a.to }; K0(st, a.who); break;
     case 'kCorrupt': { st.huntBox.SH--; st.dice.SH.push({ f: 'eye', used: true, ruler: false, kcor: true }); const r = KM.beginCorruption(st, a.who); if (!r.king && r.drawn.length) { st.kome.pending = { who: a.who, drawn: r.drawn }; if (r.drawn.length === 1) apply0(st, { t: 'kPick', i: 0 }); } else if (!r.king) st.kome.attempted[a.who] = true; break; }
     case 'kPick': { const P = st.kome.pending; st.kome.pending = null; KM.finishCorruption(st, P.who, P.drawn, a.i); if (st.kome.sov[P.who].st === 'corrupt') K1(st, P.who); st.toAct = SH; break; }
+    case 'kPower': { useDie(a.die); const K = st.kome; if (a.token) { K.tokens[a.who] = false; K.tokenTurn = st.turn; } K.power = { who: a.who, i: 0, used: [], n: 0 }; break; }
+    case 'kRec': { const P = st.kome.power, S = POWER[P.who]; M.recruit(st, S.nation, a.region, a.kind); ev(st, s, `Recluta en ${a.region}`, { region: a.region, kind: 'recruit' }); P.used.push(a.region); P.i++; if (P.i >= S.steps.length) st.kome.power = null; break; }
+    case 'kPowerEnd': st.kome.power = null; break;
+    case 'kDraw': st.kome.extraDraw = false; if (a.deck) C.drawFrom ? C.drawFrom(st, FP, a.deck) : null; break;
     case 'kRemoveTile': st.kome.offers.shift(); KM.removeCorruptionTile(st, a.who); break;
     case 'kKeepTiles': st.kome.offers.shift(); break;
     case 'kRemoveCorrupted': useDie(a.die); KM.removeCorrupted(st, a.who); break;
@@ -475,6 +494,7 @@ export function apply(st, a) {
   const glc = GL.on(st) && s0 === SH && a.die !== undefined && st.dice.SH?.[a.die]?.f === 'char' && !['gPlace'].includes(a.t);
   const sgc = SG.on(st) && !st.lome?.on && s0 === FP && a.die !== undefined && st.dice.FP?.[a.die]?.f === 'char', sge = SG.on(st) && !st.lome?.on && s0 === FP && a.t === 'playCard' && a.die !== undefined && st.dice.FP?.[a.die]?.f === 'event';
   apply0(st, a);
+  if (st.kome?.on && s0 === FP && a.die !== undefined && ['drawCard', 'playCard'].includes(a.t) && st.dice.FP[a.die]?.ruler && ['event', 'will'].includes(st.dice.FP[a.die].f) && st.comp?.Denethor?.region === 'Minas Tirith' && st.kome.sov.Denethor.st === 'awake' && !st.winner) st.kome.extraDraw = true; // Palantír de Anárion
   if (GL.on(st)) { st.gol.wand = glc && !!st.gol.pos && !st.battle && !st.pick; const k = GL.smeagolDice(st); if (k >= 0 && !st.pick) C.smeagolDiscard(st, k); }
   if (SG.on(st)) { st.sg.afterChar = sgc && !st.battle && !st.pick; if (sge && st.sg.ptok > 0 && !st.winner) C.palantirPick(st); } // fichas Comunidad / Palantír
   if (!st.winner) { if (st.fellowship.corruption >= 12) st.winner = { side: SH, how: 'corruption' }; else F.checkVictory(st); } // Corrupción 12: instantánea (también por cartas/picks); st.vp siempre al día
