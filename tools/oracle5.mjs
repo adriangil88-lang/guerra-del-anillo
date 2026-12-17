@@ -22,20 +22,20 @@ for (let g = 0; g < N; g++) {
     if (st.phase === 'assign') a = { t: 'assign', n: chooseAssign(st, lvl) };
     else { const la = legalActions(st, who); if (!la.length) { if (st.phase === 'community') a = { t: 'endCommunity' }; else break; }
       else {
-        const clean = st.phase === 'actions' && !st.kome?.discarding && !st.kome?.pending && !st.kome?.offers && !st.kome?.power && !st.kome?.extraDraw && !st.battle && !st.pick && !st.fmv && !st.forgoil && !st.huntPending && !st.imm && !st.second && !st.rec && !st.nm && !(st.table?.FP?.length) && !(st.table?.SH?.length) && !st.lome?.on && !st.wome?.on && !st.lords && !st.riv?.on;
+        const clean = st.phase === 'actions' && !st.toi?.grimaChoose && !st.kome?.discarding && !st.kome?.pending && !st.kome?.offers && !st.kome?.power && !st.kome?.extraDraw && !st.battle && !st.pick && !st.fmv && !st.forgoil && !st.huntPending && !st.imm && !st.second && !st.rec && !st.nm && !(st.table?.FP?.length) && !(st.table?.SH?.length) && !st.lome?.on && !st.wome?.on && !st.lords && !st.riv?.on;
         if (clean) { const s = who; const eng = new Set(la.filter((q) => ['move', 'attack', 'siege', 'sally', 'pol', 'recruit'].includes(q.t)).map(key)); const exp = new Set();
           const dice = st.dice[s].map((d, i) => ({ ...d, i })).filter((d) => !d.used && !d.sp);
           for (const d of dice) { const f = d.f; const W = f === 'will'; const msgr = s === 'SH' && f === 'muster' && st.minions?.boca && st.msgrTurn !== st.turn; const wh = d.orthanc && f === 'wh'; const asArmy = W || wh || f === 'army' || f === 'muster_army' || msgr, asChar = f === 'char' || W, asMuster = W || f === 'muster' || f === 'muster_army';
             if (asArmy || asChar) for (const r of Object.keys(st.units)) { const c = cnt(st, r, s); if (!c) continue; if (wh && !((st.units[r]?.I?.r || 0) + (st.units[r]?.I?.e || 0) > 0)) continue;
               const lead = Object.entries(st.leaders[r] || {}).some(([k, q]) => sd(k) === s && q > 0) || (s === 'SH' && ((st.nazgul[r] || 0) > 0 || (st.minions?.saruman && (st.units[r]?.I?.e || 0) > 0)));
-              const charOnly = f === 'char'; if (charOnly && !lead) continue; // dado Personaje: solo ejércitos con Caudillo/Nazgûl; Ejército/Voluntad: cualquiera
+              const charOnly = f === 'char'; if (charOnly && !lead) continue; if (s === 'FP' && st.toi?.grima?.on && st.toi.grima.loc === 'Edoras' && r === 'Edoras' && asArmy && (st.units.Edoras?.R?.r || st.units.Edoras?.R?.e)) continue; // dado Personaje: solo ejércitos con Caudillo/Nazgûl; Ejército/Voluntad: cualquiera
               const bs = st.besieged[r];
               if (bs) { exp.add(key(s === bs.def ? { t: 'sally', die: d.i, region: r } : { t: 'siege', die: d.i, region: r })); if (s === bs.def) continue; }
               const ns = nat(st, r, s);
               for (const to of REG[r].adj) { const dn = REG[to].nation; if (ns.some((q) => !atWar(st, q) && dn && dn !== q)) continue;
                 if (cnt(st, to, opp(s)) > 0) { if (ns.some((q) => atWar(st, q))) exp.add(key({ t: 'attack', die: d.i, from: r, to })); } else exp.add(key({ t: 'move', die: d.i, from: r, to })); } }
             if (asMuster) for (const q of Object.keys(NATIONS)) { if (sd(q) !== s) continue;
-              if (!atWar(st, q)) { if (s === 'SH' || st.pol[q].active || st.pol[q].step > 1) exp.add(key({ t: 'pol', die: d.i, nation: q })); continue; }
+              if (!atWar(st, q)) { if (q === 'R' && s === 'FP' && st.toi?.grima?.on && st.toi.grima.loc === 'Meduseld' && !st.pol.R.active && f !== 'will') continue; if (s === 'SH' || st.pol[q].active || st.pol[q].step > 1) exp.add(key({ t: 'pol', die: d.i, nation: q })); continue; }
               for (const rg of Object.values(REG)) if (rg.nation === q && rg.settlement && rg.settlement !== 'fort') { const own = st.control?.[rg.name] || sd(q); if (own !== s || cnt(st, rg.name, opp(s)) > 0 || st.besieged[rg.name]) continue; const rs = st.reserves[q]; if (rs.r > 0) exp.add(key({ t: 'recruit', die: d.i, nation: q, region: rg.name, kind: 'r' })); if (rs.e > 0) exp.add(key({ t: 'recruit', die: d.i, nation: q, region: rg.name, kind: 'e' })); if (rs.l > 0 && Object.entries(st.units[rg.name] || {}).some(([un, qq]) => sd(un) === s && qq.r + qq.e > 0)) exp.add(key({ t: 'recruit', die: d.i, nation: q, region: rg.name, kind: 'l' })); } } }
           hit('comparaciones'); const miss = [...exp].filter((k) => !eng.has(k)), extra = [...eng].filter((k) => !exp.has(k));
           if (miss.length) V('LEG-1 jugada legal que el motor NO ofrece', `g${g} t${st.turn} #${n} ${s}: ${miss.slice(0, 3).join(' ; ')} | dados=${dice.map((d) => d.i + ':' + d.f).join(',')}`);

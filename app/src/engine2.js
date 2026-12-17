@@ -96,6 +96,7 @@ export function activate(st, n) { const was = st.pol[n].active; st.pol[n].active
 export function threatsOff(st) { const k = (st.table?.SH || []).find((c) => c.i === 20 && c.d === 'strat'); if (k) { st.table.SH = st.table.SH.filter((c) => c !== k); st.cards.SH.discard.push(k); } } // «Amenazas y promesas»: se descarta cuando una Nación PL avanza por ataque o por habilidad de Compañero
 export function politicalAdvance(st, n, k = 1, forced = false) {
   const p = st.pol[n];
+  if (forced && n === 'R' && st.toi?.grima?.on && !p.active && !st.toi.rohanOk) return false; // Gríma (Wormtongue): Rohan solo se activa por ataque/declaración en Edoras o Abismo de Helm
   if (side(n) === FP && !p.active) { // Pasiva: avanza (dado/cartas) pero nunca a la última casilla (En Guerra); los disparadores (forced) la activan antes
     if (!forced) { if (p.step <= 1) return false; p.step = Math.max(1, p.step - k); return true; }
     p.active = true; }

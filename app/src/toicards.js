@@ -67,7 +67,7 @@ const ARGONATH = ['Bosque de Druadan', 'Osgiliath', 'Pelargir'];
 const minionCount = (st) => Object.keys(st.minions || {}).filter((k) => st.minions[k]).length;
 CHAIN.tBack = (st, d, id) => { st.pol[id].step = Math.min(3, st.pol[id].step + 1); };
 TOI.push(...TABLE);
-export function upkeep(st, a) { if (!st.toi?.on) return;
+export function upkeep(st, a) { if (!st.toi?.on) return; grimaFate(st);
   const T = st.table; if (!T) return; const drop = (s, d, i) => { const k = (T[s] || []).findIndex((x) => x.d === d && x.i === i); if (k >= 0) st.cards[s].discard.push(T[s].splice(k, 1)[0]); };
   if (!inFel(st, 'Gimli')) drop(FP, 'char', TI.baruk);
   if (st.fellowship.guide !== 'Gollum' && (T.FP || []).some((x) => x.d === 'char' && x.i === TI.samwise)) { /* Samwise sigue en mesa; solo se usa con Gollum de Guía */ }
@@ -85,7 +85,23 @@ for (const c of TOI) { const id = TI[c.k], key = `a${c.side}${id}`;
 // Mazos: sustituciones (original → nueva) solo si la nueva está implementada. [lado, mazo, índice original, k nueva]
 const REPL = [[FP, 'char', 2, 'ambition'], [FP, 'char', 12, 'baruk'], [FP, 'strat', 23, 'argonath'], [SH, 'char', 0, 'illnews'], [SH, 'char', 15, 'misty'], [SH, 'strat', 17, 'gathering'], [SH, 'strat', 5, 'laidbare']];
 const EXTRA = ['horses', 'walked', 'longbottom', 'samwise', 'shot', 'ships', 'badges', 'slinker', 'fool', 'help', 'veiling'];
+// Gríma, Falso Consejero + Unwholesome Whispering
+export const GRIMA_LOCS = [['Meduseld', 'Meduseld (Consejos Cobardes): Rohan pasiva solo avanza 1 paso con Voluntad del Oeste o Evento'], ['Edoras', 'Edoras (Voluntad del Rey Théoden): sin dados de Ejército para sacar tropas de Rohan de Edoras'], ['Orthanc', 'Orthanc (Hechizos de Saruman): con Saruman en juego, sin cartas de Combate en la 1.ª ronda de una batalla en Rohan (salvo Compañero)']];
+export const grimaOn = (st) => !!st.toi?.grima?.on;
+export function setupGrima(st) { st.toi.grima = { on: true, loc: null, at: null }; for (const r of ['Tierras Brunas del Norte', 'Tierras Brunas del Sur']) { const u = st.units[r]?.I; if (u && u.r > 0) { st.reserves.I.r += u.r; u.r = 0; if (!u.e) delete st.units[r].I; } } }
+export function grimaChoose(st) { st.toi.grimaChoose = grimaOn(st) && !!st.toi.grima.on && !st.toi.grima.fate; }
+export const grimaBlocksPol = (st, die) => grimaOn(st) && st.toi.grima.loc === 'Meduseld' && st.pol.R.active === false && st.pol.R.step > 0 && die.f !== 'will';
+export const grimaBlocksArmy = (st, r) => grimaOn(st) && st.toi.grima.loc === 'Edoras' && r === 'Edoras' && (st.units.Edoras?.R?.r || 0) + (st.units.Edoras?.R?.e || 0) > 0;
+export const grimaBlocksCombat = (st, r) => grimaOn(st) && st.toi.grima.loc === 'Orthanc' && !!st.minions?.saruman && REG[r]?.nation === 'R';
+export function grimaFate(st) { const g = st.toi?.grima; if (!g?.on || g.fate || !M.atWar(st, 'R')) return;
+  g.fate = true; st.toi.grimaChoose = false; g.loc = null;
+  if (M.settlementOwner(st, 'Edoras') === SH) { g.at = 'Edoras'; g.on = false; st.toi.grimaAt = 'Edoras'; return; } // The Promised Price: Gríma pasa a Edoras (no es Lacayo)
+  g.on = false; st.toi.eowyn = true; // Westu Théoden hál
+  const o = [{ id: 'rec', label: 'Reclutar 1 Regular y 1 Líder de Rohan en Edoras' }, { id: 'disc', label: 'La Sombra descarta al azar 1 carta de su mano' }];
+  if (!(st.reserves.R.r > 0 || st.leaders && (st.reserves.R.l || 0) > 0)) CHAIN.tFate(st, {}, 'disc'); else SP(st, FP, 'Westu Théoden hál: Gríma huye y Éowyn entra en Edoras', o, 'tFate', {}); }
+CHAIN.tFate = (st, d, id) => { if (id === 'rec') { if (st.reserves.R.r > 0) M.recruit(st, 'R', 'Edoras', 'r'); if ((st.reserves.R.l || 0) > 0) M.recruit(st, 'R', 'Edoras', 'l'); } else { const h = st.cards.SH.hand; if (h.length) { const k = Math.floor(rand(st) * h.length); st.cards.SH.discard.push(h.splice(k, 1)[0]); } } };
 export function addToiCards(st, opts = {}) {
+  setupGrima(st);
   const have = (k) => TOI.find((c) => c.k === k && c.impl);
   const put = (c) => { const dk = st.cards[c.side][c.deck]; dk.splice(Math.floor(rand(st) * (dk.length + 1)), 0, TI[c.k]); };
   for (const [s, d, i, k] of REPL) { const c = have(k); if (!c) continue; if (k === 'laidbare' && (st.kome?.on)) continue; const dk = st.cards[s][d]; const x = dk.indexOf(i); if (x >= 0) dk.splice(x, 1); put(c); }

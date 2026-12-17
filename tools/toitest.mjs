@@ -1,4 +1,4 @@
-import { newMatch, legalActions, apply } from '../src/game.js';
+import { newMatch, legalActions, apply, actorOf } from '../src/game.js';
 import * as C from '../src/cards.js';
 let ok=0,bad=0; const T=(n,c)=>{console.log((c?'ok    ':'FALLO ')+n);c?ok++:bad++;};
 const mk=(o={})=>newMatch({seed:7,humans:[],toi:true,...o});
@@ -23,6 +23,14 @@ const tbl=(st,sd,d,i)=>{st.table=st.table||{FP:[],SH:[]};(st.table[sd]=st.table[
 { const st=mk(); st.pol.I.step=0; st.pol.S.step=0; tbl(st,'SH','char',410); T('Malas noticias bloquea Compañeros en Fortaleza PL sin guerra', TT.illNewsBlocks(st,'Minas Tirith')); st.pol.G.step=0; T('no si está En Guerra', !TT.illNewsBlocks(st,'Minas Tirith')); }
 { const st=mk(); tbl(st,'FP','char',408); T('Naves grises: adyacencia', WMadj(st).includes('Dol Amroth')); }
 { const st=mk(); st.fellowship.members=['Gimli']; tbl(st,'FP','char',407); st.fellowship.members=[]; TT.upkeep(st,{t:'x'}); T('Baruk se descarta sin Gimli', !st.table.FP.some(x=>x.i===407)); }
-import * as TT from '../src/toicards.js'; import * as WM from '../src/wome.js';
+{ const st=mk(); T('Gríma: setup', st.toi.grima.on); st.units['Tierras Brunas del Norte']={I:{r:2,e:0}}; }
+{ const st=mk(); st.phase='assign'; st.huntBox.SH=0; apply(st,{t:'assign',n:1}); T('Gríma: Sombra elige casilla', st.toi.grimaChoose&&actorOf(st)==='SH'&&legalActions(st,'SH').length===3);
+  apply(st,{t:'toiGrima',loc:'Meduseld'}); T('Gríma: elegida', st.toi.grima.loc==='Meduseld'&&!st.toi.grimaChoose&&actorOf(st)==='FP'); }
+{ const st=mk(); st.toi.grima.loc='Meduseld'; st.pol.R.active=false; st.pol.R.step=2; T('Meduseld bloquea dado normal', TT.grimaBlocksPol(st,{f:'army'})&&!TT.grimaBlocksPol(st,{f:'will'})); }
+{ const st=mk(); st.toi.grima.loc='Edoras'; st.units.Edoras={R:{r:1,e:0}}; T('Edoras bloquea ejército', TT.grimaBlocksArmy(st,'Edoras')&&!TT.grimaBlocksArmy(st,'Helm')); }
+{ const st=mk(); st.pol.R.active=false; st.pol.R.step=3; M2.politicalAdvance(st,'R',1,true); T('Wormtongue: no se activa por carta', !st.pol.R.active); st.toi.rohanOk=true; M2.politicalAdvance(st,'R',1,true); st.toi.rohanOk=false; T('Wormtongue: sí en ataque a Edoras', st.pol.R.active); }
+{ const st=mk(); st.pol.R.active=true; st.pol.R.step=0; st.control={Edoras:'SH'}; TT.grimaFate(st); T('Promised Price: Gríma a Edoras', st.toi.grimaAt==='Edoras'&&!st.toi.grima.on); }
+{ const st=mk(); st.pol.R.active=true; st.pol.R.step=0; TT.grimaFate(st); T('Westu Théoden hál: Éowyn y elección', st.toi.eowyn&&!!st.pick); }
+import * as M2 from '../src/engine2.js'; import * as TT from '../src/toicards.js'; import * as WM from '../src/wome.js';
 function WMadj(st){ return WM.adjN(st,'Puertos Grises','fell'); }
 console.log(ok+' ok, '+bad+' fallos');

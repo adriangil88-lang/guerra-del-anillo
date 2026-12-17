@@ -160,6 +160,7 @@ export function playableCombat(st, sd, slot) {
   const r = st.battle.r; const A = sideForce(st, r, st.battle.att), D = sideForce(st, r, st.battle.def);
   if (sd === FP && (r === 'Minas Tirith' || (st.kome?.on && r === st.kome.sov.Denethor.region)) && (st.table?.SH || []).some((c) => c.d === 'strat' && c.i === 8)) return [];
   if (sd === FP && st.battle.noPLCard1 && st.battle.rounds === 1 && !Object.values(st.comp || {}).some((c) => c.region === r) && !(st.fellowship.members.length && st.fellowship.region === r && !st.fellowship.hidden)) return []; // Los Combatientes Uruk-hai: ronda 1 sin carta de combate PL salvo que un Compañero participe
+  if (sd === FP && st.toi?.on && st.battle.rounds === 1 && (st.toi.grima?.on && st.toi.grima.loc === 'Orthanc' && !!st.minions?.saruman && REG[r]?.nation === 'R') && !Object.values(st.comp || {}).some((c) => c.region === r) && !(st.fellowship.members.length && st.fellowship.region === r && !st.fellowship.hidden)) return []; // Gríma: Hechizos de Saruman
   const ctx = mkctx(st, r, sd, slot, A, D); const out = [];
   if (sd === FP && hfCanPlay(st, r)) out.push({ card: { d: 'hf', i: 0 }, name: 'Hazaña heroica' });
   for (const h of st.cards[sd].hand) for (const nm of combatNames(sd, h)) { const e = COMBAT_REQ(nm); if (e && e.req(ctx)) out.push({ card: h, name: nm }); }
@@ -178,7 +179,7 @@ export function battleStart(st, r, att, actor, extra = {}) {
     if (wk && (wk === r || (st.leaders[r]?.S || 0) >= 2) && st.cards.SH.hand.length >= 3) {
       const fl = Object.keys(st.leaders[r] || {}).find((n) => side(n) === FP && st.leaders[r][n] > 0);
       if (fl) { st.cards.SH.discard.push(st.cards.SH.hand.pop()); st.leaders[r][fl]--; if (!st.leaders[r][fl]) delete st.leaders[r][fl]; } } }
-  const D0 = sideForce(st, r, other(att)); for (const n of D0.nations) { politicalAdvance(st, n, 1, true); if (side(n) === FP) threatsOff(st); }
+  const D0 = sideForce(st, r, other(att)); if (st.toi?.on) st.toi.rohanOk = ['Edoras', 'Abismo de Helm'].includes(r); for (const n of D0.nations) { politicalAdvance(st, n, 1, true); if (side(n) === FP) threatsOff(st); } if (st.toi?.on) st.toi.rohanOk = false;
   battleRun(st);
 }
 // KoME: habilidades de combate especiales. Antes de revelar cartas: Ira Roja, Señor de los Murciélagos, Yo Mando. Tras revelarlas: Heredero de Bard, Sombras en el Norte.
