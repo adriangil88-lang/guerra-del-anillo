@@ -32,6 +32,8 @@ const tbl=(st,sd,d,i)=>{st.table=st.table||{FP:[],SH:[]};(st.table[sd]=st.table[
 { const st=mk(); st.pol.R.active=true; st.pol.R.step=0; st.control={Edoras:'SH'}; TT.grimaFate(st); T('Promised Price: Gríma a Edoras', st.toi.grimaAt==='Edoras'&&!st.toi.grima.on); }
 { const st=mk(); st.pol.R.active=true; st.pol.R.step=0; TT.grimaFate(st); T('Westu Théoden hál: Éowyn y elección', st.toi.eowyn&&!!st.pick); }
 { const st=mk(); st.fellowship.region='Fangorn'; st.fellowship.hidden=true; st.units['Fangorn']={I:{r:1,e:0}}; st.hunt.pool=[{v:0,reveal:true}]; st.hunt.used=[]; const c=C.EFFECTS.aSH412; T('Insignias: jugable con unidad Isengard', !!c.ok(st,'SH')); c.run(st,'SH'); T('Insignias: pregunta mover', !!st.pick||!!st.huntPending); }
+{ const st=mk(); tbl(st,'SH','char',411); st.fellowship.members=['Frodo','Sam','Aragorn']; st.fellowship.region='Rivendel'; TT.afterDeclare(st,'Rivendel','Paso Alto'); T('Misty: pregunta en Paso Alto', !!st.pick); st.hunt.pool=[{v:'eye'}]; const n0=st.fellowship.members.length; TT.CHAIN_misty?.(st); }
+{ const st=mk(); st.cards.SH.char; T('Misty en mazo Sombra', [...st.cards.SH.char, ...st.cards.SH.hand.filter(h=>h.d==='char').map(h=>h.i)].includes(411)); }
 import * as M2 from '../src/engine2.js'; import * as TT from '../src/toicards.js'; import * as WM from '../src/wome.js';
 function WMadj(st){ return WM.adjN(st,'Puertos Grises','fell'); }
 console.log(ok+' ok, '+bad+' fallos');

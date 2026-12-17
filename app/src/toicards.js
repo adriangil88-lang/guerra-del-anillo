@@ -4,6 +4,7 @@ import { FP, SH, REG, roll } from './engine1.js';
 import * as M from './engine2.js';
 import { EFFECTS, CARD_TEXT, place, heal, drawFrom, SP, CHAIN, onTblS, onTblSH, free, recruitNaz } from './cards.js';
 import { rand, drawTile, forceHunt } from './engine4.js';
+import * as E4 from './engine4.js';
 import { ALT_COMBAT_NAME } from './altcombat.js';
 
 export const TI = { ambition: 400, horses: 401, walked: 402, argonath: 403, longbottom: 404, samwise: 405, shot: 406, baruk: 407, ships: 408,
@@ -62,6 +63,9 @@ const TABLE = [
   { k: 'ships', side: FP, deck: 'char', title: 'Donde yacen las naves grises', init: 4, combat: 'Desenvainad juntos', impl: true, table: true,
     text: 'EVENTO (sobre la mesa): Trata a Dol Amroth y Lamedon como regiones adyacentes a Puertos Grises para el movimiento de la Comunidad. Si Puertos Grises está conquistado o asediado por un Ejército de la Sombra cuando la Comunidad sale o pasa por allí al declararse o revelarse, la Sombra roba una loseta de Caza y sigue las reglas de una Caza con éxito. La Sombra no puede descartar esta carta de ninguna forma. COMBATE "Desenvainad juntos".',
     ok: (st) => !onFP(st, TI.ships) && !st.wome?.on, run: () => {} },
+  { k: 'misty', side: SH, deck: 'char', title: 'Los pasos se cierran en la niebla', init: 4, combat: 'Son terribles', impl: true, table: true,
+    text: 'EVENTO (sobre la mesa): Sustituye a Bandadas de Crebain. Si la Comunidad entra, sale o atraviesa Paso Alto al declararse o revelarse, puedes descartar esta carta para robar una loseta de Caza extra. Si muestra Ojo, elimina un Compañero al azar e ignora «Revelar»; si no, sigue las reglas de una Caza con éxito. Si cae un Hobbit, +1 Corrupción. COMBATE "Son terribles".',
+    ok: (st) => !onSH(st, TI.misty), run: () => {} },
 ];
 const ARGONATH = ['Bosque de Druadan', 'Osgiliath', 'Pelargir'];
 const minionCount = (st) => Object.keys(st.minions || {}).filter((k) => st.minions[k]).length;
@@ -116,6 +120,11 @@ export function manyEyes(st) { const r = st.fellowship.region; return [r, ...REG
 // Tras declarar la Comunidad: efectos de «Donde yacen las naves grises» y comprobación de «Malas noticias»
 const pathRegions = (st, from, to, max) => { if (from === to) return [from]; const prev = { [from]: null }; const q = [from]; while (q.length) { const x = q.shift(); if (x === to) break; for (const y of REG[x].adj) if (!(y in prev)) { prev[y] = x; q.push(y); } } const out = []; for (let x = to; x != null; x = prev[x]) out.unshift(x); return out; };
 export function afterDeclare(st, from, to) { if (!st.toi?.on || !from) return;
+  if (onSH(st, TI.misty) && pathRegions(st, from, to).includes('Paso Alto')) SP(st, SH, 'Los pasos se cierran en la niebla: ¿descartar la carta para robar una loseta de Caza extra?', [{ id: 'si', label: 'Sí, robar loseta' }, { id: 'no', label: 'No' }], 'tMisty', {});
   if (onTblS(st, 'char', TI.ships)) { const path = pathRegions(st, from, to), gh = 'Puertos Grises';
     if ((path.slice(0, -1).includes(gh)) && (M.settlementOwner(st, gh) === SH || (st.besieged?.[gh] && M.sideUnits(st, gh, SH) > 0))) forceHunt(st, { hits: 1, interactive: true }); } }
+CHAIN.tMisty = (st, d, id) => { if (id !== 'si') return; const T = st.table?.SH || []; const k = T.findIndex((x) => x.d === 'char' && x.i === TI.misty); if (k < 0) return; st.cards.SH.discard.push(T.splice(k, 1)[0]);
+  const t = drawTile(st), f = st.fellowship;
+  if (t.v === 'eye') { if (f.members.length) { const m = f.members[Math.floor(rand(st) * f.members.length)]; f.members = f.members.filter((x) => x !== m); if (st.comp?.[m]) delete st.comp[m]; if (f.guide === m) f.guide = f.members[0] || null; if (['Frodo', 'Sam', 'Samwise', 'Merry', 'Meriadoc', 'Pippin', 'Peregrin'].some((h) => m.startsWith(h))) f.corruption += 1; if (f.corruption >= 12) st.winner = { side: SH, how: 'corruption' }; } }
+  else E4.finishHunt(st, t, { hits: 1, dice: [], level: 0 }, {}, null); };
 export const ambitionForces = (st) => !!st.toi?.on && onTblS(st, 'char', TI.ambition) && manyEyes(st);
