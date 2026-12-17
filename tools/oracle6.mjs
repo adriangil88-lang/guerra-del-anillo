@@ -45,7 +45,7 @@ for (let g = 0; g < N; g++) {
     if (st.huntBox.SH > st.diceCount?.SH && st.diceCount) V('DAD-2 más dados en caja que dados SH', `${tag} ${st.huntBox.SH}/${st.diceCount.SH}`);
     // --- Cartas: máx 6 en mano al final de la fase de cartas; barajas conservadas
     for (const s of ['FP', 'SH']) { const c = st.cards[s]; const tb = (st.table?.[s] || []).filter((q) => q.d); const tot = ['strat', 'char'].map((d) => (c[d]?.length || 0) + c.hand.filter((h) => h.d === d).length + (c.discard || []).filter((h) => h.d === d).length + tb.filter((q) => q.d === d).length);
-      if (plainMode && (tot[0] > 24 || tot[1] > 24)) V('CAR-1 cartas duplicadas', `${tag} ${s} ${tot}`);
+      if (plainMode && (tot[0] > 24 + (st.kome?.on ? 3 : 0) || tot[1] > 24 + (st.kome?.on ? 3 : 0))) V('CAR-1 cartas duplicadas', `${tag} ${s} ${tot}`);
       if (c.hand.some((h) => h === undefined || h === null)) V('CAR-2 carta undefined en mano', `${tag} ${s}`);
       if (st.phase === 'actions' && c.hand.length > 6 + 2) V('CAR-3 mano > 6 en acciones', `${tag} ${s} ${c.hand.length}`);
       if (plainMode) { const seen = new Set(); for (const h of c.hand) { const k = h.d + h.i; if (seen.has(k)) V('CAR-4 carta repetida en mano', `${tag} ${s} ${k}`); seen.add(k); } } }
