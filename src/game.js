@@ -48,6 +48,7 @@ export function assignHunt(st, n) {
 const LITM = ['Estemnet', 'Tierras Pardas Orientales', 'Tierras Pardas Occidentales', 'Emyn Muil Orientales', 'Emyn Muil Occidentales'];
 // alcance de Compañeros: coste 1 por región; Rohan Horses (-1 al cruzar un asentamiento libre de Rohan) y Lost in the Mountains (+1 en esas regiones)
 function stepCost(st, x) { let c = 1; if (altOn(st, FP, 'Rohan Horses') && REG[x].nation === 'R' && REG[x].settlement && REG[x].settlement !== 'fort' && M.settlementOwner(st, x) !== SH) c--; if (altOn(st, SH, 'Lost in the Mountains') && LITM.includes(x)) c++; return c; }
+const lvOf = (st, nm) => (nm === 'Treebeard' && st.toi?.roused ? 2 : CH.companions[nm].level); // Treebeard: Nivel 2 tras «Los Ents despiertan» (Roused)
 function reach(from, n, st) { const d = { [from]: 0 }; const q = [from]; while (q.length) { const r = q.shift(); if (d[r] >= n) continue; for (const x of WM.adjN(st, r, 'comp')) { const nd = d[r] + stepCost(st, x); if (nd <= n && (d[x] === undefined || nd < d[x])) { d[x] = nd; q.push(x); } } } return Object.keys(d); }
 const COMP_NATION = { Legolas: 'E', Gimli: 'D', Boromir: 'G' };
 const TBL_BLOCK = { 'strat15': ['Bosque Viejo', 'La Comarca', 'Los Gamos'], 'strat20': ['Lórien', 'Rivendel', 'Puertos Grises'] };
@@ -263,12 +264,12 @@ export function legalActions(st, s = st.toAct) {
     const far = s === FP && asChar && !!d.ruler && st.kome?.on && st.kome.sov.Thranduil.st === 'awake' && (st.comp.Thranduil || st.fellowship.members.includes('Thranduil'));
     if (s === FP && asChar) {
       const f0 = st.fellowship;
-      if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level; for (const to of reach(f0.region, f0.progress + lv, st)) if (!TT.illNewsBlocks(st, to)) acts.push({ t: 'separate', die: d.i, name, to }); }
+      if (f0.mordorStep < 0) for (const name of f0.members) { const lv = lvOf(st, name); for (const to of reach(f0.region, f0.progress + lv, st)) if (!TT.illNewsBlocks(st, to)) acts.push({ t: 'separate', die: d.i, name, to }); }
       const groups = {}; for (const [nm, c] of Object.entries(st.comp)) (groups[c.region] = groups[c.region] || []).push(nm);
-      for (const [rg, names] of Object.entries(groups)) { const lv = Math.max(...names.map((n) => CH.companions[n].level)); for (const to of reach(rg, lv, st)) if (to !== rg && !TT.illNewsBlocks(st, to)) acts.push({ t: 'cmove', die: d.i, from: rg, to }); }
+      for (const [rg, names] of Object.entries(groups)) { const lv = Math.max(...names.map((n) => lvOf(st, n))); for (const to of reach(rg, lv, st)) if (to !== rg && !TT.illNewsBlocks(st, to)) acts.push({ t: 'cmove', die: d.i, from: rg, to }); }
       if (far) { // KoME Thranduil «Far-sighted»: mueve o separa Compañeros una región extra
-        if (f0.mordorStep < 0) for (const name of f0.members) { const lv = CH.companions[name].level + 1; const base = new Set(reach(f0.region, f0.progress + lv - 1, st)); for (const to of reach(f0.region, f0.progress + lv, st)) if (!base.has(to) && !TT.illNewsBlocks(st, to)) acts.push({ t: 'separate', die: d.i, name, to, far: true }); }
-        for (const [rg, names] of Object.entries(groups)) { const lv = Math.max(...names.map((n) => CH.companions[n].level)); const base = new Set(reach(rg, lv, st)); for (const to of reach(rg, lv + 1, st)) if (to !== rg && !base.has(to) && !TT.illNewsBlocks(st, to)) acts.push({ t: 'cmove', die: d.i, from: rg, to, far: true }); }
+        if (f0.mordorStep < 0) for (const name of f0.members) { const lv = lvOf(st, name) + 1; const base = new Set(reach(f0.region, f0.progress + lv - 1, st)); for (const to of reach(f0.region, f0.progress + lv, st)) if (!base.has(to) && !TT.illNewsBlocks(st, to)) acts.push({ t: 'separate', die: d.i, name, to, far: true }); }
+        for (const [rg, names] of Object.entries(groups)) { const lv = Math.max(...names.map((n) => lvOf(st, n))); const base = new Set(reach(rg, lv, st)); for (const to of reach(rg, lv + 1, st)) if (to !== rg && !base.has(to) && !TT.illNewsBlocks(st, to)) acts.push({ t: 'cmove', die: d.i, from: rg, to, far: true }); }
       }
     }
     if (s === FP && asChar) {
@@ -284,7 +285,7 @@ export function legalActions(st, s = st.toAct) {
   if (s === SH && st.dice[SH].some((d) => d.tok && !d.used)) { const ti = {}; st.dice[SH].forEach((d, i) => { if (d.tok && !d.used) ti[i] = d.tok; }); const keep = acts.filter((x) => x.die === undefined || !(x.die in ti) || LE.tokAllow(ti[x.die], x, st)); acts.length = 0; acts.push(...keep); }
   if (st.imm && st.imm.side === s && !st.battle) { const ix = st.imm.idx; const only = acts.filter((x) => x.die === ix); return st.second?.side === s ? [...only.filter((x) => x.t === 'move' && x.die === st.second.die && !st.second.moved.includes(x.from)), { t: 'endMove', die: st.second.die }] : [...only, { t: 'skipImm' }]; }
   
-  if (s === FP && SG.on(st) && !st.lome?.on && st.sg.ftok > 0 && st.sg.afterChar && st.fellowship.mordorStep < 0 && !st.rec) { const f0 = st.fellowship; for (const name of f0.members) { const lv = CH.companions[name].level; for (const to of reach(f0.region, f0.progress + lv, st)) acts.push({ t: 'ftokSep', name, to }); } if (acts.some((x) => x.t === 'ftokSep')) acts.push({ t: 'ftokPass' }); }
+  if (s === FP && SG.on(st) && !st.lome?.on && st.sg.ftok > 0 && st.sg.afterChar && st.fellowship.mordorStep < 0 && !st.rec) { const f0 = st.fellowship; for (const name of f0.members) { const lv = lvOf(st, name); for (const to of reach(f0.region, f0.progress + lv, st)) acts.push({ t: 'ftokSep', name, to }); } if (acts.some((x) => x.t === 'ftokSep')) acts.push({ t: 'ftokPass' }); }
   if (s === SH && GL.on(st) && !st.battle) { for (const d of mine.filter((x) => x.f === 'char' && !x.sp)) if (GL.canPlace(st)) acts.push({ t: 'gPlace', die: d.i });
     if (st.gol.pos && st.gol.wand) { for (const to of GL.reach(st)) acts.push({ t: 'gWander', to }); acts.push({ t: 'gWanderPass' }); }
     for (const d of mine.filter((x) => x.gol && x.f === 'eye')) { acts.push({ t: 'gEye', die: d.i, mode: 'hunt' }); if (st.fellowship.hidden) acts.push({ t: 'gEye', die: d.i, mode: 'reveal' }); } }

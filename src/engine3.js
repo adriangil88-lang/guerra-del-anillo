@@ -293,7 +293,7 @@ export function battleRun(st) {
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue; if (B.kx?.[slot]) { used.push({ side: sd, name: pk.name, forfeited: true }); continue; }
         const cx = mkctx(st, r, sd, slot, A, D), tg = B.picks['t' + slot], to = targetOpts(st, r, pk.name).find((x) => x.id === tg);
         if (to && pk.name === 'Palabras de poder') cx.oppCompMax = to.lead; if (to && pk.name === 'Servidor de la Sombra') cx.minionLead = to.lead; if (to && pk.name === 'Ataque poderoso') cx.compLead = to.lead; if (to && pk.name === 'El estandarte del rey') cx.bannerLead = to.lead; B.tgt = { ...(B.tgt || {}), [slot]: tg };
-        fxs[slot] = pk.card.d === 'hf' ? {} : applyCardFx(st, sd, pk.card, cx, pk.name); if (B.officer && sd === SH) B.offPlayed.push({ d: pk.card.d, i: pk.card.i }); used.push({ side: sd, name: pk.name }); }
+        if (st.toi?.on && sd === FP && pk.name === 'La furia de los Ents' && st.comp?.Treebeard) st.toi.roused = true; fxs[slot] = pk.card.d === 'hf' ? {} : applyCardFx(st, sd, pk.card, cx, pk.name); if (B.officer && sd === SH) B.offPlayed.push({ d: pk.card.d, i: pk.card.i }); used.push({ side: sd, name: pk.name }); }
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { if (!B.picks[key] || !fxs[slot]) continue; // persistentes alt. que reaccionan a jugar carta de combate
         if (sd === FP && altOn(st, FP, 'Captains of the Free Peoples') && Object.values(st.comp || {}).some((c) => c.region === r)) { applyHits(st, r, other(sd), 1); }
         if (sd === SH && altOn(st, SH, 'The Power of Minas Morgul') && (st.nazgul[r] || 0) > 0 && !B.mmDrew) { B.mmDrew = true; cardsDraw(st); } }
