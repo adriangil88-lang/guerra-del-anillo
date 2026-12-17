@@ -160,7 +160,7 @@ export function legalActions(st, s = st.toAct) {
     if (s === FP && st.fellowship.mordorStep < 0 && ['Morannon', 'Minas Morgul'].includes(st.fellowship.region) && st.fellowship.hidden && !(st.fellowship.region === 'Morannon' && altOn(st, SH, 'Black Gate Heavily Guarded'))) a.push({ t: 'enterMordor' });
     return s === FP ? a : [];
   }
-  if (st.phase === 'assign') { const m = Math.max(1, st.fellowship.members.length); return Array.from({ length: Math.min(m, 7) + 1 }, (_, k) => ({ t: 'assign', n: k })).filter((x) => x.n >= Math.min(st.minHunt || 0, st.diceCount.SH - (st.toi?.on && st.minions?.saruman ? 1 : 0)) && x.n <= st.diceCount.SH - (st.toi?.on && st.minions?.saruman ? 1 : 0)); }
+  if (st.phase === 'assign') { const m = Math.max(1, st.fellowship.members.length); return Array.from({ length: Math.min(m, 7) + 1 }, (_, k) => ({ t: 'assign', n: k })).filter((x) => x.n >= Math.min(st.minHunt || 0, Math.min(m, 7), st.diceCount.SH - (st.toi?.on && st.minions?.saruman ? 1 : 0)) && x.n <= st.diceCount.SH - (st.toi?.on && st.minions?.saruman ? 1 : 0)); }
   if (st.phase !== 'actions') return [];
   const acts = []; const mine = unused(st, s), theirs = unused(st, M.other(s)); const nReal = realUnused(st, s).length, nTh = realUnused(st, M.other(s)).length;
   if (nReal < nTh || nReal === 0) { if (nReal <= nTh) acts.push({ t: 'pass' }); }
