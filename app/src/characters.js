@@ -10,6 +10,11 @@ export default {
   "Pippin": {"level":1,"lead":1,"nation":"any FP"},
   "Gollum": {"level":0,"lead":0,"verify":true,"guide":"Losetas de Revelar no descubren la Comunidad; puede descubrirla para reducir daño en 1"},
   "Aragorn": {"level":3,"lead":2,"nation":"any FP"},
+  "Brand": {"level":1,"lead":1,"sov":true,"nation":"N"},
+  "Dáin": {"level":1,"lead":1,"sov":true,"nation":"D"},
+  "Denethor": {"level":1,"lead":1,"sov":true,"nation":"G"},
+  "Théoden": {"level":2,"lead":1,"sov":true,"nation":"R"},
+  "Thranduil": {"level":2,"lead":1,"sov":true,"nation":"E"},
   "Gandalf el Blanco": {"level":3,"lead":1,"nation":"any FP","note":"nivel 4 si se mueve solo o con Hobbit; puede renunciar al liderazgo para anular el de los Nazgûl"}
  },
  "servants": {

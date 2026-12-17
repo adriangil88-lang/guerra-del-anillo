@@ -18,7 +18,7 @@ export function sideForce(st, r, s) { // fuerza combatiente de un bando en la re
   for (const [n, x] of Object.entries(st.units[r] || {})) if (side(n) === s && x.r + x.e > 0) { reg += x.r; elite += x.e; nations.push(n); eliteN[n] = x.e; }
   for (const [n, c] of Object.entries(st.leaders[r] || {})) if (side(n) === s) lead += c;
   if (s === SH) lead += st.nazgul[r] || 0;
-  if (s === FP && units(st, r) > 0) for (const [nm, c] of Object.entries(st.comp || {})) if (c.region === r && !c.hf) lead += CH.companions[nm]?.lead || 0;
+  if (s === FP && units(st, r) > 0) for (const [nm, c] of Object.entries(st.comp || {})) if (c.region === r && !c.hf) lead += (nm === 'Théoden' && st.battle?.r === r && st.battle.rounds === 1 ? 3 : CH.companions[nm]?.lead || 0);
   if (s === SH && st.minions?.saruman) lead += (st.units[r]?.I?.e || 0); // Servidores de la Mano Blanca: cada Élite de Isengard es también Líder
   if (s === FP && (reg + elite) > 0) for (const nm of ['Gandalf el Gris', 'Trancos', 'Aragorn', 'Boromir', 'Gimli', 'Legolas']) if (st.comp?.[nm]?.region === r && !st.comp[nm].hf) strBonus++; // Capitán del Oeste: +1 a la fuerza de combate (máx. 5 dados)
   if (s === FP && (reg + elite) > 0) strBonus += RV.champion(st, r);
@@ -32,9 +32,9 @@ export function sideForce(st, r, s) { // fuerza combatiente de un bando en la re
 }
 
 function distTo(a, b) { const d = { [a]: 0 }; const q = [a]; while (q.length) { const x = q.shift(); if (x === b) return d[x]; if (d[x] >= 3) continue; for (const y of REG[x].adj) if (d[y] === undefined) { d[y] = d[x] + 1; q.push(y); } } return 9; }
-export function minionLeadHere(st, r) { let l = 0, n = 0; const ML = { rey: 2, saruman: 1, boca: 3, jefe: 1, bocaN: 2 }; for (const [k, v] of Object.entries(st.minions || {})) if (v === r) { l += ML[k] || 1; n++; }
+export function minionLeadHere(st, r) { let l = 0, n = 0; const ML = { rey: 2, saruman: 1, boca: 3, jefe: 1, bocaN: 2, serp: 2, mirk: 1, ugl: 1 }; for (const [k, v] of Object.entries(st.minions || {})) if (v === r) { l += ML[k] || 1; n++; }
   const L = st.lome; if (L?.on) { if (L.inPlay.balrog && L.pos?.balrog === r) { l += 3; n++; } if (L.inPlay.gothmog && L.pos?.gothmog === r) { l += 1; n++; } } return { lead: l, n }; }
-const ML_ = { rey: 2, saruman: 1, boca: 3, jefe: 1, bocaN: 2 }, MN_NAME = { rey: 'Rey Brujo', saruman: 'Saruman', boca: 'Boca de Sauron', jefe: 'Jefe', bocaN: 'Boca de Sauron' };
+const ML_ = { rey: 2, saruman: 1, boca: 3, jefe: 1, bocaN: 2, serp: 2, mirk: 1, ugl: 1 }, MN_NAME = { rey: 'Rey Brujo', saruman: 'Saruman', boca: 'Boca de Sauron', jefe: 'Jefe', bocaN: 'Boca de Sauron', serp: 'La Serpiente Negra', mirk: 'La Sombra de Mirkwood', ugl: 'Uglúk' };
 export function targetOpts(st, r, name) {
   const o = [];
   if (name === 'Re-embodied by Mandos') return (st.fallen || []).map((n) => ({ id: n, label: `${n} (Nivel ${CH.companions[n]?.level || 0})`, lead: CH.companions[n]?.lead || 0 }));
@@ -58,7 +58,7 @@ export function combatRound(st, r, attSide, opts = {}) {
   const one = (F, need, mod, maxDice, selfOnes, ex = {}) => { const auto = ex.auto || 0;
     const n = Math.min(5, F.units + (F.strBonus || 0), maxDice ?? 5); const dice = []; let hits = 0, self = 0;
     for (let i = 0; i < n; i++) { const d = roll(st); dice.push(d); }
-    const ok = (d) => d === 6 || (d !== 1 && d + (mod || 0) >= need);
+    const ok = (d) => d === 6 || (d !== 1 && d + (mod || 0) + (ex.rollMod || 0) >= need);
     if (selfOnes) self = dice.filter((d) => d === 1).length; // Confusión: cada 1 es impacto contra el propio ejército y no se repite
     let fails = dice.map((d, i) => (ok(d) || (selfOnes && d === 1) ? -1 : i)).filter((i) => i >= 0);
     hits = dice.filter(ok).length;
@@ -69,8 +69,8 @@ export function combatRound(st, r, attSide, opts = {}) {
     for (let i = 0; i < rr; i++) { const d = roll(st); redo.push(d); if (okr(d)) { hits++; redoHits++; } }
     return { hits, dice, redo, self, redoHits, rerolled, ok: !ex.terror };
   };
-  const ra = one(A, opts.hitAtt ?? 5, opts.modAtt, opts.maxAttDice, opts.onesSelf === 'A', { auto: opts.leadAutoA || 0, leadMod: opts.leadModA, leadLoss: opts.leadLossA, noLead: opts.noLeadA, terror: opts.terrA, towers: opts.towersA || 0 });
-  const rd = one(D, opts.hitDef ?? 5, opts.modDef, opts.maxDefDice, opts.onesSelf === 'D', { auto: opts.leadAutoD || 0, leadMod: opts.leadModD, leadLoss: opts.leadLossD, noLead: opts.noLeadD, terror: opts.terrD });
+  const ra = one(A, opts.hitAtt ?? 5, opts.modAtt, opts.maxAttDice, opts.onesSelf === 'A', { auto: opts.leadAutoA || 0, leadMod: opts.leadModA, rollMod: opts.rollModA, leadLoss: opts.leadLossA, noLead: opts.noLeadA, terror: opts.terrA, towers: opts.towersA || 0 });
+  const rd = one(D, opts.hitDef ?? 5, opts.modDef, opts.maxDefDice, opts.onesSelf === 'D', { auto: opts.leadAutoD || 0, leadMod: opts.leadModD, rollMod: opts.rollModD, leadLoss: opts.leadLossD, noLead: opts.noLeadD, terror: opts.terrD });
   if (opts.dsp) { const q = opts.dspSlot === 'A' ? ra : rd; // Catapulta: fichas de Desesperación convierten «1» finales en «6» (tras repeticiones de Líder, antes de otros efectos)
     if (q.ok) { const idx = []; q.dice.forEach((d, i) => { if (d === 1 && !q.rerolled.includes(i) && !(opts.onesSelf === opts.dspSlot)) idx.push(['d', i]); }); q.redo.forEach((d, i) => { if (d === 1) idx.push(['r', i]); });
       const k = Math.min(opts.dsp(idx.length), idx.length); q.despair = k;
@@ -179,6 +179,22 @@ export function battleStart(st, r, att, actor, extra = {}) {
   const D0 = sideForce(st, r, other(att)); for (const n of D0.nations) { politicalAdvance(st, n, 1, true); if (side(n) === FP) threatsOff(st); }
   battleRun(st);
 }
+// KoME: habilidades de combate especiales. Antes de revelar cartas: Ira Roja, Señor de los Murciélagos, Yo Mando. Tras revelarlas: Heredero de Bard, Sombras en el Norte.
+function komeAbilities(st, B) { const K = st.kome, r = B.r, out = []; const slotOf = (sd) => (sd === B.att ? 'A' : 'D'), key = (sl) => (sl === 'A' ? 'cardA' : 'cardD'), card = (sd) => B.picks[key(slotOf(sd))];
+  const has = (sd) => card(sd) && card(sd).card?.d !== 'hf'; const inB = (n) => (st.units[r]?.[n]?.r || 0) + (st.units[r]?.[n]?.e || 0) > 0;
+  const mk = (id, side, label, ok) => { if (ok && !B.kOnce[id + ':' + B.rounds] && (!/^(heir|north)$/.test(id) || !B.kOnce[id])) out.push({ id: id + (/^(heir|north)$/.test(id) ? '' : ':' + B.rounds), base: id, side, slot: slotOf(side), label }); };
+  if (st.minions?.serp === r) mk('wrath', SH, 'Ira Roja (Serpiente Negra): renunciar al efecto de tu carta, 1 impacto a tus unidades y +1 a todos tus dados de tirada (+2 con «Asalto implacable»)', has(SH));
+  if (st.minions?.mirk === r) mk('bats', SH, 'Señor de los Murciélagos (Sombra de Mirkwood): renunciar a tu carta y a su Liderazgo para +1 a los dados de tu repetición de Líder', has(SH));
+  if (st.minions?.ugl === r) mk('command', SH, 'Yo Mando (Uglúk): renunciar a tu carta para +1 a todos los dados de tirada y repetición de ambos Ejércitos', has(SH));
+  if (st.comp?.Brand?.region === r && inB('N') && !B.kOnce.heir) mk('heir', FP, 'Heredero de Bard (Brand): renunciar a los efectos de tu carta para cancelar los de la carta de la Sombra', has(FP) && !!card(SH));
+  if (K.sov.Brand.st === 'corrupt' && inB('N') && !B.kOnce.north) mk('north', SH, 'Sombras en el Norte (Brand corrupto): renunciar a los efectos de tu carta para cancelar los de la carta de los PL', has(SH) && !!card(FP));
+  return out.sort((a, b) => (/^(heir|north)/.test(a.id) ? 1 : 0) - (/^(heir|north)/.test(b.id) ? 1 : 0)); }
+function komeApply(st, B, ab) { if (!ab) return; const sl = ab.slot, op = sl === 'A' ? 'D' : 'A', cname = (B.picks[sl === 'A' ? 'cardA' : 'cardD'] || {}).name; B.kx[sl] = true;
+  if (ab.base === 'wrath') { applyHits(st, B.r, ab.side, 1); B.kroll[sl] += cname === 'Asalto implacable' ? 2 : 1; B.kOnce[ab.id] = 1; }
+  else if (ab.base === 'bats') { B.klead[sl] += 1; B.kloss[sl] += 1; if (cname === 'Nube de murciélagos') B.kx[op] = true; B.kOnce[ab.id] = 1; }
+  else if (ab.base === 'command') { B.kmod[sl] += 1; if (cname !== 'Batalla desesperada') B.kmod[op] += 1; B.kOnce[ab.id] = 1; }
+  else { B.kx[op] = true; B.kOnce[ab.base] = 1; }
+  B.log.push({ round: B.rounds, extra: [{ side: ab.side, kome: ab.base }] }); }
 export function battleRun(st) {
   const B = st.battle; const r = B.r, att = B.att, def = B.def;
   while (st.battle) {
@@ -198,7 +214,7 @@ export function battleRun(st) {
         B.picks.retreat = undefined;
         if (go) { st.besieged[r] = { def }; trimGarrison(st, r, def); B.log.push({ ended: 'siege' }); return battleEnd(st); }
       }
-      B.step = 'cards'; B.picks.cardA = undefined; B.picks.cardD = undefined; B.trapRound = false; if (B.officer) st.dice.SH.push({ f: 'card', used: false, tmp: true });
+      B.kx = {}; B.kdone = {}; B.kmod = { A: 0, D: 0 }; B.kroll = { A: 0, D: 0 }; B.klead = { A: 0, D: 0 }; B.kloss = { A: 0, D: 0 }; B.step = 'cards'; B.picks.cardA = undefined; B.picks.cardD = undefined; B.trapRound = false; if (B.officer) st.dice.SH.push({ f: 'card', used: false, tmp: true });
     }
     if (B.step === 'cards') {
       for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) {
@@ -227,6 +243,13 @@ export function battleRun(st) {
         if (!sh) { B.picks['sl' + slot] = 0; continue; }
         if (isHuman(st, sd)) { B.wait = { side: sd, kind: 'selfN', key: 'sl' + slot, slot, name: 'Matanza: escudos de tu carta que conviertes en calaveras', max: sh }; return; }
         B.picks['sl' + slot] = pol.count(st, sd, 'slaughter', sh, sh, pk.name); }
+      B.step = 'kome';
+    }
+    if (B.step === 'kome') { // KoME: habilidades de combate especiales de Soberanos/Dark Chieftains (antes/después de revelar cartas)
+      if (st.kome?.on) { B.kdone ||= {}; B.kOnce ||= {}; B.kx ||= {}; B.kmod ||= { A: 0, D: 0 }; B.kroll ||= { A: 0, D: 0 }; B.klead ||= { A: 0, D: 0 }; B.kloss ||= { A: 0, D: 0 };
+        for (const ab of komeAbilities(st, B)) { if (B.kdone[ab.id] !== undefined) continue;
+          if (isHuman(st, ab.side)) { B.wait = { side: ab.side, kind: 'kome', id: ab.id, name: ab.label }; return; }
+          B.kdone[ab.id] = PL.choose(st, ab.side, 'kome', ab.id, ['no', 'si'], [0.6, 0.4]) === 1; if (B.kdone[ab.id]) komeApply(st, B, ab); } }
       B.step = 'ctb'; B.ctbNow = { [att]: [], [def]: [] }; B.bu = {};
     }
     if (B.step === 'ctb') {
@@ -261,7 +284,7 @@ export function battleRun(st) {
       const opts = { ...(B.penA ? { maxAttDice: Math.max(1, Math.min(5, A.units) - B.penA) } : {}), ...(B.penD ? { maxDefDice: Math.max(1, Math.min(5, D.units) - B.penD) } : {}), hitAtt: B.siege || (B.holds && (isStronghold(r) || isCity(r) || REG[r].settlement === 'fort') && B.rounds === 1) ? 6 : 5 }; const used = []; const flags = { A: {}, D: {} }; if (B.siege && att === SH && SG.on(st)) opts.towersA = SG.towers(st, r);
       const SPECIAL = ['gspy', 'scout', 'mumakil', 'hauntPost', 'forest', 'cancelEnemyCard', 'lossLead', 'leadMod', 'noLeadEnemy', 'leadLossEnemy', 'leadLossSelf', 'lessDiceEnemy', 'preElite', 'preLead', 'postElite', 'selfPre', 'selfPost', 'heroic', 'deadly', 'leadAuto', 'minionKill', 'orderly', 'durin', 'fear', 'skull', 'shield', 'fury', 'killNazE', 'killLeaderE', 'killRegSelf', 'killCompSelf', 'drawStrat', 'healCorr', 'noCasualties', 'trapped', 'cardRes', 'extraRound', 'discEnemy', 'reembody', 'oath', 'eagle', 'slaughter'];
       const fxs = { A: null, D: null };
-      for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue;
+      for (const [sd, slot, key] of [[att, 'A', 'cardA'], [def, 'D', 'cardD']]) { const pk = B.picks[key]; if (!pk) continue; if (B.kx?.[slot]) { used.push({ side: sd, name: pk.name, forfeited: true }); continue; }
         const cx = mkctx(st, r, sd, slot, A, D), tg = B.picks['t' + slot], to = targetOpts(st, r, pk.name).find((x) => x.id === tg);
         if (to && pk.name === 'Palabras de poder') cx.oppCompMax = to.lead; if (to && pk.name === 'Servidor de la Sombra') cx.minionLead = to.lead; if (to && pk.name === 'Ataque poderoso') cx.compLead = to.lead; B.tgt = { ...(B.tgt || {}), [slot]: tg };
         fxs[slot] = pk.card.d === 'hf' ? {} : applyCardFx(st, sd, pk.card, cx, pk.name); if (B.officer && sd === SH) B.offPlayed.push({ d: pk.card.d, i: pk.card.i }); used.push({ side: sd, name: pk.name }); }
@@ -282,6 +305,7 @@ export function battleRun(st) {
           else if (k === 'narrow') { opts.maxAttDice = Math.min(opts.maxAttDice ?? 5, v); opts.maxDefDice = Math.min(opts.maxDefDice ?? 5, v); }
           else if (k === 'cancelEnemyCard') {}
           else if (SPECIAL.includes(k)) flags[slot][k] = v; else if (k === 'modA') opts.modAtt = (opts.modAtt || 0) + v; else if (k === 'modD') opts.modDef = (opts.modDef || 0) + v; else if (k === 'maxA') opts.maxAttDice = v; else if (k === 'maxD') opts.maxDefDice = v; else opts[k] = v; } }
+      if (B.kx) for (const [sl, k] of [['A', 'A'], ['D', 'D']]) { opts['mod' + (sl === 'A' ? 'Att' : 'Def')] = (opts['mod' + (sl === 'A' ? 'Att' : 'Def')] || 0) + (B.kmod[sl] || 0); if (B.kroll[sl]) opts['rollMod' + k] = B.kroll[sl]; if (B.klead[sl]) opts['leadMod' + k] = (opts['leadMod' + k] || 0) + B.klead[sl]; if (B.kloss[sl]) opts['leadLoss' + k] = (opts['leadLoss' + k] || 0) + B.kloss[sl]; }
       const extra = [];
       for (const [sd, slot] of [[att, 'A'], [def, 'D']]) { if (!flags[slot].scout) continue; const F = sideForce(st, r, sd); const dest = retreatDest(st, r, sd, F); if (dest) { moveDefenders(st, r, dest, sd); B.log.push({ round: B.rounds, attHits: 0, defHits: 0, cards: used, extra: [{ side: sd, scout: dest }], ended: 'scouts' }); B.picks = {}; return battleEnd(st); } }
       const slots = [[att, 'A', def], [def, 'D', att]];
@@ -362,7 +386,7 @@ export function battleRun(st) {
         if (ldr) { st.leaders[r][ldr[0]]--; if (!st.leaders[r][ldr[0]]) delete st.leaders[r][ldr[0]]; extra.push({ side: sd, haunt: 'líder' }); }
         else if (cn.length) { RV.kill(st, cn[0][0], r); extra.push({ side: sd, haunt: cn[0][0] }); } }
       // Golpe mortal: un Nazgûl adicional si la repetición del líder impacta
-      for (const [sd, slot, en] of slots) { if (!flags[slot].deadly) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; if (rh >= 1 && en === SH && !(st.nazgul[r] > 0) && Object.keys(st.minions || {}).find((x) => st.minions[x] === r)) { const k = Object.keys(st.minions).find((x) => st.minions[x] === r); const MN = { saruman: ['I', 1], rey: ['S', 2], boca: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2] }[k]; delete st.minions[k]; st.diceCount.SH = Math.max(7, st.diceCount.SH - 1); const l = st.leaders[r]; if (l?.[MN[0]]) { l[MN[0]] = Math.max(0, l[MN[0]] - MN[1]); if (!l[MN[0]]) delete l[MN[0]]; } extra.push({ side: sd, deadly: k }); } else if (rh >= 1 && en === SH && st.nazgul[r] > 0) { st.nazgul[r]--; if (!st.nazgul[r]) delete st.nazgul[r]; st.reserves.S.z++; extra.push({ side: sd, deadly: 'nazgul' }); } }
+      for (const [sd, slot, en] of slots) { if (!flags[slot].deadly) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; if (rh >= 1 && en === SH && !(st.nazgul[r] > 0) && Object.keys(st.minions || {}).find((x) => st.minions[x] === r)) { const k = Object.keys(st.minions).find((x) => st.minions[x] === r); const MN = { saruman: ['I', 1], rey: ['S', 2], boca: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2], serp: ['H', 2], mirk: ['S', 1], ugl: ['I', 1] }[k]; delete st.minions[k]; if (!['serp', 'mirk', 'ugl'].includes(k)) st.diceCount.SH = Math.max(7, st.diceCount.SH - 1); else st.kome.chief[{ serp: 'La Serpiente Negra', mirk: 'La Sombra de Mirkwood', ugl: 'Uglúk' }[k]] = null; const l = st.leaders[r]; if (l?.[MN[0]]) { l[MN[0]] = Math.max(0, l[MN[0]] - MN[1]); if (!l[MN[0]]) delete l[MN[0]]; } extra.push({ side: sd, deadly: k }); } else if (rh >= 1 && en === SH && st.nazgul[r] > 0) { st.nazgul[r]--; if (!st.nazgul[r]) delete st.nazgul[r]; st.reserves.S.z++; extra.push({ side: sd, deadly: 'nazgul' }); } }
       for (const [sd, slot, en] of slots) { if (!flags[slot].minionKill) continue; const rh = (slot === 'A' ? res.rolls.att : res.rolls.def).redoHits; const tk = B.picks['t' + slot]; const k = rh >= 1 && ((tk && st.minions?.[tk] === r) ? tk : Object.keys(st.minions || {}).find((x) => st.minions[x] === r));
         if (k) { const MN = { saruman: ['I', 1], rey: ['S', 2], boca: ['S', 2], jefe: ['S', 1], bocaN: ['S', 2] }[k]; delete st.minions[k]; st.diceCount.SH = Math.max(7, st.diceCount.SH - 1); const l = st.leaders[r]; if (l?.[MN[0]]) { l[MN[0]] = Math.max(0, l[MN[0]] - MN[1]); if (!l[MN[0]]) delete l[MN[0]]; } extra.push({ side: sd, minionKill: k }); } }
       for (const [sd, slot, en] of slots) for (const t of B.ctbNow?.[sd] || []) { if (dead()) break; const lg = WC.ctbPost(st, r, sd, t, B.bu?.[sd]?.sel || []); if (lg.hits) applyHits(st, r, en, lg.hits); if (lg.dice || lg.moved !== undefined) extra.push(lg); }
@@ -475,6 +499,7 @@ export function battleApplyChoice(st, value) {
   else if (w.kind === 'target' && w.key === 'buPick') { const o = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))], S = B.bu[w.side]; if (o.id === 'stop') S.done = true; else S.sel.push(o.id); }
   else if (w.kind === 'target') B.picks['t' + w.slot] = w.options[Math.max(0, Math.min(+value || 0, w.options.length - 1))].id;
   else if (w.kind === 'selfN') B.picks[w.key || 'n' + w.slot] = Math.max(0, Math.min(+value || 0, w.max));
+  else if (w.kind === 'kome') { B.kdone[w.id] = !!value; if (value) komeApply(st, B, komeAbilities(st, B).find((x) => x.id === w.id)); }
   else if (w.kind === 'majesty') B.picks.mg = !!value;
   else if (w.kind === 'ctbEnd') B.picks['end' + w.side] = !!value;
   battleRun(st);
