@@ -151,7 +151,7 @@ export function hfCand(st, r) { const o = [];
   for (const [nm, c] of Object.entries(st.comp || {})) if (c.region === r && !c.hf && (CH.companions[nm]?.lead || 0) > 0) o.push({ id: 'C:' + nm, label: nm + ` (Liderazgo ${CH.companions[nm].lead})`, lead: CH.companions[nm].lead, ch: true });
   return o; }
 const hfLead = (B) => B.hf ? Math.min(3, (B.hf.leaders ? Object.values(B.hf.leaders).reduce((a, b) => a + b, 0) : 0) + B.hf.comp.reduce((a, nm) => a + (CH.companions[nm]?.lead || 0), 0)) : 0;
-const hfCanPlay = (st, r) => { const B = st.battle; return SG.on(st) && (B.siege || B.sally) && !B.hf && !(B.noHF1 && B.rounds === 1) && !(st.lome?.on && st.lome.corruptedSovereign) && hfCand(st, r).length > 0 && st.besieged?.[r]?.def === FP; };
+const hfCanPlay = (st, r) => { const B = st.battle; return SG.on(st) && (B.siege || B.sally) && !B.hf && !(B.noHF1 && B.rounds === 1) && !(st.lome?.on && st.lome.corruptedSovereign) && !(st.kome?.on && Object.values(st.kome.sov).some((v) => v.st === 'corrupt' && v.region === r)) && hfCand(st, r).length > 0 && st.besieged?.[r]?.def === FP; };
 function hfRestore(st, B) { if (!B.hf) return; const r = B.r, alive = sideUnits(st, r, FP) > 0;
   for (const nm of B.hf.comp) { if (st.comp?.[nm]) { if (alive) st.comp[nm].hf = false; else RV.kill(st, nm, r); } }
   if (alive) for (const [n, c] of Object.entries(B.hf.leaders)) { st.leaders[r] = st.leaders[r] || {}; st.leaders[r][n] = (st.leaders[r][n] || 0) + c; }

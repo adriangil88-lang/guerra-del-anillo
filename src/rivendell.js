@@ -20,7 +20,10 @@ export function champion(st, r) {
 }
 // Muerte del compañero en batalla; Merry/Pippin alt: vuelven a una región adyacente (Arte de desaparecer)
 export function kill(st, name, r) {
-  const c = st.comp?.[name]; if (st.sg?.on && st.lome?.on && name === 'Gandalf el Gris' && st.battle && (st.battle.siege || st.battle.sally) && st.besieged?.[r]?.def === 'FP') st.sg.desp[r] = Math.min(5, (st.sg.desp[r] || 0) + 1); /* Sieges+LoME: un Guardián muerto en asedio/salida da +1 Desesperación */ delete st.comp[name]; if (c && name !== 'Gandalf el Gris') { (st.fallen ||= []).push(name); }
+  const c = st.comp?.[name]; if (st.sg?.on && st.lome?.on && name === 'Gandalf el Gris' && st.battle && (st.battle.siege || st.battle.sally) && st.besieged?.[r]?.def === 'FP') st.sg.desp[r] = Math.min(5, (st.sg.desp[r] || 0) + 1); /* Sieges+LoME: un Guardián muerto en asedio/salida da +1 Desesperación */ if (st.kome?.on && st.kome.sov[name] && st.kome.sov[name].st === 'awake') { // KoME: un Soberano despierto eliminado queda fuera de la partida; Sieges: +1 Desesperación si cae en asedio/salida
+    if (st.sg?.on && st.battle && (st.battle.siege || st.battle.sally) && st.besieged?.[r]?.def === 'FP') st.sg.desp[r] = Math.min(5, (st.sg.desp[r] || 0) + 1);
+    st.kome.sov[name].st = 'gone'; st.kome.sov[name].region = null; }
+  delete st.comp[name]; if (c && name !== 'Gandalf el Gris') { (st.fallen ||= []).push(name); }
   if (on(st) && isAlt(st, name) && (name === 'Merry' || name === 'Pippin')) {
     const adj = REG[r].adj.filter((x) => !Object.entries(st.units[x] || {}).some(([n, u]) => (u.r || u.e) && ['S', 'I', 'A', 'F', 'H', 'X'].includes(n)) && !(st.nazgul?.[x] > 0));
     const to = adj[0] || REG[r].adj[0]; if (to) { st.comp[name] = { region: to }; st.events.push({ turn: st.turn, side: 'FP', text: `${name}: El Arte de Desaparecer, vuelve a ${to}`, kind: 'card', auto: true }); }
